@@ -24,14 +24,19 @@ export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "?"
   if (!liberado(ip)) return NextResponse.json({ ok: false, espere: true }, { status: 429, headers })
   let senha = ""
+  let presave = false
   try {
-    const corpo = (await req.json()) as { senha?: unknown }
+    const corpo = (await req.json()) as { senha?: unknown; presave?: unknown }
     if (typeof corpo.senha === "string") senha = corpo.senha.slice(0, 200)
+    presave = corpo.presave === true
   } catch { /* corpo inválido: não confere */ }
   const certa = process.env.JOGO_SENHA
   // sem senha na Vercel a cidade está aberta: qualquer coisa entra
   if (!certa) return NextResponse.json({ ok: true }, { headers })
-  if (!senha || normalizarSenha(senha) !== normalizarSenha(certa)) return NextResponse.json({ ok: false }, { status: 401, headers })
+  // (02/12, o dono) o pré-save do álbum também abre a cidade. É na confiança: o site da
+  // distribuidora não avisa a gente quando a pessoa conclui, então quem tocou no pré-save
+  // e voltou entra (ganha a mesma ficha de quem acertou a senha)
+  if (!presave && (!senha || normalizarSenha(senha) !== normalizarSenha(certa))) return NextResponse.json({ ok: false }, { status: 401, headers })
   const res = NextResponse.json({ ok: true }, { headers })
   res.cookies.set(COOKIE_ENTRADA, await fichaDaEntrada(certa), {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: DIAS_ENTRADA * 24 * 3600,

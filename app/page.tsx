@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { PISTAS } from "./linha/estrada/pistas"
 import { faixaLancada, linkDaFaixa, salvarFaixa } from "./linha/disco/linksFaixas"
 import { voltaSegura } from "@/lib/entrada"
+import { track } from "@/lib/analytics"
 import type { EstadoKombi } from "./entrada/KombiEntrada"
 import { HIPER } from "./entrada/hiper"
 import { TONS } from "./linha/tons"
@@ -56,6 +57,8 @@ const caminho = (a: HTMLAudioElement | null) => { try { return a?.src ? new URL(
 
 const INSTAGRAM = "https://www.instagram.com/lu2ca.art"
 const TIKTOK = "https://tiktok.com/@lu2ca.mp3"
+// (02/12, o dono) o pré-save do álbum: quem faz também entra na cidade, sem a senha
+const PRESAVE_ALBUM = "https://paralogy.live/CIDADE_NEON"
 
 // as que já saíram e têm a versão com voz
 const NO_AR = PISTAS.filter((p) => p.voz && faixaLancada(p.id))
@@ -278,15 +281,24 @@ function RadioAcessivel({ r }: { r: Radio }) {
 function Senha({ onCerta, partiu }: { onCerta: () => void; partiu: boolean }) {
   const [senha, setSenha] = useState("")
   const [estado, setEstado] = useState<"livre" | "conferindo" | "errou" | "espera">("livre")
-  const enviar = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!senha.trim() || estado === "conferindo" || partiu) return
+  // o pré-save: tocou no link (abre noutra aba) → aparece o "já salvei" que dá a partida
+  const [foiPresave, setFoiPresave] = useState(false)
+  const conferir = async (corpo: { senha: string } | { presave: true }) => {
     setEstado("conferindo")
     try {
-      const r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha }) })
+      const r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
       if (r.ok) { onCerta(); return }
       setEstado(r.status === 429 ? "espera" : "errou")
     } catch { setEstado("errou") }
+  }
+  const enviar = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!senha.trim() || estado === "conferindo" || partiu) return
+    conferir({ senha })
+  }
+  const entrarPeloPresave = () => {
+    if (estado === "conferindo" || partiu) return
+    conferir({ presave: true })
   }
   return (
     <form className={`en-senha is-${estado}`} onSubmit={enviar} onPointerDown={(e) => e.stopPropagation()}>
@@ -301,6 +313,12 @@ function Senha({ onCerta, partiu }: { onCerta: () => void; partiu: boolean }) {
       <p className="en-senha-aviso" aria-live="polite">
         {estado === "errou" ? "não é essa. o motor nem tossiu." : estado === "espera" ? "calma. tenta de novo daqui a pouco." : " "}
       </p>
+      {!partiu && (foiPresave
+        ? <button type="button" className="en-presave is-voltou" onClick={entrarPeloPresave} disabled={estado === "conferindo"}>já salvei · dar a partida</button>
+        : <a className="en-presave" href={PRESAVE_ALBUM} target="_blank" rel="noopener noreferrer"
+            onClick={() => { track("external_link_click", { destination: "presave", track_id: "album", place_id: "entrada" }); setFoiPresave(true) }}>
+            sem senha? faz o pré-save do álbum e entra ↗
+          </a>)}
       {!partiu && <p className="en-senha-dica">a senha tá nos vídeos · <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">instagram</a> · <a href={TIKTOK} target="_blank" rel="noopener noreferrer">tiktok</a></p>}
     </form>
   )

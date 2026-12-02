@@ -34,6 +34,9 @@
 .en-senha-aviso { margin: 0; min-height: 1.3em; font-size: 12px; color: #ff8a9c; }
 .en-senha-dica { margin: 0; font: 11px var(--font-geist-mono), monospace; opacity: 0.6; }
 .en-senha-dica a { color: var(--ciano); }
+.en-presave { display: grid; place-items: center; min-height: 44px; padding: 0 var(--e2); border-radius: 12px; border: 1px dashed rgba(47, 232, 255, 0.6); background: rgba(47, 232, 255, 0.06); color: var(--ciano); font: 700 13px var(--font-geist-mono), monospace; letter-spacing: 0.03em; text-decoration: none; cursor: pointer; }
+.en-presave.is-voltou { border-style: solid; background: var(--ciano); color: #04110e; }
+.en-presave:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* a partida: no pico do hiperlapso, o clarão (e do outro lado, o buraco de minhoca do jogo).
    Os tempos batem com app/entrada/hiper.ts (cheio 3,2 s, troca 3,7 s): o clarão começa
