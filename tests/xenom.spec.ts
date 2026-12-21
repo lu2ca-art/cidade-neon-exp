@@ -13,10 +13,11 @@ const PASTA = "test-results/xenom"
 const SUBURBIO = IDS13.filter((id) => MISSOES13[id].onde === "suburbio")
 
 test("as regras: uma faixa por missão do subúrbio, o objetivo, o pagamento e o álbum", () => {
-  // (08/11, episódios) o Mubarak entrou no subúrbio: 5 missões, e 4 delas têm show xenom (o Mubarak ainda não tem show: pendente de decisão do dono)
+  // (08/11, episódios) o Mubarak entrou no subúrbio: 5 missões, e 4 delas têm show xenom (o Mubarak não tem show xenom DE PROPÓSITO: decisão do dono, 21/12: o show dele é o show no bar, não um da Rádio Xenom)
   expect(SUBURBIO).toHaveLength(5)
   const comShow = SUBURBIO.filter((m) => xenomDaMissao(m) !== null)
   expect(comShow).toHaveLength(4)
+  expect(xenomDaMissao("mubarak"), "o show do Mubarak é o do bar, não da Xenom (decidido pelo dono em 21/12)").toBeNull()
   for (const m of comShow) expect(xenomDaMissao(m)).not.toBeNull()
   expect(new Set(SHOWS_XENOM.map((x) => x.faixa)).size).toBe(4)
   expect(new Set(SHOWS_XENOM.map((x) => x.regra.t)).size).toBe(4)

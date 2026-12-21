@@ -69,21 +69,21 @@ async function abrir(page: Page, url: string, rapido = false) {
   return erros
 }
 
-// NÃO DECIDIDO (2b, 21/12): o teste põe a Kombi na rampa e espera a física "descer" sozinha. Hoje ela chega no lugar ("os túneis, aqui")
-// mas nem a introdução da missão nem a descida aparecem em 60 s; não deu pra separar "o atalho do teste não dispara mais" de
-// "a descida pela boca quebrou" sem mexer no jogo. O caminho de descer pelo link (teste abaixo) funciona. Ver o relatório.
-test.fixme("entrar na boca do túnel leva às trincheiras dentro do jogo; a Kombi fica parada na porta e a volta conta a corrida", async ({ page }) => {
+// (conferido em 21/12, não era bug do jogo) o teste antigo afastava a Kombi só 46 m da porta; a chegada só vale de novo depois de
+// ela passar de 2,5 vezes o raio da missão (80 m, Corrida.tsx, "longe"), então nada disparava. E a missão tem 2 peças: o link é .jogo
+// (a arte, o grafite, já feita). A Kombi não passa do gabarito da rampa (bíblia §13): ela para a 30 m e a descida começa pela chegada.
+test("entrar na boca do túnel leva às trincheiras dentro do jogo; a Kombi fica parada na porta e a volta conta a corrida", async ({ page }) => {
   test.setTimeout(240_000)
   // a missão dos túneis pegada; a volta (de=tuneis) já põe a Kombi parada na porta (e ela não desce de novo sozinha)
-  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis&de=tuneis&medir")
+  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis.jogo&de=tuneis&medir")
   const pos = () => page.evaluate(() => { const j = (window as unknown as { __jogo: { wx: number; wz: number; y: number } }).__jogo; return { x: j.wx, z: j.wz, y: j.y } })
   const sd = saidaDoTunel()
   const p0 = await pos()
   expect(Math.hypot(p0.x - sd.x, p0.z - sd.z)).toBeLessThan(30)
   await page.waitForTimeout(800)
   await expect(page.locator(".tr-raiz")).toHaveCount(0)
-  // sai da frente da porta (sobe a rampa) e volta: aí sim desce
-  const s0 = -BOCA.comp - 6
+  // sai da frente da porta (longe, a mais de 80 m) e volta: aí sim a chegada dispara e desce
+  const s0 = -BOCA.comp - 110
   await page.evaluate(([x, z]) => { const j = (window as unknown as { __jogo: { wx: number; wz: number; v: number; ar: boolean } }).__jogo; j.wx = x; j.wz = z; j.v = 0; j.ar = false }, [BOCA.x + BOCA.ax * s0, BOCA.z + BOCA.az * s0])
   await page.waitForTimeout(600)
   // desce a rampa: a Kombi vai pro fundo (a física pisa na vala) e a porta leva às trincheiras

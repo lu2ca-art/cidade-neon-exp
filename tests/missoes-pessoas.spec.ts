@@ -26,10 +26,19 @@ const gancho = (page: Page, f: "chegou" | "fimPeca", arg?: string) =>
     if (!m) return false
     return m[f!](arg ?? undefined) !== false
   }, [f, arg] as const, { timeout: 20_000 })
+// termina a peça aberta pelo gancho, repetindo até ela entrar no save (espera por estado, não por tempo: o save é gravado até 3 s depois
+// e, com a máquina ocupada, o gancho às vezes cai antes de a peça estar aberta)
+async function terminarPeca(page: Page, chave: string) {
+  await expect(async () => {
+    await page.evaluate(() => (window as unknown as { __cnMissao?: { fimPeca?: () => unknown } }).__cnMissao?.fimPeca?.())
+    await expect.poll(async () => (await save(page)).disco.passos13 ?? [], { timeout: 4_000 }).toContain(chave)
+  }).toPass({ timeout: 60_000 })
+}
 async function porta(page: Page, nome: string, porta: string) {
   // (19/11) a tela de recompensa saiu (limpeza da main, 61c6af9): a porta abre no save
   await expect.poll(async () => (await save(page)).disco.portas ?? [], { timeout: 30_000 }).toContain(porta)
-  await page.screenshot({ path: `${PASTA}/${nome}-porta.png` })
+  // (a foto é só pra olhar depois: com a máquina ocupada a página demora e a foto não pode derrubar o teste)
+  await page.screenshot({ path: `${PASTA}/${nome}-porta.png`, timeout: 15_000 }).catch(() => {})
 }
 
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }))
@@ -52,14 +61,18 @@ test("T15 · Drew: o caminho até ele (já feito) → montar o look → a missã
 test("T18 · Xeriff: sem ping pong (14/11) → sintonizar → a rádio e as frequências", async ({ page }) => {
   const erros = await abrir(page, "missao.xeriff.arte")
   // chegar nele já conta (a arte); logo depois, a fala de entrada dele (quem ele é) e a sintonia. Nunca o ping pong
-  await gancho(page, "chegou")
+  // (espera por estado: o "chegou" do gancho cai no vazio se a página ainda tem cena; repete até a fala dele abrir)
   const intro = page.locator(".l-intro-missao")
-  await expect(intro).toContainText("polícia", { timeout: 15_000 })
+  await expect(async () => { await gancho(page, "chegou"); await expect(intro).toContainText("polícia", { timeout: 4_000 }) }).toPass({ timeout: 60_000 })
   await intro.getByRole("button", { name: "bora ▸" }).dispatchEvent("click")
   await expect(page.locator(".l-prova-missao")).toBeVisible({ timeout: 15_000 })
   await expect(page.locator(".l-pingpong")).toHaveCount(0)
   await expect.poll(async () => (await save(page)).disco.passos13 ?? [], { timeout: 15_000 }).toContain("xeriff:arte")
-  await gancho(page, "fimPeca")
+  // a sintonia termina pela própria tela: o "pular, sem culpa" aparece depois de 20 s. (O gancho fimPeca não serve aqui: ele conta a peça
+  // que a página tem marcada como aberta, e logo depois do "bora" ela ainda pode ser a anterior; pelo botão sempre vale a da tela.)
+  await page.locator(".l-prova-missao .l-prova-pular").click({ timeout: 60_000 })
+  // o save é gravado até 3 s depois, e com a máquina ocupada a página engasga alguns segundos
+  await expect.poll(async () => (await save(page)).disco.passos13 ?? [], { timeout: 90_000 }).toContain("xeriff:jogo")
   await porta(page, "xeriff", "radio-frequencias")
   expect(erros).toEqual([])
 })
@@ -79,7 +92,7 @@ test("T23 · Notti: a trilha 8 bits → a máquina → as 7 máquinas", async ({
   await maq.locator(".is-seguir").click()
   await page.waitForTimeout(1500)
   await page.screenshot({ path: `${PASTA}/notti-2-maquina.png` })
-  await gancho(page, "fimPeca")
+  await terminarPeca(page, "notti:jogo")
   await porta(page, "notti", "fliperama")
   expect(erros).toEqual([])
 })
@@ -95,7 +108,7 @@ test("T24 · Nizzy: o clipe → a montanha-russa → o parque", async ({ page })
   // o jogo é na rua: andar na montanha-russa (o evento), depois a porta no palco dela
   await page.waitForFunction(() => !!(window as unknown as { __cnMissao?: unknown }).__cnMissao)
   await page.evaluate(() => (window as unknown as { __cnMissao: { evento: (e: string) => void } }).__cnMissao.evento("montanha"))
-  await expect.poll(async () => (await save(page)).disco.passos13).toContain("nizzy:jogo")
+  await expect.poll(async () => (await save(page)).disco.passos13 ?? [], { timeout: 40_000 }).toContain("nizzy:jogo")
   await gancho(page, "chegou")
   await porta(page, "nizzy", "parque")
   expect(erros).toEqual([])
@@ -108,7 +121,11 @@ test("T25 · Tony Gordo: cozinhar o que veio da feira → os canteiros", async (
   await expect(cz).toBeVisible({ timeout: 15_000 })
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k)
   await page.keyboard.press("Enter")
-  await page.keyboard.down("Space"); await page.waitForTimeout(2200); await page.keyboard.up("Space")
+  // (segura o espaço e solta; se o prato não vier, segura mais: com a máquina ocupada 2,2 s fixos nem sempre bastam)
+  for (const ms of [2200, 4000, 6000]) {
+    await page.keyboard.down("Space"); await page.waitForTimeout(ms); await page.keyboard.up("Space")
+    if (await cz.locator(".l-cozinhar-prato").isVisible({ timeout: 4_000 }).catch(() => false)) break
+  }
   await expect(cz.locator(".l-cozinhar-prato")).toBeVisible()
   await page.screenshot({ path: `${PASTA}/tony-2-prato.png` })
   await cz.locator(".is-seguir").click()
