@@ -25,7 +25,6 @@ import { player } from "../som"
 import type { LuzesRuinas } from "./luzesRuinas"
 import { QUALIDADE } from "./qualidade"
 import { ruinasNoMundo } from "./ruinas"
-import { DESERTO_CFG } from "./desertoSolitario"
 import { U } from "./RuinasLuz"
 import { criarFumaca, criarRoupas, geoBicho, materialBicho } from "./VidaMiuda"
 import { QUANTO, abrirCaminho, andar, criarAndantes, criarParados, naCorrida, querNaRua, recuar, ruasDoSuburbio, semente, trocarTurno, type Andante, type Parado } from "./vidaNasRuas"
@@ -211,9 +210,7 @@ export function VidaSuburbio({ M, luzes }: { M: MundoMin; luzes: LuzesRuinas }) 
     const { colisores } = ruinasNoMundo(M)
     const R = ruasDoSuburbio(M, colisores)
     const rnd = semente(0x51da)
-    // (21/12, o deserto solitário: "ninguém consegue se ajudar ou ajudar o outro") o bairro
-    // saiu: quem anda na rua vira raro, um aqui e outro lá (DESERTO_CFG.gente)
-    const andantes = criarAndantes(R, Math.max(1, Math.round(Q.andantes * DESERTO_CFG.gente)), rnd)
+    const andantes = criarAndantes(R, Q.andantes, rnd)
     const parados = criarParados(M, colisores, luzes, Q, rnd)
     const total = Math.max(1, andantes.length + parados.length)
     const geo = geoPessoa()
@@ -232,7 +229,7 @@ export function VidaSuburbio({ M, luzes }: { M: MundoMin; luzes: LuzesRuinas }) 
     gente.boundingSphere.center.y = yPalco
 
     // os bichos: o mesmo andar, noutra malha (84 triângulos cada)
-    const soltos = criarAndantes(R, Math.max(1, Math.round(Q.bichos * DESERTO_CFG.gente)), rnd, true)
+    const soltos = criarAndantes(R, Q.bichos, rnd, true)
     const geoB = geoBicho()
     const aVidaB = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, soltos.length) * 4), 4)
     aVidaB.setUsage(THREE.DynamicDrawUsage)

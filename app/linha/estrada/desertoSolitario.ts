@@ -24,7 +24,6 @@ export const DESERTO_CFG = {
   margemIlha: 260, // m antes da beira da ilha (lá o vento empurra a Kombi de volta)
   tentativas: 30000,
   semente: 0x0de5e7,
-  gente: 0.12, // a fração da gente na rua do subúrbio que sobra (VidaSuburbio.tsx): rara e isolada
 }
 
 export type PontoDeserto = { x: number; z: number; tipo: "ruina" | "barraco" }
