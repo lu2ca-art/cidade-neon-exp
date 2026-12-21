@@ -3,7 +3,7 @@
 Quem abrir este projeto lê este arquivo primeiro e atualiza ao terminar cada tarefa.
 O mapa completo (o que é cada arquivo, os problemas, a proposta) está em [MAPA.md](MAPA.md).
 Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, e a prova antes de mover pra FEITO.
-**Prova mínima de toda tarefa:** `bun run typecheck` e `bun run build` sem erro, o teste de fumaça passando e `/linha` abrindo com a Kombi andando.
+**Prova mínima de toda tarefa:** `bun run typecheck` e `bun run build` sem erro, **os 95 testes que passavam na foto de antes continuam passando** (lista em `RELATORIOS/2026-11-30-reorganizacao.md`) e `/linha` abrindo com a Kombi andando.
 
 (Este arquivo cuida só da reorganização do código. A fila do jogo, com as ideias, as missões e a arte, continua no [BACKLOG.md](BACKLOG.md).)
 
@@ -11,7 +11,7 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## AGORA
 
-- **Tarefa 1: a foto de antes** (ver FILA, item 1).
+- **Tarefa 2b: atualizar os 48 testes desatualizados** (ver FILA). Antes de apagar qualquer coisa, a rede de segurança precisa estar inteira.
 
 ### Decisões do dono
 
@@ -27,8 +27,7 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## FILA
 
-1. **Foto de antes.** Rodar typecheck, build, os 32 testes (os de placa de vídeo no Mac) e `scripts/desempenho`; guardar os números em `RELATORIOS/`. *Pronto quando:* existe um relatório com quais testes passam hoje, o tamanho do download de `/linha` e o FPS de referência.
-2. **Atualizar o mapa automático** (`bun run mapa`). *Pronto quando:* `docs/ARQUITETURA.md` mostra `Corrida.tsx` com 7.650 linhas e o ciclo `trincheiras/fisica ⇄ moto`, e só esse arquivo mudou.
+2b. **Atualizar os 48 testes desatualizados** (área QA). Em cada um, decidir se o errado é o teste ou o jogo. Lista em `RELATORIOS/2026-11-30-reorganizacao.md`. *Pronto quando:* os 32 arquivos de teste passam, ou cada falha que sobrar tem um motivo escrito.
 3. **Descarte de código** (aprovado em 30/11: lotes 1, 2, 4, 5, 6, 7 sem o museu, e 9). *Pronto quando:* passa a prova mínima, `bun run mapa` mostra menos órfãos e `bun run deps:check` passa sem as dependências que só eles usavam.
 4. **Descarte de assets** (aprovado em 30/11: os sons e modelos desses lotes e os 4 programas da Rádio 222). *Pronto quando:* a busca pelo nome de cada um não acha nada no código, passa a prova mínima e `public/` fica menor (número no relatório).
 5. **Descarte do lixo da raiz e das funções vazias** (aprovado em 30/11: lote 2). *Pronto quando:* passa a prova mínima.
@@ -57,6 +56,19 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 28. **Foto de depois** (repetir a tarefa 1). *Pronto quando:* o relatório compara antes e depois (linhas, ciclos, órfãos, download e FPS) e nenhum teste que passava antes falha.
 
 ## FEITO
+
+- **2. O mapa automático atualizado** · 30/11/2026
+  - Entregue: `docs/ARQUITETURA.md` regerado.
+  - Prova: o mapa mostra 599 arquivos, 122 mil linhas, 6 ciclos (o novo é `trincheiras/fisica ⇄ moto`) e 53 arquivos que ninguém importa; `Corrida.tsx` aparece com 7.651 linhas. Só esse arquivo mudou.
+  - Veredito do dono: ☐ bom ☐ ruim ☐ melhorar. Comentário: ______
+
+- **1. A foto de antes** · 30/11/2026 · branch `reorganizacao`
+  - Entregue: `RELATORIOS/2026-11-30-reorganizacao.md`.
+  - Prova:
+    - Os tipos e o build passam.
+    - Dos testes, 95 passam e 48 falham; as 48 falhas são anteriores à reorganização, e quase todas vêm de testes desatualizados.
+    - Na cidade, a média é de 11,3 a 12,7 ms por quadro (p95 de 27 a 32 ms), com 149 draws e 597 mil triângulos.
+  - Veredito do dono: ☐ bom ☐ ruim ☐ melhorar. Comentário: ______
 
 - **O mapa do código** · 27/11/2026 · branch `reorganizacao`
   - Entregue: [MAPA.md](MAPA.md), com os 1.203 arquivos marcados FICA / VIRA OUTRA COISA / DESCARTE, os 10 sistemas, as variáveis globais, os problemas, a proposta de pastas e as 28 tarefas. Também este TAREFAS.md.

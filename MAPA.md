@@ -21,8 +21,8 @@ Como ler este arquivo:
 | o quê | quanto |
 |---|---|
 | arquivos no git | 1.203 |
-| arquivos de código do site (`app/`, `components/`, `lib/`, `hooks/`) | ~690 |
-| linhas de código desses arquivos | ~95 mil |
+| arquivos de código do site (`app/`, `components/`, `lib/`, `hooks/`) | 599 (contagem do `bun run mapa`, 30/11) |
+| linhas de código desses arquivos | ~122 mil |
 | o jogo de verdade (`app/linha`, servido em lu2ca.art/linha) | 361 arquivos, ~80 mil linhas |
 | assets em `public/` (tudo isso é baixável no site) | 286 arquivos, 193 MB |
 | imagens de render do Blender em `docs/blender` | 40 PNGs, 47 MB |
@@ -31,7 +31,7 @@ Como ler este arquivo:
 
 O endereço `/` manda direto pra `/linha` (em `next.config.mjs`). Ou seja: **o jogo é `/linha`**. O resto de `app/` são salas antigas, ferramentas (B4TIDA) e editores.
 
-Aviso: o mapa automático `docs/ARQUITETURA.md` (feito pelo `bun run mapa`) está velho. Ele diz que `Corrida.tsx` tem 4.582 linhas e `page.tsx` 1.250; hoje são 7.650 e 3.259.
+O mapa automático `docs/ARQUITETURA.md` foi atualizado em 30/11 (tarefa 2): 6 ciclos, 53 arquivos que ninguém importa.
 
 ---
 
