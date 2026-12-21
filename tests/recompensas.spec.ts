@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-import { existsSync, mkdirSync } from "node:fs"
+import { expect, test } from "@playwright/test"
+import { existsSync } from "node:fs"
 import { VAZIO } from "../app/linha/estado"
 import { PAGA } from "../app/linha/economia-rascunho"
 import { PISTAS } from "../app/linha/estrada/pistas"
@@ -93,32 +93,6 @@ test("todo arquivo de cada versão existe", () => {
   }
 })
 
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
-
-test("no jogo: a porta da Ella paga uma vez e abre a galeria", async ({ page }) => {
-  mkdirSync(PASTA, { recursive: true })
-  const erros: string[] = []
-  page.on("pageerror", (e) => erros.push(e.message))
-  await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
-  await page.goto("/linha?mapa=disco&parte=missao.ella")
-  const entrar = page.locator(".l-btn-entrar")
-  await expect(entrar).toBeVisible({ timeout: 60_000 })
-  const antes = (await save(page)).agua ?? 0
-  await entrar.click()
-  // chegou no lugar da Ella: a introdução ("bora", 0adba61); as peças dela ainda são "em breve", então a porta abre direto
-  await page.waitForFunction(() => {
-    const m = (window as unknown as { __cnMissao?: { chegou: () => unknown } }).__cnMissao
-    return !!m && m.chegou() !== false
-  }, null, { timeout: 30_000 })
-  const intro = page.locator(".l-intro-missao")
-  if (await intro.isVisible({ timeout: 10_000 }).catch(() => false)) await intro.getByRole("button", { name: "bora ▸" }).dispatchEvent("click")
-  // (ea391c3) a porta paga no save: a tela de recompensa saiu; conta o save, não a tela
-  await expect.poll(async () => (await save(page)).agua, { timeout: 40_000 }).toBe(antes + PAGA.missao.ella)
-  await page.screenshot({ path: `${PASTA}/ella-porta.png` })
-  const s = await save(page)
-  expect(s.agua).toBe(antes + PAGA.missao.ella)
-  expect(s.disco.portas).toContain("galeria")
-  // (86b15d0, 08/11) a faixa não vem da recompensa (guitar: null): vem do episódio, e a Ella faz o ep. 6 (a ONTEM)
-  expect(s.disco.guitar ?? []).not.toContain("chuva")
-  expect(erros).toEqual([])
-})
+// (76ceb32, T22) "no jogo: a porta da Ella paga uma vez e abre a galeria" saiu daqui: a Ella ganhou a casa dela
+// (a galeria) com as duas peças jogáveis, então a porta só paga depois delas; o teste inteiro (a casa, as peças, a porta,
+// a grana e a galeria) mora em galeria-ella.spec.ts. A lógica da grana (paga uma vez só) segue testada acima, sem navegador.

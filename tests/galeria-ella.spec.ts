@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { mkdirSync } from "node:fs"
+import { PAGA } from "../app/linha/economia-rascunho"
 
 // (T22, T22b) a missão da Ella, inteira, na casa dela (a galeria), na ordem do
 // dono: o filminho da planta (o provisório: as falas em legenda), conhecer os
@@ -18,6 +19,7 @@ test("T22b · Ella: o filme da planta → os quadros → pintar na luz dela → 
   await page.goto("/linha?mapa=disco&parte=missao.ella.casa")
   const entrar = page.locator(".l-btn-entrar")
   await expect(entrar).toBeVisible({ timeout: 60_000 })
+  const aguaAntes = (await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").agua ?? 0)) as number
   await entrar.click()
   // entrou na casa: a sala em 3D e a legenda por cima
   await expect(page.locator(".l-interior")).toBeVisible({ timeout: 30_000 })
@@ -64,6 +66,8 @@ test("T22b · Ella: o filme da planta → os quadros → pintar na luz dela → 
   await page.screenshot({ path: `${PASTA}/4-porta.png` })
   const s = await page.evaluate(() => ({ save: JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"), obras: JSON.parse(localStorage.getItem("cn-galeria-obras") ?? "[]") }))
   expect(s.save.disco.portas).toContain("galeria")
+  // a porta paga no save, uma vez só (era o teste "a porta da Ella paga" de recompensas.spec, que supunha as peças "em breve")
+  expect(s.save.agua).toBe(aguaAntes + PAGA.missao.ella)
   expect(s.save.disco.feitas13).toContain("ella")
   expect(s.save.disco.passos13).toEqual(expect.arrayContaining(["ella:jogo", "ella:arte"]))
   expect(s.obras.length).toBeGreaterThan(0)
