@@ -26,8 +26,8 @@ import { PreSave, Plataformas } from "./plataformas"
 
 export type AppId =
   | "kombi" | "n3xo" | "linha" | "radio" | "fliperama" | "objetos"
-  | "nectar" | "batida" | "guitar" | "feelgood" | "sintonia" | "freq" | "loop" | "stream"
-  | "loja" | "museu" | "galeria" | "salabranca" | "iris" | "untitled" | "access"
+  | "nectar" | "batida" | "guitar" | "sintonia" | "freq" | "loop" | "stream"
+  | "loja" | "museu" | "galeria" | "iris" | "untitled" | "access"
   | "jardim" | "violao" | "ouvir"
 
 export interface AppDef {
@@ -63,18 +63,16 @@ export const APPS: AppDef[] = [
   { id: "museu", nome: "MUSEU", cor: "#e9e3d5", rota: "/museu", pagina: 1, desc: "quem inspira" },
   { id: "galeria", nome: "GALERIA", cor: "#3d7bff", rota: "/galeria", pagina: 1, desc: "quadros" },
   { id: "stream", nome: "STR34M", cor: "#ff4040", rota: "/youtube/cidade-neon", pagina: 1, desc: "clipes" },
-  { id: "feelgood", nome: "FEEL.GOOD", cor: "#6b9dff", rota: "/feel-good", pagina: 1, desc: "b-side" },
   { id: "iris", nome: "_IRIS.EXE", cor: "#c77dff", link: "https://www.instagram.com/lu2ca.art", pagina: 1, desc: "instagram" },
   { id: "untitled", nome: "[UNTITLED]", cor: "#8b5cf6", link: "https://untitled.stream/buy/project/E9hOiyu7mwDoijTgQ3cwQ", pagina: 1, desc: "o álbum inteiro" },
   { id: "access", nome: "ACC3SS", cor: "#38bdf8", link: "https://lu2ca-xlvdjou.gamma.site/", pagina: 1, desc: "acesso" },
-  { id: "salabranca", nome: "SALA BRANCA", cor: "#f5f5ff", rota: "/final/sala-branca", pagina: 1, nivel: 4, desc: "o fim" },
 ]
 
 export const DOCK: AppId[] = ["kombi", "n3xo", "linha", "radio"]
 // fora do celular por enquanto (06/10, LU2CA): ficam no código, não aparecem.
 // O fliperama saiu em 14/10 (LU2CA): as máquinas ficam só no estabelecimento
 // do fliperama (/fliperama), e os minigames viraram momentos do mundo
-export const ESCONDIDOS: AppId[] = ["museu", "feelgood", "galeria", "salabranca", "jardim", "fliperama"]
+export const ESCONDIDOS: AppId[] = ["museu", "galeria", "jardim", "fliperama"]
 // (T41 B1) os apps do jogo velho que no jogo novo não aparecem (nem no holo, nem
 // no celular): o N3XO_ (as conversas) e a LINHA 9 (o mapa da Linha 222 com o
 // grupo). Ficam no código; a chave é jogoVelho() (roteiros.ts)
@@ -100,14 +98,12 @@ export function Glifo({ id, cor, size = 26 }: { id: AppId; cor: string; size?: n
     case "loja": return <svg {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" /><path d="M12 3a9 9 0 0 1 9 9" opacity=".5" /></svg>
     case "museu": return <svg {...p}><path d="M3 9l9-5 9 5M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18" /></svg>
     case "galeria": return <svg {...p}><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M3 16l5-5 4 4 3-3 6 6" /><circle cx="16" cy="8.5" r="1.5" /></svg>
-    case "feelgood": return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c.8 1.2 2.1 2 3.5 2s2.7-.8 3.5-2M9 10h.01M15 10h.01" /></svg>
     case "iris": return <svg {...p}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
     case "untitled": return <svg {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="6" opacity=".4" /><circle cx="12" cy="12" r="2.2" fill={cor} /></svg>
     case "access": return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></svg>
     case "jardim": return <svg {...p}><path d="M12 21v-7" /><path d="M12 14c-3 0-5-2-5-5 3 0 5 2 5 5zM12 14c3 0 5-2 5-5-3 0-5 2-5 5z" /><circle cx="12" cy="6" r="2.4" fill={cor} /></svg>
     case "violao": return <Objeto id="violao" cor={cor} size={size} />
     case "ouvir": return <svg {...p}><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" fill={cor} /><rect x="17" y="14" width="4" height="6" rx="1.5" fill={cor} /></svg>
-    case "salabranca": return <svg {...p}><rect x="5" y="5" width="14" height="14" /><rect x="9" y="9" width="6" height="6" opacity=".5" /></svg>
   }
 }
 
@@ -462,7 +458,7 @@ export function Fliperama({ save, onApp, onVoltar, onJogou, tranca }: { save: Sa
         </div>
         <p className="l-rotulo">os clássicos</p>
         <div className="l-fliper-grade is-classicos">
-          {(["nectar", "batida", "guitar", "sintonia", "feelgood"] as AppId[]).map((id) => {
+          {(["nectar", "batida", "guitar", "sintonia"] as AppId[]).map((id) => {
             const a = APPS.find((x) => x.id === id)!
             const l = LEGADO.find((x) => x.app === id)
             return (
