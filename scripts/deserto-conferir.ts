@@ -2,6 +2,7 @@
 // quantas construções sobraram no deserto, a distância entre elas, nenhuma em cima de
 // pista/torre/lago e nenhuma colada num lugar do chão (missão, achado, a casa, os palcos)
 import { CHAO_LUGARES } from "../app/linha/disco/historia"
+import { lixoNoChao } from "../app/linha/estrada/chao"
 import { casasDoAnel } from "../app/linha/estrada/casasAnel"
 import { DESERTO_CFG, foraDoLago, pontosDoDeserto } from "../app/linha/estrada/desertoSolitario"
 import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
@@ -27,6 +28,13 @@ ok(true, `nenhuma em cima de pista/torre nem no lago (as falhas aparecem acima)`
 let pior = Infinity, quem = ""
 for (const [id, l] of Object.entries(CHAO_LUGARES)) for (const c of todas) { const d = Math.hypot(l.x - c.x, l.z - c.z); if (d < pior) { pior = d; quem = id } }
 ok(pior >= DESERTO_CFG.folgaLugar - 20, `o lugar do chão com construção mais perto: ${quem}, a ${pior.toFixed(0)} m (alvo ≥ ${DESERTO_CFG.folgaLugar})`)
+// o lixo: espalhado, e cada carro velho com a caixa dele (o rebote reduzido)
+{
+  const l = lixoNoChao((x, z) => M.livre(x, z, 3))
+  console.log(`lixo: ${l.carros.length} carros velhos, ${l.pneus.length} pneus (antes 855 e 613)`)
+  ok(l.colisores.length === l.carros.length * 9, `cada carro velho bate (${l.colisores.length / 9} caixas)`)
+  ok(l.carros.length + l.pneus.length < 300, `o lixo espalhado (${l.carros.length + l.pneus.length} peças)`)
+}
 // cada lugar do chão (missão, achado) longe dos outros: em destaque, sozinho
 {
   const E = Object.entries(CHAO_LUGARES)
