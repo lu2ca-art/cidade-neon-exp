@@ -67,9 +67,8 @@ test("abre um palco, escolhe a música no menu, canta, ganha nível e Água$", a
   await expect(palcos.locator("li.is-fechado")).toHaveCount(0)
   await expect(palcos.locator("li.is-aberto [data-palco=bar]")).toBeVisible()
   await palcos.locator("[data-palco=torres]").click()
-  // BUG REAL DO JOGO (conserto em feature/game/conserto-palcos-salvar): o ♥ "salvar" cobre a linha inteira da música (herda
-  // width 100% de ".l-rua-caixa li > button"), então o clique de verdade cai nele. Aqui o clique vai direto no botão da música.
-  await palcos.locator(".l-palcos-menu button[data-faixa=nectar]").dispatchEvent("click")
+  // o clique de verdade (o ♥ salvar não cobre mais a linha: conserto de 21/12 em linha.css, teste próprio lá embaixo)
+  await palcos.locator(".l-palcos-menu button[data-faixa=nectar]").click()
   await expect(palcos).toBeHidden()
   // o show: o prelúdio (pula), as opções, cantar
   await expect(page.locator(".l-show.is-preludio")).toBeVisible({ timeout: 30_000 })
@@ -117,6 +116,20 @@ test("palcos.topo: no alto das torres, nível 5, o menu do topo", async ({ page 
   expect(erros).toEqual([])
 })
 
-// BUG REAL DO JOGO: o ♥ salvar cobre a linha da música no menu dos palcos (a pessoa toca na música e salva no app).
-// O conserto e o teste que prova estão no branch feature/game/conserto-palcos-salvar (só CSS). Religar aqui depois do merge.
-test.fixme("palcos: o ♥ salvar é só o botãozinho da ponta; a linha da música continua tocável", async () => {})
+// (conserto) o ♥ "salvar" da música não pode cobrir a linha: tocar no meio da linha escolhe a música (e não salva no app)
+test("palcos: o ♥ salvar é só o botãozinho da ponta; a linha da música continua tocável", async ({ page }) => {
+  mkdirSync(PASTA, { recursive: true })
+  const erros = await abrir(page, "palcos.topo")
+  const palcos = page.locator(".l-palcos")
+  await expect(palcos).toBeVisible({ timeout: 30_000 })
+  await palcos.locator("[data-palco=torres]").click()
+  const musica = palcos.locator(".l-palcos-menu button[data-faixa=nectar]")
+  const salvar = palcos.locator(".l-palcos-menu li:has(button[data-faixa=nectar]) .l-palcos-salvar")
+  await expect(salvar).toBeVisible()
+  const [m, s] = await Promise.all([musica.boundingBox(), salvar.boundingBox()])
+  expect(s!.width, "o ♥ salvar é pequeno").toBeLessThan(m!.width / 2)
+  // o toque no meio da linha cai na música (o click normal do Playwright falha se outro botão cobrir o ponto)
+  await musica.click()
+  await expect(palcos).toBeHidden()
+  expect(erros).toEqual([])
+})
