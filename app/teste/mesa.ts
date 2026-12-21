@@ -25,6 +25,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "hyperlapse",
+    nome: "A brisa: drift nos túneis e o hyperlapse",
+    data: "2026-12-21",
+    tarefa: "hyperlapse",
+    olhar: "Abre nos túneis, na largada, e no \"VAI!\" já entra no hyperlapse: o túnel cósmico (roxo, rosa, laranja, azul, estrelas) chega devagar em volta de você; nada te derruba. Freie (os dois lados ou ↓) pra voltar pro mundo. Depois, na corrida de verdade (o outro botão): acelerar é sozinho, um lado vira, os dois freiam; vire de um lado e de outro em drift e veja a velocidade crescer até o hyperlapse (uns 8 s de drift seguido). São 100 voltas.",
+    perguntas: ["O túnel cósmico parece um sonho tranquilo, ou está agitado/forte demais?", "A entrada e a saída (uns 3–4 s) estão suaves?", "Fazer drift nos túneis ficou gostoso e dá pra sentir a velocidade crescendo?", "Chegar no hyperlapse em ~8 s de drift está bom, ou quer mais difícil?"],
+    mais: [{ parte: "missao.tuneis.trincheiras", nome: "a corrida de verdade (100 voltas, com drift)" }],
+  },
+  {
     parte: "lago.seco",
     nome: "O lago seco: a cratera virou um buraco de 420 m, com as bocas dos túneis e as centrais de sucção",
     data: "2026-12-21",

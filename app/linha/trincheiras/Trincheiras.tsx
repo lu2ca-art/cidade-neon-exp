@@ -63,6 +63,7 @@ import { ParedesPintadas } from "./ParedesPintadas"
 import { PalcoTuneis } from "./PalcoTuneis"
 import { BRISA, brisaEm, suave } from "../brisa/brisa"
 import { TunelCosmico } from "../brisa/TunelCosmico"
+import { DRIFT } from "./drift"
 
 const NEVOA = "#1a0f24"
 const NEVOA_LONGE = 340 // a névoa fecha aqui
@@ -384,8 +385,10 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     setVeiculo(v); setFase("livre"); setIntro(true); setRodada((n) => n + 1)
   }
   const escolher = () => { corrida.current = corridaInicial("escolha"); st.current = estadoInicial(); setRecordes(lerRecordes()); setFase("escolha"); setIntro(false); setRodada((n) => n + 1) }
+  const brisaTeste = useRef(false)
   const mudouFase = (f: Fase) => {
     setFase(f)
+    if (f === "correndo" && brisaTeste.current) { const s = st.current, v = DRIFT.multHyper * Math.max(...VEICULOS.map((x) => FISICA[x].vmax)) + 2; s.vx = Math.sin(s.yaw) * v; s.vz = Math.cos(s.yaw) * v }
     if (f === "chegou") { setCorreu(true); const c = corrida.current; setRecordes(lerRecordes()); setPainel((p) => ({ ...p, resultado: c.resultado, parciais: [...c.parciais] })) }
   }
 
@@ -401,8 +404,11 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     const d = q.get("dpr"); if (q.has("medir") && d) setFixa(+d)
     setRecordes(lerRecordes())
     // ?livre, ou ?auto sozinho (a medição e o teste do T11): passeio
-    if (q.has("livre") || (q.has("auto") && !q.has("corrida") && !v) || (noJogo && !noJogo.missao && !v)) passear(v ?? (noJogo?.chegaNa ? veiculoTunel() : null) ?? (noJogo && motosAqui && naMoto.agora ? "moto" : "patins"), q.has("auto") ? "largada" : noJogo?.chegaNa ?? "descida") // desceu de moto: segue de moto
-    else if (v) largar(v)
+    // (21/12, mesa de testes: ?parte=hyperlapse) ?brisa: larga a corrida e, no "VAI!",
+    // já entra no hyperlapse (pra ver o túnel cósmico sem precisar fazer o drift)
+    const brisa = q.has("brisa"); brisaTeste.current = brisa
+    if (!brisa && (q.has("livre") || (q.has("auto") && !q.has("corrida") && !v) || (noJogo && !noJogo.missao && !v))) passear(v ?? (noJogo?.chegaNa ? veiculoTunel() : null) ?? (noJogo && motosAqui && naMoto.agora ? "moto" : "patins"), q.has("auto") ? "largada" : noJogo?.chegaNa ?? "descida") // desceu de moto: segue de moto
+    else if (v || brisa) largar(v ?? "patins")
     /* eslint-enable react-hooks/set-state-in-effect */
     const w = window as unknown as Record<string, unknown>
     w.__estado = () => {
@@ -413,6 +419,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         rivais: c.rivais.map((r) => ({ nome: r.nome, d: Math.round(r.d), fim: r.fim })), resultado: c.resultado,
         // T14: a moto
         volta: c.volta, voltas: c.voltas, parede: s.parede, paredes: s.total.paredes, paredeMaxT: +s.paredeMaxT.toFixed(2), pousos: s.total.pousos, flips: s.total.flips, pitch: +s.pitch.toFixed(2),
+        // (21/12) o drift e a brisa
+        hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez, ao descer
