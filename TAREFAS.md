@@ -11,7 +11,7 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## AGORA
 
-- **Tarefa 2b: atualizar os 48 testes desatualizados** (ver FILA). Antes de apagar qualquer coisa, a rede de segurança precisa estar inteira.
+- **Nada em andamento.** Próxima: tarefa 3 (o descarte de código), depois de o dono olhar o relatório da 2b (tem uma pergunta sobre o Mubarak e o show da Xenom).
 
 ### Decisões do dono
 
@@ -27,7 +27,6 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## FILA
 
-2b. **Atualizar os 48 testes desatualizados** (área QA). Em cada um, decidir se o errado é o teste ou o jogo. Lista em `RELATORIOS/2026-11-30-reorganizacao.md`. *Pronto quando:* os 32 arquivos de teste passam, ou cada falha que sobrar tem um motivo escrito.
 3. **Descarte de código** (aprovado em 30/11: lotes 1, 2, 4, 5, 6, 7 sem o museu, e 9). *Pronto quando:* passa a prova mínima, `bun run mapa` mostra menos órfãos e `bun run deps:check` passa sem as dependências que só eles usavam.
 4. **Descarte de assets** (aprovado em 30/11: os sons e modelos desses lotes e os 4 programas da Rádio 222). *Pronto quando:* a busca pelo nome de cada um não acha nada no código, passa a prova mínima e `public/` fica menor (número no relatório).
 5. **Descarte do lixo da raiz e das funções vazias** (aprovado em 30/11: lote 2). *Pronto quando:* passa a prova mínima.
@@ -56,6 +55,12 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 28. **Foto de depois** (repetir a tarefa 1). *Pronto quando:* o relatório compara antes e depois (linhas, ciclos, órfãos, download e FPS) e nenhum teste que passava antes falha.
 
 ## FEITO
+
+- **2b. Os testes em dia** · 21/12/2026 · branch `reorganizacao`
+  - Entregue: `RELATORIOS/2026-12-21-qa-testes.md` e os testes atualizados em `tests/` (5 commits; nenhum código do jogo mexido).
+  - Prova: rodada completa de 43 min (`qa-run3.log`): **132 passam, 14 falham, 6 pulados** (antes: 95 / 48 / 4). Nenhum teste que passava passou a falhar (comparado pelo nome); `bun run typecheck` e `bun run build` passam.
+  - O que sobrou: 14 falhas, cada uma com o motivo escrito no relatório (mapa de cima e tutorial do holo precisam ser reescritos olhando a tela nova; 4 achados possíveis do jogo). A tarefa 3 pode seguir, porque os 95 de antes continuam passando.
+  - Veredito do dono: ☐ bom ☐ ruim ☐ melhorar. Comentário: ______
 
 - **2. O mapa automático atualizado** · 30/11/2026
   - Entregue: `docs/ARQUITETURA.md` regerado.
