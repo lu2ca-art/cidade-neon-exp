@@ -34,21 +34,18 @@ async function porta(page: Page, nome: string, porta: string) {
 
 test.beforeAll(() => mkdirSync(PASTA, { recursive: true }))
 
-test("T15 · Drew: dançar → (de patins) o ping pong → o ginásio", async ({ page }) => {
+test("T15 · Drew: o caminho até ele (já feito) → montar o look → a missão fecha", async ({ page }) => {
+  // (c5fa8af, 30/10) a arte do Drew é a moda reciclada; o jogo é chegar de patins e jetpack; o ping pong foi pro Xeriff e a dança saiu
   const erros = await abrir(page, "missao.drew.arte")
-  const danca = page.locator(".l-peca.is-danca")
-  await expect(danca).toBeVisible({ timeout: 30_000 })
-  // bate no tempo algumas vezes (espaço) e deixa a música acabar
-  for (let i = 0; i < 6; i++) { await page.keyboard.press("Space"); await page.waitForTimeout(680) }
-  await page.screenshot({ path: `${PASTA}/drew-1-danca.png` })
-  await expect(danca.locator(".is-seguir")).toBeVisible({ timeout: 30_000 })
-  await danca.locator(".is-seguir").click()
-  expect((await save(page)).disco.passos13).toContain("drew:arte")
-  // ainda na casa dele, o ping pong abre sozinho
-  await expect(page.locator(".l-pingpong")).toBeVisible({ timeout: 15_000 })
-  await page.waitForTimeout(1500)
-  await gancho(page, "fimPeca")
-  await porta(page, "drew", "ginasio")
+  const moda = page.locator(".l-peca.is-moda")
+  await expect(moda).toBeVisible({ timeout: 30_000 })
+  // uma peça pra cada parte do look (1 escolhe a 1ª opção e passa pra parte seguinte)
+  for (let i = 0; i < 6; i++) { await page.keyboard.press("1"); await page.waitForTimeout(200) }
+  await page.screenshot({ path: `${PASTA}/drew-1-moda.png` })
+  await moda.locator(".is-seguir").click()
+  await moda.locator(".l-peca-fim .is-seguir").click()
+  await expect.poll(async () => (await save(page)).disco.passos13 ?? [], { timeout: 15_000 }).toContain("drew:arte")
+  await expect.poll(async () => (await save(page)).disco.feitas13 ?? [], { timeout: 30_000 }).toContain("drew")
   expect(erros).toEqual([])
 })
 
@@ -75,6 +72,8 @@ test("T23 · Notti: a trilha 8 bits → a máquina → as 7 máquinas", async ({
   for (const i of [0, 2, 4, 6, 9, 13]) await celulas.nth(i).click()
   await page.screenshot({ path: `${PASTA}/notti-1-trilha.png` })
   await t.locator(".is-seguir").click()
+  // (0adba61, 05/11) entre uma peça e outra a introdução curtinha ("agora joga. uma ficha só"): "bora" abre a máquina
+  await page.locator(".l-intro-missao").getByRole("button", { name: "bora ▸" }).dispatchEvent("click")
   const maq = page.locator(".l-peca.is-maquina")
   await expect(maq).toBeVisible({ timeout: 15_000 })
   await maq.locator(".is-seguir").click()
@@ -117,7 +116,7 @@ test("T25 · Tony Gordo: cozinhar o que veio da feira → os canteiros", async (
   expect(erros).toEqual([])
 })
 
-test("T16 · Mubarak: o disco antigo → a sinuca → a loja de discos (abre a loja)", async ({ page }) => {
+test("T16 · Mubarak: o disco antigo → a loja de discos (abre a loja; a sinuca saiu da missão)", async ({ page }) => {
   const erros = await abrir(page, "missao.mubarak.arte")
   const d = page.locator(".l-peca.is-disco-antigo")
   await expect(d).toBeVisible({ timeout: 30_000 })
@@ -126,13 +125,7 @@ test("T16 · Mubarak: o disco antigo → a sinuca → a loja de discos (abre a l
   await expect(d.locator(".l-disco-vitrola.is-tocando")).toBeVisible()
   await page.screenshot({ path: `${PASTA}/mubarak-1-disco.png` })
   await d.locator(".l-peca-fim .is-seguir", { hasText: "seguir" }).click({ timeout: 25_000 })
-  const s = page.locator(".l-peca.is-sinuca .sn-raiz")
-  await expect(s).toBeVisible({ timeout: 15_000 })
-  await page.waitForTimeout(1500)
-  await page.screenshot({ path: `${PASTA}/mubarak-2-sinuca.png` })
-  await gancho(page, "fimPeca")
+  // (86b15d0 / T16, 08/11) a sinuca saiu da missão: o jogo dela é chegar na loja, que já está feito pelo link; seguir fecha e a loja abre
   await porta(page, "mubarak", "loja-discos")
-  await page.locator(".l-recompensa-caixa > button").click()
-  await expect(page.locator(".l-loja")).toBeVisible({ timeout: 10_000 })
   expect(erros).toEqual([])
 })

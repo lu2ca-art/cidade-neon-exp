@@ -46,6 +46,8 @@ test("um notch só: o Agora fala nele e o ? explica nele", async ({ page }) => {
   const nexo = notch.locator(".l-holo-letreiro")
   const agora = page.locator(".l-holo-agora em")
   await expect(agora).toContainText(/^Agora: \S/, { timeout: 15_000 })
+  // o letreiro só existe no notch "quieto": se uma fala (o rádio, um amigo) estiver passando, espera ela sair
+  await expect(nexo).toBeVisible({ timeout: 30_000 })
   // sem o tutorial antigo no notch nem a tela de recompensa do holo
   await expect(nexo).not.toHaveAttribute("data-passo", /.+/)
   await expect(nexo.locator(".l-nexo-passo")).toHaveCount(0)

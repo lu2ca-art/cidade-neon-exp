@@ -18,7 +18,9 @@ async function abrir(page: Page, parte: string) {
 }
 const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
-test("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async ({ page }) => {
+// RECURSO DESLIGADO DE PROPÓSITO (5eb3282 / portas.ts, 08/11): a arte do LU2CA (ep. 9) hoje é só "chegar no palco" até o dono escrever os
+// versos da CHUVA; o link ?parte=missao.lu2ca.letra não abre mais a tela da letra. Reativar este teste quando a letra voltar.
+test.fixme("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })
   const erros = await abrir(page, "missao.lu2ca.letra")
   // a arte: escrever a letra (4 versos; o 3º escrito à mão)

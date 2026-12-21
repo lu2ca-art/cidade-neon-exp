@@ -82,14 +82,14 @@ test("no jogo: a missão dos túneis libera o show 10 D3 10, que abre no multive
   mkdirSync(PASTA, { recursive: true })
   // (T57) o jogo dos túneis é descer a boca pras trincheiras (a página do T13); a volta
   // com a corrida feita (de=tuneis&corrida=1) fecha o jogo e a porta abre
-  const erros = await abrir(page, "missao.tuneis&de=tuneis&corrida=1")
-  const r = page.locator(".l-recompensa")
-  await expect(r).toBeVisible({ timeout: 30_000 })
-  await expect(r.locator(".l-recompensa-xenom")).toContainText("10 D3 10")
+  const erros = await abrir(page, "missao.tuneis.jogo&de=tuneis&corrida=1") // .jogo: o grafite (arte) já feito; só então a volta da corrida conta
+  // (ea391c3, 19/11) a tela de recompensa (e o "tocar agora" dela) saiu: a porta paga no save e o show aparece no menu dos palcos
+  await expect.poll(async () => (await save(page)).disco.feitas13 ?? [], { timeout: 60_000 }).toContain("tuneis")
   await page.screenshot({ path: `${PASTA}/1-porta.png` })
-  expect((await save(page)).disco.feitas13).toContain("tuneis")
-  // "tocar agora": os palcos, com o show dos túneis aberto e o da quadra ainda fechado
-  await r.locator("[data-xenom-ir=dez]").click()
+  // abre o menu dos palcos pelo mesmo save (o link ?app=palcos não troca o save)
+  await page.goto("/linha?mapa=disco&teste=1&app=palcos")
+  const entrar2 = page.locator(".l-btn-entrar")
+  if (await entrar2.isVisible({ timeout: 15_000 }).catch(() => false)) await entrar2.click()
   const palcos = page.locator(".l-palcos")
   await expect(palcos).toBeVisible({ timeout: 15_000 })
   const xenom = palcos.locator(".l-xenom")
