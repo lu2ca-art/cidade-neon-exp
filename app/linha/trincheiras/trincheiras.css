@@ -20,6 +20,11 @@
 .tr-btn.is-peq { width: 52px; height: 52px; font-size: 12px; }
 .tr-btn.is-grande { width: 80px; height: 80px; font-size: 26px; background: rgba(255, 63, 176, 0.35); }
 @media (pointer: coarse) { .tr-toque { display: flex; } }
+/* (21/12) o toque da Kombi nos túneis: a tela inteira em duas metades (um lado vira, os dois freiam) */
+.tr-toque { top: 0; padding: 0; align-items: stretch; pointer-events: auto; touch-action: none; }
+.tr-meia { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(22px + env(safe-area-inset-bottom)); color: rgba(242, 238, 250, 0.28); font: 800 22px system-ui, sans-serif; pointer-events: none; }
+.tr-drift { display: block; min-height: 1.2em; font: 800 12px system-ui, sans-serif; letter-spacing: 0.08em; color: rgba(242, 238, 250, 0.55); }
+.tr-drift.is-on { color: #ff9be6; text-shadow: 0 0 10px rgba(255, 63, 176, 0.7); }
 
 /* T13: a corrida */
 .tr-jato { display: block; width: 64px; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(47, 232, 255, 0.18); overflow: hidden; }

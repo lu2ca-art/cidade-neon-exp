@@ -35,18 +35,18 @@ import { QUALIDADE } from "@/app/linha/estrada/qualidade"
 import { montarPatins } from "@/app/linha/som-carro"
 import { DPR, ResolucaoDinamica } from "@/app/linha/estrada/resolucao"
 import {
-  CHECKPOINTS, CHEGADA, FISICA, INFO, LARGADA, VEICULOS,
+  CHECKPOINTS, CHEGADA, CORRIDA, FISICA, INFO, LARGADA, VEICULOS,
   criarRivais, lerRecordes, naVolta, poseFantasma, relogio,
   type Pose, type Recorde, type Veiculo,
 } from "./corrida"
 import {
-  CONTAGEM, PARADO, PASSO, corridaInicial, estadoInicial, passo, passoCorrida, piloto,
+  CONTAGEM, PARADO, PASSO, corridaInicial, entradaControle, estadoInicial, passo, passoCorrida, piloto,
   type Corrida, type Entrada, type Estado, type Fase,
 } from "./fisica"
 import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { AVENIDAS, COR_TORRE, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
-import { pilotoMoto } from "./moto"
+import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
 import { RioDepois } from "./RioDepois"
@@ -135,7 +135,7 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     const par = PAREDE_ABERTA.l
     const travado = c.fase === "contagem" || c.fase === "escolha" || !!par
     while (acc.current >= PASSO) {
-      const ent = c.fase === "chegou" ? PARADO : auto ? (V.moto ? pilotoMoto(s, parede) : piloto(s)) : entrada.current
+      const ent = c.fase === "chegou" ? PARADO : auto ? piloto(s, !parede) : entrada.current
       passo(s, ent, PASSO, V, travado, c.fase === "livre" ? s.dist : c.tempo + (CONTAGEM - c.conta))
       if (c.fase !== "livre") passoCorrida(c, s, PASSO, veiculo, mudouFase)
       acc.current -= PASSO
@@ -223,7 +223,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
   const vel = () => Math.hypot(st.current.vx, st.current.vz)
   const steer = () => (entrada.current.esq ? 1 : 0) - (entrada.current.dir ? 1 : 0)
   const noAr = () => st.current.ar
-  const manobra = (): Manobra => { const m = st.current.manobra; return m ? { tipo: m.tipo, p: Math.min(1, m.t / (V.durManobra || 1)) } : null }
+  // (21/12) as manobras saíram (voltam na fase 2: skate parks, surf)
+  const manobra = (): Manobra => null
   // o nariz da moto em relação ao corpo: no chão, a empinada; no ar, o nariz todo; na parede, a base já faz
   const pitchMoto = () => { const m = st.current; return m.parede ? 0 : m.ar ? m.pitch : m.pitch - m.pitchChao }
   return (
@@ -261,10 +262,10 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
       )}
       <group ref={corpo} position={[s.x, 0, s.z]}>
         {veiculo === "patins" && (
-          <Patinador vel={vel} steer={steer} ar={noAr} jato={() => entrada.current.jato && entrada.current.frente && st.current.jatoT < 2.5} />
+          <Patinador vel={vel} steer={steer} ar={noAr} jato={() => false} />
         )}
         {veiculo === "bmx" && <Ciclista vel={vel} steer={steer} ar={noAr} manobra={manobra} />}
-        {veiculo === "skate" && <Skatista vel={vel} steer={steer} ar={noAr} manobra={manobra} grind={() => st.current.grind} empurra={() => st.current.empurrando} />}
+        {veiculo === "skate" && <Skatista vel={vel} steer={steer} ar={noAr} manobra={manobra} grind={() => false} empurra={() => st.current.empurrando} />}
         {veiculo === "moto" && <Motoqueiro vel={vel} steer={steer} ar={noAr} pitch={pitchMoto} empurra={() => entrada.current.frente || auto} />}
       </group>
     </>
@@ -348,6 +349,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const contaRef = useRef<HTMLParagraphElement>(null)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const jatoRef = useRef<HTMLSpanElement>(null)
+  const driftRef = useRef<HTMLSpanElement>(null)
   const ponto = useRef<SVGCircleElement>(null)
   const pontosRivais = useRef<(SVGCircleElement | null)[]>([])
   const narizRef = useRef<HTMLSpanElement>(null)
@@ -406,10 +408,26 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   }, [])
   useEffect(() => { if (!intro) return; const t = setTimeout(() => setIntro(false), 6000); return () => clearTimeout(t) }, [intro])
 
-  // o teclado: setas/WASD andam, espaço pula, shift (ou E) é a ação do veículo
+  // (21/12, o dono: "dentro dos túneis vamos ter a mesma mecânica de direção do
+  // carro lá em cima") a direção da Kombi (controle.ts, via entradaControle):
+  // acelerador automático; ↑ frente, ↓ freia e, parado, dá ré; ←/→ vira.
+  // No toque: a metade esquerda/direita da tela vira, as duas juntas freiam (e ré)
+  const teclas = useRef({ cima: false, baixo: false, esq: false, dir: false })
+  const toques = useRef(new Map<number, "esq" | "dir">())
+  const memToque = useRef<MemToque>({ freou: false })
+  const recalcular = () => {
+    const l = [...toques.current.values()]
+    entrada.current = entradaControle(l.includes("esq"), l.includes("dir"), teclas.current, Math.hypot(st.current.vx, st.current.vz), memToque.current)
+  }
+  const tocou = (e: React.PointerEvent, solta: boolean) => {
+    if (solta) toques.current.delete(e.pointerId)
+    else { e.preventDefault(); toques.current.set(e.pointerId, e.clientX < window.innerWidth / 2 ? "esq" : "dir"); setIntro(false) }
+    recalcular()
+  }
   useEffect(() => {
-    const mapa: Record<string, keyof Entrada> = { ArrowUp: "frente", KeyW: "frente", ArrowDown: "re", KeyS: "re", ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir", Space: "pulo", ShiftLeft: "jato", ShiftRight: "jato", KeyE: "jato", KeyJ: "jato" }
-    const f = (v: boolean) => (ev: KeyboardEvent) => { const k = mapa[ev.code]; if (!k) return; ev.preventDefault(); entrada.current[k] = v; if (v) setIntro(false) }
+    recalcular()
+    const mapa: Record<string, keyof typeof teclas.current> = { ArrowUp: "cima", KeyW: "cima", ArrowDown: "baixo", KeyS: "baixo", ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir" }
+    const f = (v: boolean) => (ev: KeyboardEvent) => { const k = mapa[ev.code]; if (!k) return; ev.preventDefault(); teclas.current[k] = v; recalcular(); if (v) setIntro(false) }
     const d = f(true), u = f(false)
     window.addEventListener("keydown", d); window.addEventListener("keyup", u)
     return () => { window.removeEventListener("keydown", d); window.removeEventListener("keyup", u) }
@@ -431,6 +449,12 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         if (n !== elevPertoRef.current) { elevPertoRef.current = n; setElevPerto(n) }
         torreRef.current.textContent = perto ? (n ? `${NOME_SALAO[perto.i]} · o elevador sobe pra torre ${n}, lá na cidade` : `${NOME_SALAO[perto.i]} · fechada por cima: a saída é A PORTA (o quadradinho laranja no mapinha)`) : naPorta ? "A PORTA · por aqui se sobe pro subúrbio (a Kombi espera lá fora)" : ""
       }
+      // (21/12) o drift é a onda: o ganho de agora e o hyperlapse
+      if (driftRef.current) {
+        const d = s.drift
+        driftRef.current.textContent = s.hyper ? "HYPERLAPSE · freie pra voltar" : d.bom ? `DRIFT ${d.t.toFixed(1)} s · +${Math.round(d.k * 100)}%/s` : d.t > 0 ? "emende o drift" : ""
+        driftRef.current.classList.toggle("is-on", s.hyper || d.bom)
+      }
       if (jatoRef.current) jatoRef.current.style.transform = `scaleX(${Math.max(0, 1 - s.jatoT / 2.5)})`
       // a moto: o nariz (no ar, pra acertar o pouso: verde = alinhado com o chão embaixo)
       if (narizRef.current) {
@@ -442,7 +466,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       if (avisoRef.current) avisoRef.current.textContent = s.aviso && s.aviso.ate > agora ? s.aviso.txt : ""
       if (c.fase === "livre" || c.fase === "escolha") return
       if (tempoRef.current) tempoRef.current.textContent = relogio(c.resultado ? c.resultado.tempo : c.tempo)
-      const vt = c.voltas > 1 ? `volta ${c.volta}/${c.voltas} · ` : ""
+      const vt = c.voltas > 1 ? `VOLTA ${c.volta}/${c.voltas} · ` : ""
       if (cpRef.current) cpRef.current.textContent = vt + (c.cp < CHECKPOINTS.length ? `portão ${c.cp}/${CHECKPOINTS.length} · próximo: ${CHECKPOINTS[c.cp].nome}` : `${CHECKPOINTS.length}/${CHECKPOINTS.length} · volte pra ${SALAO_LARGADA.nome}${c.volta < c.voltas ? " (mais uma volta)" : ""}`)
       if (lugarRef.current) lugarRef.current.textContent = `${c.lugar}º de ${c.rivais.length + 1}`
       if (contaRef.current) contaRef.current.textContent = c.fase === "contagem" ? String(Math.max(1, Math.ceil(c.conta))) : c.fase === "correndo" && c.tempo < 0.8 ? "VAI!" : ""
@@ -455,13 +479,6 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     return () => clearInterval(id)
   }, [])
 
-  const botao = (k: keyof Entrada, rotulo: string, cls = "") => (
-    <button type="button" className={`tr-btn ${cls}`} aria-label={k}
-      onPointerDown={(e) => { e.preventDefault(); entrada.current[k] = true; setIntro(false) }}
-      onPointerUp={() => { entrada.current[k] = false }} onPointerLeave={() => { entrada.current[k] = false }} onPointerCancel={() => { entrada.current[k] = false }}>
-      {rotulo}
-    </button>
-  )
   const emCorrida = fase !== "livre" && fase !== "escolha"
   const res = painel.resultado
   // (T63) subir pro subúrbio: no jogo, escurece a subida e devolve pro /linha (sem trocar de página)
@@ -513,8 +530,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
           : <Link href="/teste" className="tr-voltar">← teste</Link>}
         <div className="tr-vel">
           <span ref={velRef} className="tr-vel-n">0</span><small>km/h · {INFO[veiculo].nome.toLowerCase()}</small>
-          {veiculo === "patins" && <span className="tr-jato" aria-hidden><span ref={jatoRef} /></span>}
-          {veiculo === "moto" && <span className="tr-nariz" aria-hidden><span ref={narizRef} /></span>}
+          <span ref={driftRef} className="tr-drift" />
           {emCorrida && <span ref={lugarRef} className="tr-lugar">1º de {coresRivais.length + 1}</span>}
         </div>
         <p className="tr-onde"><span ref={ondeRef}>{NOME_SALAO[0]}</span></p>
@@ -534,7 +550,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       {fase === "escolha" && (
         <div className="tr-escolha">
           <h1>A CORRIDA DAS TRINCHEIRAS</h1>
-          <p>uma volta grande nos túneis: larga na TORRE 1, passa pelos 5 rios secos, pelo salão do metrô e pelo do grafite, e volta. Três rivais e o seu fantasma.{motos ? " De moto: duas voltas contra quatro motos." : ""}</p>
+          <p>{CORRIDA.voltas} voltas nos túneis: larga na TORRE 1, passa pelos 5 rios secos, pelo salão do metrô e pelo do grafite, e volta. Acelerar é sozinho; vire de um lado e de outro e faça DRIFT: a velocidade cresce sem parar, até o hyperlapse.{motos ? " De moto: contra quatro motos." : ""}</p>
           <div className="tr-cards">
             {VEICULOS.map((v) => {
               const trancada = (v === "moto" && !motos) || !!noJogo?.tranca
@@ -576,7 +592,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         <div className="tr-intro" onPointerDown={() => setIntro(false)}>
           <h1>AS TRINCHEIRAS</h1>
           <p>as raízes da cidade. cinco rios secos, a galeria do atalho e salões enormes: as três torres que sobem pra rua, o metrô da linha 9 e o salão do grafite. a Kombi ficou lá fora; aqui é a pé, de patins, skate ou BMX.</p>
-          <p className="tr-teclas">setas ou WASD · {INFO[veiculo].teclas}</p>
+          <p className="tr-teclas">{INFO[veiculo].teclas}</p>
         </div>
       )}
       {fase === "livre" && elevPerto > 0 && noJogo?.elevador && !cabine && !terror && (
@@ -598,9 +614,9 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       )}
       {fase === "livre" && <button type="button" className="tr-correr" onClick={escolher}>{noJogo?.tranca && <Cadeado />}correr</button>}
 
-      <div className="tr-toque">
-        <div className="tr-lado">{botao("esq", "◀")}{botao("dir", "▶")}</div>
-        <div className="tr-lado">{botao("pulo", "pula", "is-peq")}{botao("jato", INFO[veiculo].acao, "is-peq")}{botao("frente", "▲", "is-grande")}</div>
+      {/* (21/12) o toque da Kombi: metade da tela vira pra ela, as duas freiam (e ré) */}
+      <div className="tr-toque" onPointerDown={(e) => tocou(e, false)} onPointerUp={(e) => tocou(e, true)} onPointerCancel={(e) => tocou(e, true)}>
+        <span className="tr-meia">◀</span><span className="tr-meia">▶</span>
       </div>
     </div>
   )

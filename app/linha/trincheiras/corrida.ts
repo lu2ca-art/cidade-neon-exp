@@ -42,15 +42,22 @@ export const FISICA: Record<Veiculo, Fisica> = {
   // o resto da sensação (empinar, pouso, wall-ride) fica em AJUSTE_MOTO (moto.ts)
   moto: { vmax: 35, acel: 19, excesso: 3, rolar: 2.2, aderencia: 9, pulo: 8.5, voo: 1.05, giroAr: 3.2, bonus: 2.6, jato: false, manobras: [], durManobra: 0, grind: false, embalo: 0, moto: true },
 }
+// (21/12, o dono: "as corridas têm tipo 100 voltas no percurso, a pessoa vai até
+// assustar, mas se fizer o drift chega rápido nisso"). Sem drift seria
+// interminável de propósito; com drift vem o hyperlapse e as voltas voam.
+// rastroMax: o fantasma grava até isto de amostras (10 por s = 20 min)
+export const CORRIDA = { voltas: 100, rastroMax: 12000 }
 export const V_TETO = 38 // ninguém passa disso (138 km/h)
 export const V_GRIND = 36
 export const V_EMBALO = 34 // o embalo do skate leva até aqui (122 km/h)
 
+// (21/12) a direção é a da Kombi pra todos; as manobras saíram (fase 2)
+const TECLAS_KOMBI = "acelera sozinho · ←/→ (ou um lado da tela) vira · ↓ (ou os dois lados) freia e dá ré · vire de um lado e de outro: DRIFT"
 export const INFO: Record<Veiculo, { nome: string; frase: string; acao: string; teclas: string }> = {
-  bmx: { nome: "BMX", frase: "pulos e manobras: no ar, aperte a manobra; caia limpo e ganhe embalo", acao: "manobra", teclas: "espaço pula · shift ou E: manobra no ar (barspin, tailwhip, superman) · setas giram no ar: 360 também vale" },
-  patins: { nome: "PATINS", frase: "o jato das costas e as paredes: suba rápido e voe da borda", acao: "jato", teclas: "espaço pula · shift ou E: o jato · suba nas paredes, rápido você voa" },
-  skate: { nome: "SKATE", frase: "grind e embalo: desça as paredes pra ganhar velocidade e deslize no trilho lá em cima", acao: "grind", teclas: "zigue-zague nas paredes dá embalo · segure shift ou E na beira de cima: grind no trilho · no ar: kickflip" },
-  moto: { nome: "MOTO", frase: "motocross leve: suba rápido na parede e ande nela; no ar, jogue o peso e caia de rodas no chão", acao: "empina", teclas: "suba rápido na parede: anda nela (vire pra parede pra subir) · shift ou E empina · no ar: ▲ peso pra frente, ▼ peso pra trás · caia alinhado" },
+  bmx: { nome: "BMX", frase: "leve e firme: o drift pega fácil", acao: "", teclas: TECLAS_KOMBI },
+  patins: { nome: "PATINS", frase: "solto no chão: o drift desliza longe", acao: "", teclas: TECLAS_KOMBI },
+  skate: { nome: "SKATE", frase: "o mais solto: deriva com pouco", acao: "", teclas: TECLAS_KOMBI },
+  moto: { nome: "MOTO", frase: "a mais rápida: o drift começa mais alto", acao: "", teclas: TECLAS_KOMBI },
 }
 
 // ── a volta: o comprimento acumulado de cada ponto da linha do meio ──
@@ -73,10 +80,16 @@ const SOLTO: number[] = VOLTA.map((p) => {
 // o ponto da volta a "d" metros, deslocado "lado" metros pro lado; se o
 // lado passa do leito, sobe na parede curva
 export type Pose = { x: number; z: number; y: number; yaw: number; incl: number; nx: number; nz: number }
-export function naVolta(d: number, lado: number, out: Pose): Pose {
+// o índice do ponto da volta a "d" metros da largada
+export function indiceEm(d: number): number {
   const dd = ((d % L_VOLTA) + L_VOLTA) % L_VOLTA
   let lo = 0, hi = N - 1
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (CUM[m] <= dd) lo = m; else hi = m - 1 }
+  return lo
+}
+export function naVolta(d: number, lado: number, out: Pose): Pose {
+  const dd = ((d % L_VOLTA) + L_VOLTA) % L_VOLTA
+  const lo = indiceEm(dd)
   const a = VOLTA[lo], b = VOLTA[(lo + 1) % N], seg = (lo + 1 < N ? CUM[lo + 1] : L_VOLTA) - CUM[lo]
   const f = seg > 0 ? (dd - CUM[lo]) / seg : 0
   const tx = (b.x - a.x) / (seg || 1), tz = (b.z - a.z) / (seg || 1)
