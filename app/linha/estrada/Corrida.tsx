@@ -79,7 +79,7 @@ import { OficinaLoja, Perfil } from "../disco/Perfil"
 import { ROBOS, Robos } from "../disco/Robos"
 import { ATROPELO, forcaAtropelo, G_DISCO, VIB_ATROPELO } from "./atropelo"
 import { RobosCaidos } from "../disco/RobosCaidos"
-import { COL_PASSO, Campo, type ToqueCampo } from "../disco/Campo"
+import { COL_PASSO, Campo, temCampo, type ToqueCampo } from "../disco/Campo"
 import { guitarLivre } from "../disco/capsula"
 import { episodiosAbertos, luzDosEpisodios } from "../disco/episodios"
 import { MISSOES13, feita13, type MissaoId } from "../disco/portas"
@@ -509,7 +509,7 @@ type Jogo = {
 // dentro, continua grudada deslizando. Perde um pouco de velocidade só no
 // primeiro toque. Devolve true no primeiro toque (o baque, o som, a faísca)
 // o prédio da última batida (o mais fundo), pra saber o lado de contornar
-const BATEU_EM = { x: 0, z: 0 }
+const BATEU_EM = { x: 0, z: 0, k: 0 }
 function grudar(j: Jogo, emp: [number, number], dt: number): boolean {
   const L = Math.hypot(emp[0], emp[1])
   if (!L || j.rumo === undefined || j.wx === undefined || j.wz === undefined) return false
@@ -4819,7 +4819,7 @@ function CenaBase({
           if (sx < sz) { px = Math.sign(lx) || 1; pz = 0; d = -sx } else { px = 0; pz = Math.sign(lz) || 1; d = -sz }
         } else { px /= d; pz /= d }
         const m = raio - d
-        if (m > fundo) { fundo = m; BATEU_EM.x = c[k]; BATEU_EM.z = c[k + 1] }
+        if (m > fundo) { fundo = m; BATEU_EM.x = c[k]; BATEU_EM.z = c[k + 1]; BATEU_EM.k = k }
         ex += (px * tz + pz * tx) * m; ez += (-px * tx + pz * tz) * m; bateu = true
       }
       return bateu ? [ex, ez] : null
@@ -5897,7 +5897,8 @@ function CenaBase({
         if (emp) {
           j.wx += emp[0]; j.wz += emp[1]
           if (grudar(j, emp, dt)) vib(10)
-          const tq = campoToque.current; tq.t = j.tempo; tq.x = j.wx - emp[0] * 0.6 / Math.hypot(emp[0], emp[1]); tq.y = j.y + 1; tq.z = j.wz - emp[1] * 0.6 / Math.hypot(emp[0], emp[1])
+          // (21/12) no prédio do deserto (sem cerca à vista) a física é a mesma, mas nada brilha
+          if (temCampo(cidade.colisores, BATEU_EM.k)) { const tq = campoToque.current; tq.t = j.tempo; tq.x = j.wx - emp[0] * 0.6 / Math.hypot(emp[0], emp[1]); tq.y = j.y + 1; tq.z = j.wz - emp[1] * 0.6 / Math.hypot(emp[0], emp[1]) }
         }
         pouso = MD.pousar(j.wx, j.wz, j.y, Math.sin(j.rumo), Math.cos(j.rumo))
         // (LU2CA 20/10: "a exploração por propulsão bem livre, sem amarras aos

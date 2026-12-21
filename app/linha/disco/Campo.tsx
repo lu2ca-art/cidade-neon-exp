@@ -23,6 +23,11 @@ import { compilarSemTravar } from "../estrada/luzes"
 
 // cada prédio nos colisores: x, z, tx, tz, meia largura, meio fundo, topo, chão, topo do campo
 export const COL_PASSO = 9
+// (21/12, o deserto solitário: "os prédios do deserto têm a mesma física dos prédios que sobem até
+// a cidade [...] mas sem o campo de força aparente") as ruínas e os barracos entram nos mesmos
+// colisores (o mesmo bater e o mesmo grudar), com o topo do campo abaixo do chão: a cerca não
+// acende neles. Esta é a conta que diz se o prédio k tem a cerca à vista
+export const temCampo = (c: ArrayLike<number>, k: number) => c[k + 8] > c[k + 7]
 const CAMPO_MAX = 6
 const PERTO = 30 // m da parede até a Kombi: dali pra perto a cerca existe
 const FOLGA = 0.9 // m da cerca pra fora da parede (a Kombi encosta nela, não no prédio)
