@@ -61,6 +61,8 @@ import { EntradasElevador } from "../disco/Elevadores3D"
 import { FOV_PAREDE, PAREDE_ABERTA } from "./atlasParedes"
 import { ParedesPintadas } from "./ParedesPintadas"
 import { PalcoTuneis } from "./PalcoTuneis"
+import { BRISA, brisaEm, suave } from "../brisa/brisa"
+import { TunelCosmico } from "../brisa/TunelCosmico"
 
 const NEVOA = "#1a0f24"
 const NEVOA_LONGE = 340 // a névoa fecha aqui
@@ -126,6 +128,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
   }, [scene, gl, camera])
   // nova largada (ou troca de veículo): a câmera pula pro piloto, os portões se refazem
   useEffect(() => { cam.current.ok = false; ultCp.current = -1; acc.current = 0 }, [rodada])
+  // (21/12) saiu dos túneis: a brisa não fica ligada
+  useEffect(() => () => { BRISA.ativo = false; BRISA.alvo = 0; BRISA.a = 0 }, [])
 
   useFrame((_, dtq) => {
     const s = st.current, c = corrida.current
@@ -145,6 +149,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     const x = s.ant.x + (s.x - s.ant.x) * k, z = s.ant.z + (s.z - s.ant.z) * k, y = s.ant.y + (s.y - s.ant.y) * k
     let dy = s.yaw - s.ant.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy))
     const yaw = s.ant.yaw + dy * k
+    // (21/12) a brisa: o túnel cósmico em volta do piloto quando está no hyperlapse
+    brisaEm(x, y, z, s.hyper)
     const g = corpo.current
     if (g) {
       if (g.visible === !!par) g.visible = !par // o piloto não fica na frente da parede
@@ -197,25 +203,30 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     }
     // a câmera atrás, um pouco acima; não entra na parede nem no vidro
     const fx = Math.sin(yaw), fz = Math.cos(yaw)
-    const vel = Math.hypot(s.vx, s.vz)
-    const longe = 6.2 + vel * 0.05
-    tmp.alvo.set(x - fx * longe, y + 2.4 + vel * 0.012, z - fz * longe)
+    // (21/12) no hyperlapse a velocidade passa de 1000 m/s: a câmera não se afasta
+    // mais que a 40 m/s e (abaixo) segue presa ao piloto, sem ficar pra trás
+    const vel = Math.hypot(s.vx, s.vz), vc = Math.min(vel, 40)
+    const longe = 6.2 + vc * 0.05
+    tmp.alvo.set(x - fx * longe, y + 2.4 + vc * 0.012, z - fz * longe)
     const oc = ondeEsta(tmp.alvo.x, tmp.alvo.z)
     if (oc.e > 1.5) { tmp.alvo.x -= oc.nx * (oc.e - 1.5); tmp.alvo.z -= oc.nz * (oc.e - 1.5) }
     tmp.alvo.y = Math.min(TETO - 1, Math.max(tmp.alvo.y, perfil(Math.min(oc.e, 1.5)).y + 1.4))
     tmp.olha.set(x + fx * 5, y + 1.3, z + fz * 5)
     if (par) { tmp.alvo.set(par.x + par.nx * PAREDE_ABERTA.d, par.y, par.z + par.nz * PAREDE_ABERTA.d); tmp.olha.set(par.x, par.y, par.z) }
     const cm = cam.current, kk = 1 - Math.exp(-dtq * 7)
+    // (21/12) a câmera suaviza em relação ao piloto (não ao mundo): a 1000 m/s
+    // ela ficaria 140 m pra trás. cm.p/cm.olhar = onde está em relação a (x, y, z)
+    tmp.alvo.x -= x; tmp.alvo.y -= y; tmp.alvo.z -= z; tmp.olha.x -= x; tmp.olha.y -= y; tmp.olha.z -= z
     if (!cm.ok) { cm.p.copy(tmp.alvo); cm.olhar.copy(tmp.olha); cm.ok = true }
     cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * 12))
-    camera.position.copy(cm.p); camera.lookAt(cm.olhar)
+    camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
     // só os pedaços perto da câmera desenham (o resto já sumiu na névoa)
     for (let i = 0; i < pedacos.length; i++) {
       const gr = grupos.current[i]; if (!gr) continue
-      const p = pedacos[i], vis = Math.hypot(cm.p.x - p.x, cm.p.z - p.z) - p.r < VER
+      const p = pedacos[i], vis = Math.hypot(camera.position.x - p.x, camera.position.z - p.z) - p.r < VER
       if (gr.visible !== vis) gr.visible = vis
     }
-    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 66 + Math.min(16, vel * 0.4)
+    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 66 + Math.min(16, vel * 0.4) * (1 - suave(BRISA.a)) // no sonho a lente acalma
     if (Math.abs(pc.fov - fov) > 0.05) { pc.fov += (fov - pc.fov) * kk; pc.updateProjectionMatrix() }
   })
 
@@ -523,6 +534,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         <PalcoTuneis />
         <ResolucaoDinamica fixa={fixa} max={QUALIDADE.dprMax} />
         <Cinema maxLente={QUALIDADE.lente} />
+        <TunelCosmico />
       </Canvas>}
       <div className="tr-hud">
         {volta
