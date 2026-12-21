@@ -321,6 +321,9 @@ Todas as linhas marcadas **DESCARTE** nos anexos, juntadas aqui. **Nada foi apag
 - `pecas/Vinheta.tsx` (105) — Xeriff (antigo): gravar a vinheta. **DESCARTE**: nenhuma missão abre "vinheta" (o Xeriff virou ping pong)
 - `missoes.ts` (153) — o modelo antigo das "4 peças" e dos golpes. **DESCARTE**: ninguém importa (o próprio arquivo diz "SUBSTITUÍDO por portas.ts"; os `./missoes` do repo apontam pra `app/linha/missoes.ts`, outro arquivo)
 
+- `MapaCartoes.tsx` › `VistaCidade`, `VistaSuburbio`, `VistaTuneis`, `Icone`, `Voce`, `lupa` — as vistas de mapa antigas — DESCARTE (o botão só mostra "feira"; o mapa agora é o MapaNovo)
+- localStorage `cn-capsula` — `capsula.ts` — page grava; **ninguém lê** — DESCARTE
+
 ### C. app/linha (o resto)
 - `som.ts` › `ligarChuva()` e `volumeChuva()` — funções vazias ("ficam como no-op pra quem ainda chama"); `volumeChuva` ninguém chama, `ligarChuva` só `page.tsx` (linha 2016). **DESCARTE**.
 - `som.ts` › `ligarChuva`, `volumeChuva` — vazias. **DESCARTE**.
