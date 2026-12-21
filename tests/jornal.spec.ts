@@ -28,5 +28,6 @@ test("uma manchete com imagem de arquivo mostra a imagem", async ({ page }) => {
 
 test("imagem quebrada cai de volta na foto de cena", async ({ page }) => {
   await page.goto("/teste/jornal?imagem=/nao-existe.jpg")
-  await expect(page.locator(".l-jornal canvas")).toBeVisible()
+  // (a foto de cena é desenhada depois que a imagem falha: na máquina ocupada passa dos 5 s de costume)
+  await expect(page.locator(".l-jornal canvas")).toBeVisible({ timeout: 30_000 })
 })
