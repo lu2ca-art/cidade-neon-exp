@@ -45,7 +45,7 @@ import {
 } from "./fisica"
 import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
-import { AVENIDAS, COR_TORRE, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTA, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
+import { AVENIDAS, COR_TORRE, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
 import { pilotoMoto } from "./moto"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
@@ -279,7 +279,7 @@ function Mapinha({ ponto, rivais, cores }: { ponto: React.RefObject<SVGCircleEle
     <svg className="tr-mapa" viewBox={VIEWBOX} aria-hidden>
       {caminhos.map((c, i) => <polyline key={i} points={c} fill="none" stroke={AVENIDAS[i].cor} strokeWidth={36} strokeLinecap="round" opacity={AVENIDAS[i].volta ? 0.75 : 0.45} />)}
       {SALOES.map((t) => <circle key={t.i} cx={t.c.x} cy={t.c.z} r={t.r} fill={COR_TORRE} opacity={t.torre ? 0.85 : 0.6} />)}
-      <rect x={PORTA.c.x - 16} y={PORTA.c.z - 16} width={32} height={32} fill="#ffcf8a" />
+      {PORTAS.map((p, i) => <rect key={i} x={p.c.x - 16} y={p.c.z - 16} width={32} height={32} fill="#ffcf8a" />)}
       {/* (elevadores) o ícone do elevador em cada torre: a cabine com ▲▼ */}
       {TORRES.map((t) => (
         <g key={`el${t.i}`} transform={`translate(${t.torre.x} ${t.torre.z})`}>
@@ -425,7 +425,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       if (ponto.current) { ponto.current.setAttribute("cx", s.x.toFixed(0)); ponto.current.setAttribute("cy", s.z.toFixed(0)) }
       if (torreRef.current) {
         const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.torre.x, s.z - t.torre.z) < 16) : undefined
-        const naPorta = c.fase === "livre" && Math.hypot(s.x - PORTA.c.x, s.z - PORTA.c.z) < 18
+        const naPorta = c.fase === "livre" && PORTAS.some((p) => Math.hypot(s.x - p.c.x, s.z - p.c.z) < 18) // (21/12) qualquer boca
         // (elevadores) as torres viraram elevador: sobem pra torre da ponta (no jogo); fora dele, o texto de antes
         const n = perto && noJogo?.elevador ? TORRES.indexOf(perto) + 1 : 0
         if (n !== elevPertoRef.current) { elevPertoRef.current = n; setElevPerto(n) }
