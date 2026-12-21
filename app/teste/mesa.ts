@@ -25,6 +25,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "chuva",
+    nome: "A chuva tóxica: a torre central lança e empurra você pra missão",
+    data: "2026-12-21",
+    tarefa: "chuva tóxica",
+    olhar: "Abre na margem do lago, perto do bar, com a missão do Tony marcada do outro lado, e a torre do meio já lançando: sirene, trovão e o ícone. Uma parede suja sai do fundo do lago e vem varrendo o mapa (uns 1,5 min pra fechar); o lugar seguro é o da missão. Fique parado e deixe ela te pegar: a tela fecha e o som some. Depois vá pra missão: ao entrar na área seca ela some em ~7 s. No jogo normal ela vem a cada 4–6 min, ou antes se você enrola longe da missão.",
+    perguntas: ["Dentro da chuva ficou horrível o bastante (não dá pra ver nem ouvir), ou fechado demais pra conseguir sair?", "Dá pra ver a parede vindo de longe e entender pra onde fugir?", "1,5 min pra fechar e a área seca de 240 m em volta da missão: está bom?", "A sirene com o ícone bastam como aviso?"],
+    mais: [{ parte: "hyperlapse", nome: "no hyperlapse a chuva não pega (intangível)" }],
+  },
+  {
     parte: "hyperlapse",
     nome: "A brisa: drift nos túneis e o hyperlapse",
     data: "2026-12-21",
