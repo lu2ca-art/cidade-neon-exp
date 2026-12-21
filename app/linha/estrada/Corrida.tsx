@@ -4152,7 +4152,8 @@ function CenaBase({
       fachadas: PAGINAS.filter((p) => !p.lugar).map((p) => { const c = poseLugar(M, { area: p.area, u: p.u, lado: p.lado } as Lugar, `pagina:${p.id}`).centro; return { x: c.x, z: c.z } }),
       parque: areaDoParque(M),
       suburbio: [{ x: centroSub.x, z: centroSub.z }],
-      ruinas: [{ x: SUBURBIO.x, z: SUBURBIO.z }],
+      // (21/12, o deserto solitário) as ruínas estão soltas pela ilha: monta perto de qualquer uma (e da rua da corrida)
+      ruinas: [{ x: SUBURBIO.x, z: SUBURBIO.z }, ...(MD ? ruinasNoMundo(MD).postas.map((p) => ({ x: p.x, z: p.z })) : [])],
       // (ruas-faixa) o centro e a borda que cresceu: longe de todos = o deserto de verdade
       centro: centrosDaCidade(),
     }
@@ -7403,7 +7404,8 @@ function CenaBase({
       {"disco" in M && <Perto nome="ruínas" raio={SUBURBIO.r + 700} pontos={pertoDe.ruinas}><Seguro nome="ruínas"><Suspense fallback={null}><RuinasSuburbio M={M as MundoDisco} hora={horaCeuRef} /></Suspense></Seguro><Seguro nome="corrida de rua"><CorridaRuaCena chao={(M as MundoDisco).chaoEm} jogo={jogo as unknown as React.RefObject<{ wx?: number; wz?: number; rumo?: number; v: number; vx?: number; voo?: boolean; tempo: number }>} comb={combRef} /></Seguro></Perto>}
       {/* (19/11) o anel do subúrbio em volta da cratera, cheio de casinhas como no mapa ilustrado */}
       {"disco" in M && <Seguro nome="casas do anel"><CasasAnel M={M as MundoDisco} /></Seguro>}
-      <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>
+      {/* (21/12, o deserto solitário: "não tem cidade, não é uma vila") o bloco dos 101 prédios saiu do disco (ficava no ar, em cima do lago seco) */}
+      {!("disco" in M) && <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>}
       <Estatico>
       <primitive object={cidade.postes} />
       <primitive object={cidade.reflexos} />
