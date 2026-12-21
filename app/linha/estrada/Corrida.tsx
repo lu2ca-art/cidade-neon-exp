@@ -167,6 +167,10 @@ import { FRASE_GERAL, Outdoors, type Outdoor } from "./Outdoors"
 import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
 import { BRISA, brisaEm, suave as suaveBrisa } from "../brisa/brisa"
 import { TunelCosmico } from "../brisa/TunelCosmico"
+// (21/12) a chuva tóxica: a zona (chuva/chuva.ts), a tela e o som (ChuvaTela), a cortina no mundo (ChuvaToxica)
+import { definirAlvoChuva, lancarChuva, passoChuva } from "../chuva/chuva"
+import { atalhosLiberados } from "../../teste/atalhos"
+import { ChuvaTela } from "../chuva/ChuvaTela"
 
 // (16/10, LU2CA: "aumentar a velocidade como um todo") 46 → 55,6 m/s; (17/10,
 // REA do Horizon Drive: "a Kombi está muito lenta") 69,4 m/s = 250 km/h de verdade
@@ -1211,6 +1215,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     return () => { clearInterval(iv); window.removeEventListener("pagehide", guardar); document.removeEventListener("visibilitychange", escondeu); guardar() }
   }, [M, historia?.fase])
   const cinemaRef = useRef<Cinema>(cinema)
+  const chuvaDoTeste = useRef(typeof window !== "undefined" && atalhosLiberados() && new URLSearchParams(location.search).get("chuva") === "1")
   useEffect(() => { cinemaRef.current = cinema }, [cinema])
   // respirar com o Núcleo na cola (Respirar.tsx): a Cena diz quando pode
   const respiroRef = useRef({ pode: false, feito: false })
@@ -1867,6 +1872,16 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // do ponto da missão (o mesmo do mapa: estrada/alvoMissao.ts), em qualquer
   // jeito de chegar, começa. E escreve o guia do Nexo: a distância e, perto sem
   // ter começado, o que fazer ali
+  // (21/12) a chuva tóxica: o refúgio é o alvo da missão ativa; sem missão, a primeira
+  // sugerida no mapa (sem nenhuma, o bar: chuva/chuva.ts). ?chuva=1 (a mesa) já larga lançada
+  useEffect(() => {
+    if (!("disco" in M)) return
+    const alvoL: LugarMissao | null = lugarDaMissao ? { lugar: lugarDaMissao } : alvoChao ? { chao: alvoChao } : null
+    const sug = (mapaMissoes ?? []).find((m) => !m.feita && m.lugar)
+    const pt = alvoL ? pontoDoAlvo(M, alvoL) : sug ? pontoDoAlvo(M, sug.lugar) : null
+    definirAlvoChuva(pt)
+    if (pt && chuvaDoTeste.current) { chuvaDoTeste.current = false; lancarChuva(pt) }
+  }, [M, lugarDaMissao, alvoChao, mapaMissoes])
   useEffect(() => {
     if (!("disco" in M)) return
     const alvoL: LugarMissao | null = lugarDaMissao ? { lugar: lugarDaMissao } : alvoChao ? { chao: alvoChao } : null
@@ -2980,6 +2995,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {respirando && <Respirar jaSabe={dicas.includes("respirar")} onAprendeu={() => onDica?.("respirar")} onFeito={() => { respiroRef.current.feito = true }} />}
       {/* (14/11) as gotas na tela, em primeiro plano, quando chove (Gotas.tsx) */}
       {!abertura && <Gotas molhadoRef={molhadoRef} />}
+      {/* (21/12) a chuva tóxica: o véu sujo, o som abafado e o aviso da torre (chuva/ChuvaTela) */}
+      {discoM && !abertura && <ChuvaTela />}
       {abertura && abFase.fase === "ape" && <small className="l-abertura-dica">segura a tela ou ↑ pra andar até a porta</small>}
       <div ref={flashEl} className="l-flash" />
       <div ref={fadeCam} className="l-fade-cam" />
@@ -6485,6 +6502,8 @@ function CenaBase({
       // a física lê a pose de verdade (o voo nasce dela), não a desenhada
       if (rl.ok) { car.position.copy(rl.p1); car.quaternion.copy(rl.q1) }
       const r = passo(state, H)
+      // (21/12) a chuva tóxica anda no passo fixo; no hyperlapse (intangível), numa cena ou sala ela não pega
+      if ("disco" in M) { const a = combRef.current.aqui ?? car.position; passoChuva(H, a.x, a.z, !!j.hyper || BRISA.a > 0.5 || !!cenaLugar || !!cinemaRef.current, pausado || aberturaRef.current.ativa) }
       rl.cine = r.cine; rl.pct = r.pct
       rl.p1.copy(car.position); rl.q1.copy(car.quaternion)
       rl.f.copy(tmp.f); rl.r.copy(tmp.r); rl.up.copy(tmp.up)

@@ -78,7 +78,13 @@ export function mesaCtx(): AudioContext | null {
     mudoG.connect(limitador)
     geral = c.createGain()
     geral.gain.value = VOLUMES.geral
-    geral.connect(mudoG)
+    // (21/12, a chuva tóxica) o abafo do mundo: transparente (20 kHz, ganho 1) até
+    // a pessoa entrar na chuva; lá dentro quase tudo some (abafarMundo)
+    abafoMundoF = c.createBiquadFilter()
+    abafoMundoF.type = "lowpass"
+    abafoMundoF.frequency.value = 20000
+    abafoMundoG = c.createGain()
+    geral.connect(abafoMundoF).connect(abafoMundoG).connect(mudoG)
     for (const k of CANAIS) {
       const p = c.createGain()
       p.connect(geral)
@@ -92,6 +98,23 @@ export function mesaCtx(): AudioContext | null {
   if (ctx.state === "suspended") ctx.resume().catch(() => {})
   return ctx
 }
+
+// (21/12, a chuva tóxica: "não dá pra ver nem ouvir nada") k = 0 (normal) a 1
+// (dentro da chuva cheia): o passa-baixa desce até ~220 Hz e o volume cai a 18%
+let abafoMundoF: BiquadFilterNode | null = null
+let abafoMundoG: GainNode | null = null
+let abafoMundoK = -1
+export function abafarMundo(k: number) {
+  const c = ctx
+  if (!c || !abafoMundoF || !abafoMundoG) return
+  const q = Math.round(Math.max(0, Math.min(1, k)) * 100) / 100
+  if (q === abafoMundoK) return
+  abafoMundoK = q
+  abafoMundoF.frequency.setTargetAtTime(20000 * Math.pow(220 / 20000, q), c.currentTime, 0.15)
+  abafoMundoG.gain.setTargetAtTime(1 - 0.82 * q, c.currentTime, 0.15)
+}
+// o que toca POR CIMA do abafo (o ruído da própria chuva): respeita o mudo, não o abafo
+export function saidaPorCimaDoAbafo(): AudioNode | null { mesaCtx(); return mudoG }
 
 // a entrada de um canal (onde a fonte se liga)
 export function canal(k: Canal): AudioNode | null {
