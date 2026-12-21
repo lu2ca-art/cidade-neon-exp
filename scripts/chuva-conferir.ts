@@ -1,7 +1,7 @@
 // (21/12) confere a chuva tóxica no bun, sem navegador: bun scripts/chuva-conferir.ts
 // simula a zona fechando no passo fixo (1/120 s) e confere: começa longe do alvo,
-// termina com o alvo fora da chuva, empurra quem fica parado, e dissipa depois
-// que o jogador entra no refúgio
+// termina com o alvo fora da névoa, empurra quem fica parado, passa sempre em
+// ~duracaoTotalS, e a ferrugem da Kombi sobe dentro e volta a 0 depois
 import { CHUVA_ESTADO, CHUVA_TOXICA, TORRE_CHUVA, dentroDaChuva, definirAlvoChuva, intensidadeNaZona, lancarChuva, passoChuva, zerarChuva, zonaNoTempo } from "../app/linha/chuva/chuva"
 import { CHAO_LUGARES } from "../app/linha/disco/historia"
 
@@ -27,35 +27,47 @@ ok(z1.rc > 0 && z1.rc < Math.hypot(p.x - TORRE_CHUVA.x, p.z - TORRE_CHUVA.z), `1
 ok(intensidadeNaZona(z1, TORRE_CHUVA.x + 10, TORRE_CHUVA.z) > 0.99, "perto da torre já chove cheio")
 ok(z1.rs > Math.hypot(alvo.x - TORRE_CHUVA.x, alvo.z - TORRE_CHUVA.z) * 0.85, `o refúgio começa grande (${z1.rs.toFixed(0)} m)`)
 
-// jogador parado longe: a chuva chega nele e fica
+// jogador parado longe: a névoa chega nele e fica até o fim (a ferrugem sobe)
 let tChegou = -1, t = 0
 while (E.estado !== "assentada" && t < 200) { passoChuva(H, p.x, p.z); t += H; if (tChegou < 0 && E.kBruto > 0.5) tChegou = t }
 ok(E.estado === "assentada", `assentou em ${t.toFixed(1)} s (aviso ${C.avisoS} + fechar ${C.fecharS})`)
-ok(tChegou > C.avisoS, `a chuva chegou no jogador parado em ${tChegou.toFixed(1)} s`)
-ok(E.k > 0.99, "parado longe: dentro da chuva cheia")
-ok(Math.abs(E.rs - C.raioFinal) < 1, `refúgio final ${E.rs.toFixed(0)} m`)
-ok(dentroDaChuva(alvo.x, alvo.z) === 0, "o alvo está fora da chuva")
+ok(tChegou > C.avisoS, `a névoa chegou no jogador parado em ${tChegou.toFixed(1)} s`)
+ok(E.k > 0.99, "parado longe: dentro da névoa cheia")
+ok(E.ferrugem > 0.5, `dentro da névoa a Kombi enferruja (ferrugem ${E.ferrugem.toFixed(2)})`)
+ok(Math.abs(E.rs - C.raioFinal) < 1, `refúgio final ${E.rs.toFixed(0)} m em volta da missão`)
+ok(dentroDaChuva(alvo.x, alvo.z) === 0, "o alvo (a missão) está fora da névoa")
 ok(dentroDaChuva(alvo.x + C.raioFinal - 5, alvo.z) === 0, "a beirada de dentro do refúgio está seca")
-ok(dentroDaChuva(alvo.x + C.raioFinal + C.borda + 5, alvo.z) > 0.99, "fora do refúgio chove")
+ok(dentroDaChuva(alvo.x + C.raioFinal + C.borda + 5, alvo.z) > 0.99, "fora do refúgio tem névoa")
 ok(dentroDaChuva(-2500, -1000) > 0.99, "o deserto da ilha também (a frente cobre tudo)")
-// parado não some
-for (let i = 0; i < 120 * 30; i++) passoChuva(H, p.x, p.z)
-ok(E.estado === "assentada" && E.k > 0.99, "30 s parado na chuva: continua (só para saindo da área)")
-// protegido (hyperlapse): a tela limpa, a zona fica
+// protegido (hyperlapse): a tela limpa, a zona fica, a ferrugem não sobe
+const fAntesH = E.ferrugem
 for (let i = 0; i < 120 * 3; i++) passoChuva(H, p.x, p.z, true)
-ok(E.k === 0 && E.estado === "assentada", "no hyperlapse a chuva não pega (e não some)")
-// nos túneis (pausado): a chuva não existe ali, e a zona espera
+ok(E.k === 0 && E.estado === "assentada" && E.ferrugem < fAntesH, "no hyperlapse a névoa não pega (nem enferruja) e não some")
+// nos túneis (pausado): a névoa não existe ali, e a zona espera
 for (let i = 0; i < 120 * 2; i++) passoChuva(H, p.x, p.z)
 const tAntes = E.lancadaT
 for (let i = 0; i < 120 * 3; i++) passoChuva(H, p.x, p.z, false, true)
-ok(E.k === 0 && E.lancadaT === tAntes && E.estado === "assentada", "nos túneis/salas a chuva some da tela e a zona espera")
-// entra no refúgio: dissipa em ~dissipaS
-let td = 0
-while (E.estado !== "calma" && td < 30) { passoChuva(H, alvo.x, alvo.z); td += H }
-ok(E.estado === "calma", `entrou no refúgio: sumiu em ${td.toFixed(1)} s`)
-ok(td > C.dissipaS * 0.9 && td < C.assentadaMinS + C.dissipaS + 1, "some gradual e rápido")
+ok(E.k === 0 && E.lancadaT === tAntes && E.estado === "assentada", "nos túneis/salas a névoa some da tela e a zona espera")
+// parado longe até o fim: ela passa sozinha em duracaoTotalS (não espera o jogador)
+let fim = 0
+while (E.estado !== "calma" && E.lancadaT < 400) { fim = E.lancadaT + H; passoChuva(H, p.x, p.z) }
+ok(E.estado === "calma", `parado na névoa: ela passou sozinha aos ${fim.toFixed(1)} s do lançamento`)
+ok(fim <= C.duracaoTotalS + 0.1 && fim >= C.duracaoTotalS - 1, `sempre ~${C.duracaoTotalS} s (dissipar incluído)`)
+ok(E.ferrugem > 0.9, `na hora que passa, a Kombi está enferrujada (${E.ferrugem.toFixed(2)})`)
 ok(E.proxima >= C.intervaloMin && E.proxima <= C.intervaloMax, `a próxima em ${(E.proxima / 60).toFixed(1)} min`)
-ok(dentroDaChuva(p.x, p.z) === 0, "na calma não chove")
+ok(dentroDaChuva(p.x, p.z) === 0, "na calma não tem névoa")
+// a ferrugem some depois
+let tf = 0
+while (E.ferrugem > 0 && tf < 120) { passoChuva(H, p.x, p.z); tf += H }
+ok(E.ferrugem === 0 && tf <= C.ferrugemSomeS + 0.1, `depois que passa, a ferrugem some em ${tf.toFixed(1)} s`)
+
+// indo pro refúgio: lá dentro não tem névoa, e a duração é a mesma
+zerarChuva(9999)
+lancarChuva(alvo)
+let fim2 = 0, kNoAlvo = 0
+while (E.estado !== "calma" && E.lancadaT < 400) { fim2 = E.lancadaT + H; passoChuva(H, alvo.x, alvo.z); kNoAlvo = Math.max(kNoAlvo, E.kBruto) }
+ok(kNoAlvo === 0 && E.ferrugem === 0, "na missão a névoa nunca chega (a Kombi não enferruja)")
+ok(Math.abs(fim2 - fim) < 0.1, `no refúgio ela também passa aos ${fim2.toFixed(1)} s`)
 
 // enrolando: parado longe do alvo, a torre lança antes do intervalo
 zerarChuva(9999)

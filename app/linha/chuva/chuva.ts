@@ -20,10 +20,21 @@
 //
 // OS ESTADOS: calma → lancando (o aviso: sirene + ícone, a coluna sobe na
 // torre) → avancando (a frente cresce, o refúgio fecha) → assentada (a posição
-// final; só sai daqui quando o jogador está no refúgio) → dissipando (some
-// rapidinho) → calma.
+// final, segura um tempo) → dissipando (some rapidinho) → calma.
 //
-// Sem dano nem morte: o castigo é não ver nem ouvir (o dono não pediu dano).
+// (21/12, o dono, de novo: "Essa névoa aparece de tempos em tempos, ela
+// enferruja a Kombi inteira, mas ela também passa. Depois de uns 2 minutos ela
+// sempre passa. Mas ela serve pra te mover. A névoa não é marrom, ela é
+// furta-cor, aurora boreal. Mas bem química, várias reações acontecendo na
+// atmosfera. Isso dentro da névoa; a parte que ela não atingiu tem textura e
+// clima normal.")
+//   - a duração: do lançamento ao fim são SEMPRE `duracaoTotalS` (dissipar
+//     incluído). Não espera mais o jogador entrar no refúgio;
+//   - a ferrugem: com a Kombi dentro da névoa, `ferrugem` (0–1) sobe; fora
+//     dela (ou depois que passou), desce até 0. A lataria (KombiHerbal, via
+//     ferrugem.ts) lê esse número.
+//
+// Sem dano nem morte: o castigo é não ver nem ouvir, e a Kombi enferrujada.
 
 import { CHAO_LUGARES, CRATERA } from "../disco/historia"
 
@@ -37,15 +48,19 @@ export const CHUVA_TOXICA = {
   semIrS: 150,
   melhoraM: 80,
   avisoS: 8, // s: a sirene e a coluna subindo, antes da frente sair
-  fecharS: 90, // s: da frente sair da torre até a zona assentar
+  duracaoTotalS: 120, // s: do lançamento (aviso incluído) até sumir de vez — "depois de uns 2 minutos ela sempre passa"
+  fecharS: 80, // s: da frente sair da torre até a zona assentar (assenta aos avisoS + fecharS = 88 s)
   frenteFracao: 0.7, // a frente chega no alcance com essa fração do fecharS (antes do refúgio fechar)
   alcance: 4300, // m da torre: cobre a ilha toda (ILHA.r 3300 + folga), o deserto de fora fica seco
   raioFinal: 240, // m: o refúgio assentado em volta do alvo
   raioInicialMin: 700, // m: o refúgio nunca começa menor que isso
   folgaTorre: 0.92, // o refúgio começa com essa fração da distância torre→alvo (a torre fica fora dele)
   borda: 70, // m: a faixa da frente em que a chuva vai de 0 a cheia (a parede não é uma faca)
-  assentadaMinS: 3, // s: assentou, segura um pouquinho antes de poder sumir
-  dissipaS: 7, // s: "some gradualmente, rapidinho ali"
+  dissipaS: 7, // s: "some gradualmente, rapidinho ali" (começa em duracaoTotalS − dissipaS)
+  // a ferrugem da Kombi (0–1): dentro da névoa cheia, de 0 a 1 em ferrugemSobeS;
+  // fora dela, de 1 a 0 em ferrugemSomeS
+  ferrugemSobeS: 25,
+  ferrugemSomeS: 20,
   // a tela e o som seguem a intensidade no jogador com esse tempo (s)
   entraS: 1.2,
   saiS: 1.6,
@@ -78,6 +93,7 @@ export const CHUVA_ESTADO = {
   alvoAgora: null as Ponto | null, // o alvo que o jogo diz agora (a missão ou a sugerida)
   semente: 22122026,
   lancou: 0, // quantas vezes lançou (o aviso escuta)
+  ferrugem: 0, // 0–1: a ferrugem na lataria da Kombi (ferrugem.ts lê)
 }
 
 // o sorteio (determinístico: o teste repete)
@@ -138,7 +154,7 @@ export function definirAlvoChuva(p: Ponto | null) {
 /** volta tudo pra calma (sair do jogo, trocar de save) */
 export function zerarChuva(proxima = CHUVA_TOXICA.primeiraS) {
   const E = CHUVA_ESTADO
-  E.estado = "calma"; E.t = 0; E.lancadaT = 0; E.f = 0; E.k = 0; E.kBruto = 0; E.rc = 0; E.rs = 0
+  E.estado = "calma"; E.t = 0; E.lancadaT = 0; E.f = 0; E.k = 0; E.kBruto = 0; E.rc = 0; E.rs = 0; E.ferrugem = 0
   E.proxima = proxima; E.semIr = 0; E.melhor = Infinity
 }
 
@@ -181,11 +197,12 @@ export function passoChuva(dt: number, x: number, z: number, protegido = false, 
       if (E.lancadaT >= C.avisoS + C.fecharS) trocar("assentada")
     } else if (E.estado === "assentada") {
       E.f = 1
-      // "após o gás se estabelecer na posição final e o player ultrapassar ele"
-      if (E.t >= C.assentadaMinS && dist(E.alvo, x, z) < E.rs) trocar("dissipando")
+      // "depois de uns 2 minutos ela sempre passa": não espera o jogador
+      if (E.lancadaT >= C.duracaoTotalS - C.dissipaS) trocar("dissipando")
     } else if (E.estado === "dissipando") {
       E.f = Math.max(0, 1 - E.t / C.dissipaS)
-      if (E.f <= 0) {
+      if (E.f <= 0 || E.lancadaT >= C.duracaoTotalS) {
+        E.f = 0
         trocar("calma")
         E.lancadaT = 0; E.rc = 0; E.rs = 0
         E.proxima = C.intervaloMin + (C.intervaloMax - C.intervaloMin) * sorteio()
@@ -197,5 +214,8 @@ export function passoChuva(dt: number, x: number, z: number, protegido = false, 
   E.kBruto = protegido ? 0 : dentroDaChuva(x, z)
   const s = E.kBruto > E.k ? dt / C.entraS : dt / C.saiS
   E.k += Math.max(-s, Math.min(s, E.kBruto - E.k))
+  // a ferrugem: sobe com a névoa na Kombi (proporcional), desce fora dela
+  if (E.kBruto > 0.05) E.ferrugem = Math.min(1, E.ferrugem + (dt / C.ferrugemSobeS) * E.kBruto)
+  else E.ferrugem = Math.max(0, E.ferrugem - dt / C.ferrugemSomeS)
   return E.k
 }
