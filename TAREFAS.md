@@ -11,7 +11,7 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## AGORA
 
-- **Nada em andamento.** Próxima: tarefa 3 (o descarte de código), depois de o dono olhar o relatório da 2b (tem uma pergunta sobre o Mubarak e o show da Xenom).
+- **Nada em andamento.** Próxima: tarefa 6 (os provedores antigos só nas salas antigas). O descarte (3, 4 e 5) e a rodada 2 dos testes (145 passam) estão juntos na `reorganizacao`, sem ir ao ar, esperando o dono.
 
 ### Decisões do dono
 
@@ -27,9 +27,6 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## FILA
 
-3. **Descarte de código** (aprovado em 30/11: lotes 1, 2, 4, 5, 6, 7 sem o museu, e 9). *Pronto quando:* passa a prova mínima, `bun run mapa` mostra menos órfãos e `bun run deps:check` passa sem as dependências que só eles usavam.
-4. **Descarte de assets** (aprovado em 30/11: os sons e modelos desses lotes e os 4 programas da Rádio 222). *Pronto quando:* a busca pelo nome de cada um não acha nada no código, passa a prova mínima e `public/` fica menor (número no relatório).
-5. **Descarte do lixo da raiz e das funções vazias** (aprovado em 30/11: lote 2). *Pronto quando:* passa a prova mínima.
 6. **Os provedores antigos só nas salas antigas.** *Pronto quando:* `/linha` abre sem a rodinha do GameFunnel; NECTAR, SINT0NIA e FR3Q_ ainda abrem pelo celular; a fumaça passa.
 7. **A Kombi mora no jogo** (`Kombi.tsx` + `kombi-layout.ts`). *Pronto quando:* passa a prova mínima e o print da cabine antes/depois sai igual.
 8. **Um sorteio só** (`motor/sorteio.ts`). *Pronto quando:* a busca por `16807` acha um arquivo só e os prints da cidade antes/depois saem iguais.
@@ -55,6 +52,12 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 28. **Foto de depois** (repetir a tarefa 1). *Pronto quando:* o relatório compara antes e depois (linhas, ciclos, órfãos, download e FPS) e nenhum teste que passava antes falha.
 
 ## FEITO
+
+- **3, 4 e 5. O descarte aprovado em 30/11** · 21/12/2026 · branch `feature/infra/descarte` (sem push, sem merge)
+  - Entregue: `RELATORIOS/2026-12-21-descarte.md` e 9 commits pequenos (um por lote). Saíram 180 arquivos (cerca de 26 mil linhas) e 40 pacotes; os lotes 1, 2, 4, 5, 6, 7 (sem o museu), 8 e 9. O lote 3 e os itens "sem decisão" ficaram.
+  - Prova: `typecheck` e `build` passam; `deps:check` passa (32 dependências); `public/` foi de 193 para 158 MB; o download do site (`.next/static/chunks`) de 11,0 para 7,9 MB; o mapa mostra 605 para 480 arquivos, 123.435 para 99.625 linhas e 53 para 2 órfãos (os 2 que ficam de propósito). Testes: 132 passam, igual à rodada de antes; nenhum que passava passou a falhar de verdade (os 4 que estouraram por carga passam quando rodados sozinhos; o do Tony é instável também na versão de antes).
+  - O que sobrou (fica pra depois da narrativa, porque mexe em `app/linha/disco/` ou em `page.tsx`): `TutorialHolo`, as vistas antigas do `MapaCartoes`, a chave `cn-capsula`, `ligarChuva()`. Pra depois do refactor da `Corrida`: `aberta()`. Detalhes no relatório.
+  - Veredito do dono: ☐ bom ☐ ruim ☐ melhorar. Comentário: ______
 
 - **2b. Os testes em dia** · 21/12/2026 · branch `reorganizacao`
   - Entregue: `RELATORIOS/2026-12-21-qa-testes.md` e os testes atualizados em `tests/` (5 commits; nenhum código do jogo mexido).

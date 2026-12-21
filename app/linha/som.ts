@@ -178,10 +178,9 @@ registrarMusicaTocando(() => fazendo === 0 && (player.tocando || disco.tocando |
 
 // ── Ambiente ────────────────────────────────────────────────
 // Sem ruído de fundo: o LU2CA pediu silêncio fora da música e do motor
-// (a chuva sintetizada virou "ruído infernal"). As funções ficam como
-// no-op pra quem ainda chama.
+// (a chuva sintetizada virou "ruído infernal"). A função fica como
+// no-op pra quem ainda chama (page.tsx).
 export function ligarChuva() {}
-export function volumeChuva(_v: number, _seg = 0.8) {}
 
 export function mudo(m: boolean) {
   audioCtx()

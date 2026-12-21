@@ -2,10 +2,10 @@
 
 import { useState } from "react"
 
-// Ferramenta de dev pra ver o /drive num viewport de celular de verdade
+// Ferramenta de dev pra ver o jogo num viewport de celular de verdade
 // dentro do navegador desktop — o iframe tem sua PRÓPRIA janela (seu
 // window.innerWidth/innerHeight são o w/h daqui, não os do desktop que tá
-// rodando essa página), então o matchMedia("(max-width:640px)") do /drive
+// rodando essa página), então o matchMedia("(max-width:640px)") do jogo
 // dispara certinho e o ResizeObserver do stage também mede o tamanho real
 // do iframe. Isso resolve o problema de não ter como emular mobile de
 // verdade nas ferramentas de automação de navegador disponíveis.
@@ -18,7 +18,7 @@ const DEVICES = [
 
 export default function MobilePreviewPage() {
   const [deviceId, setDeviceId] = useState(DEVICES[1].id)
-  const [route, setRoute] = useState("/drive")
+  const [route, setRoute] = useState("/linha")
   const [reloadKey, setReloadKey] = useState(0)
   const device = DEVICES.find((d) => d.id === deviceId) ?? DEVICES[1]
 
