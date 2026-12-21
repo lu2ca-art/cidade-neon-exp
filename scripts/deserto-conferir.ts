@@ -27,5 +27,12 @@ ok(true, `nenhuma em cima de pista/torre nem no lago (as falhas aparecem acima)`
 let pior = Infinity, quem = ""
 for (const [id, l] of Object.entries(CHAO_LUGARES)) for (const c of todas) { const d = Math.hypot(l.x - c.x, l.z - c.z); if (d < pior) { pior = d; quem = id } }
 ok(pior >= DESERTO_CFG.folgaLugar - 20, `o lugar do chão com construção mais perto: ${quem}, a ${pior.toFixed(0)} m (alvo ≥ ${DESERTO_CFG.folgaLugar})`)
+// cada lugar do chão (missão, achado) longe dos outros: em destaque, sozinho
+{
+  const E = Object.entries(CHAO_LUGARES)
+  let m = Infinity, par = ""
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const d = Math.hypot(E[i][1].x - E[j][1].x, E[i][1].z - E[j][1].z); if (d < m) { m = d; par = `${E[i][0]} e ${E[j][0]}` } }
+  ok(m >= 180, `os dois lugares do chão mais perto um do outro: ${par}, a ${m.toFixed(0)} m (alvo ≥ 180)`)
+}
 console.log(falhas ? `${falhas} falha(s)` : "tudo certo")
 process.exit(falhas ? 1 : 0)
