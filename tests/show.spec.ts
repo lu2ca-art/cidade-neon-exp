@@ -66,6 +66,8 @@ test.fixme("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async (
 test("missao.lu2ca.show: pular o prelúdio, o baixo com o dedo na tela e ↑ ↓", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })
   const erros = await abrir(page, "missao.lu2ca.show")
+  // (o show final, page.tsx ~2898) antes do prelúdio a pessoa escolhe: tocar (sobe no palco) ou assistir da plateia
+  await page.getByRole("button", { name: /^tocar/ }).click({ timeout: 30_000 })
   const preludio = page.locator(".l-show.is-preludio")
   await expect(preludio).toBeVisible({ timeout: 30_000 })
   // um toque pula
