@@ -46,7 +46,8 @@ export const MENSAGENS_AMIGOS: Record<QuemAmigo, MsgAmigo[]> = {
   Mubarak: [
     { id: "largar", texto: "missão ruim? no mapa tem \"largar essa missão\". dizer não também é jogada" },
     { id: "gotas", texto: "macete: a cada 100 gotas, duas viagens rápidas. ninguém te conta isso" },
-    { id: "mortal", texto: "no ar, os dois lados da tela juntos: mortal. manobra enche o turbo" },
+    // (21/12) o mortal saiu (o dono trocou as acrobacias por freio): o macete agora é a ré
+    { id: "mortal", texto: "os dois lados da tela juntos: freia. segura parado e ela vai de ré, a câmera vira pra frente" },
     { id: "turbo", texto: "turbo duplo aqui na oficina: drift e voo enchem mais rápido", alvo: { t: "chao", chao: "oficina" }, nome: "a oficina" },
     { id: "mangueira", texto: "compra a mangueira na oficina: rega as flores sem descer da Kombi", alvo: { t: "chao", chao: "oficina" }, nome: "a oficina" },
     { id: "sinuca", texto: "a mesa do Copo tá livre. sinuca é ângulo, não força", alvo: { t: "chao", chao: "bar" }, nome: "o Copo" },
