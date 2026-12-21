@@ -510,6 +510,16 @@ type Jogo = {
 // primeiro toque. Devolve true no primeiro toque (o baque, o som, a faísca)
 // o prédio da última batida (o mais fundo), pra saber o lado de contornar
 const BATEU_EM = { x: 0, z: 0, k: 0 }
+// (21/12, o dono: "quero me sentir num apocalipse; quero que o deserto seja a representação da
+// coisa mais solitária que pode existir na Terra") O CLIMA DO DESERTO: longe da cidade a névoa
+// puxa pra poeira (marrom-cinza, pesada), o céu perde cor e o horizonte fecha um pouco. Só cor
+// e distância da névoa que já existem: nenhuma luz nova, e a névoa mais perto desenha menos
+const DESERTO_CLIMA = {
+  poeira: 0.5, // o quanto a névoa vira poeira (0–1)
+  corPoeira: new THREE.Color("#3b3129"),
+  ceuCinza: 0.35, // o quanto o céu perde a cor (0–1)
+  longe: 2300, // m, até onde a névoa deixa ver no deserto (era 3000)
+}
 // (21/12) f: o tanto do rebote (1 nos prédios; LIXO_CFG.rebote no lixo, que é menor)
 function grudar(j: Jogo, emp: [number, number], dt: number, f = 1): boolean {
   const L = Math.hypot(emp[0], emp[1])
@@ -7085,8 +7095,13 @@ function CenaBase({
       if (deDia) dirRef.current.color.setRGB(1, 0.93 - 0.4 * quente, 0.84 - 0.62 * quente)
       else dirRef.current.color.set("#b9ccff")
     }
-    ceuMat.uniforms.topoC.value.set(ch.topo[0], ch.topo[1], ch.topo[2])
-    ceuMat.uniforms.meioC.value.set(ch.meio[0], ch.meio[1], ch.meio[2])
+    // (21/12, o deserto solitário) no deserto o céu perde a cor (desertoK, do quadro anterior)
+    {
+      const cz = desertoK.current * DESERTO_CLIMA.ceuCinza, t = ch.topo, m = ch.meio
+      const gt = ((t[0] + t[1] + t[2]) / 3) * 0.85, gm = ((m[0] + m[1] + m[2]) / 3) * 0.85
+      ceuMat.uniforms.topoC.value.set(t[0] + (gt - t[0]) * cz, t[1] + (gt - t[1]) * cz, t[2] + (gt - t[2]) * cz)
+      ceuMat.uniforms.meioC.value.set(m[0] + (gm - m[0]) * cz, m[1] + (gm - m[1]) * cz, m[2] + (gm - m[2]) * cz)
+    }
     ceuMat.uniforms.noite.value = ch.noite
     alvoCeu.multiplyScalar(ch.tinta)
     alvoNevoa.lerp(diaNevoa, (1 - ch.noite) * 0.75)
@@ -7100,6 +7115,7 @@ function CenaBase({
     const kk = Math.min(1, dt * (0.9 + j.impacto * 9))
     j.impacto = Math.max(0, j.impacto - dt * 0.8)
     const fog = scene.fog as THREE.Fog | null
+    alvoNevoa.lerp(DESERTO_CLIMA.corPoeira, dk * DESERTO_CLIMA.poeira) // (21/12) a poeira do deserto
     if (fog) fog.color.lerp(alvoNevoa, kk)
     // no deserto a névoa vai longe: a cidade inteira lá no horizonte
     if (fog) {
@@ -7107,7 +7123,7 @@ function CenaBase({
       // (27/10) no drone a névoa sobe junto (a rua embaixo fica nítida; o horizonte some)
       const dA = DRONE.alt * DRONE.e, rf = Math.min(1, dt * (DRONE.k > 0 && DRONE.k < 1 ? 5 : 0.6))
       // (v2: a cidade inteira lá de cima; a névoa começa depois dela)
-      fog.far += ((longe ? 3000 : 950) + dA * 2.6 - fog.far) * rf
+      fog.far += ((longe ? 3000 - (3000 - DESERTO_CLIMA.longe) * dk : 950) + dA * 2.6 - fog.far) * rf
       fog.near += ((longe ? 250 : 70) + dA * 1.1 - fog.near) * rf
     }
     // (ruas-faixa) as quadras de prédios depois da névoa não vão pra placa (o
