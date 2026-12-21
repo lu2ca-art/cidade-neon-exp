@@ -37,7 +37,7 @@ test("T22b · Ella: o filme da planta → os quadros → pintar na luz dela → 
   await expect(filme).toBeHidden()
   const gestos: string[] = []
   for (let i = 0; i < 160; i++) {
-    if (await page.locator(".l-recompensa").isVisible()) break
+    if ((await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco?.portas ?? [])).includes("galeria")) break
     const escolha = page.locator(".l-cena-escolhas button")
     if (await escolha.first().isVisible().catch(() => false)) { await escolha.nth(2).click(); continue }
     const dica = page.locator(".l-dica3d small")
@@ -59,9 +59,10 @@ test("T22b · Ella: o filme da planta → os quadros → pintar na luz dela → 
   }
   expect(gestos).toEqual(["quadros", "pintar"])
   // a porta: a galeria abre, a CHUVA no Guitar Driver; a obra foi pra parede da galeria
-  await expect(page.locator(".l-recompensa")).toBeVisible({ timeout: 20_000 })
+  // (ea391c3) a porta paga no save: a tela de recompensa saiu; espera a porta da galeria entrar no save
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco?.portas ?? []), { timeout: 20_000 }).toContain("galeria")
   await page.screenshot({ path: `${PASTA}/4-porta.png` })
-  const s = await page.evaluate(() => ({ save: JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"), obras: JSON.parse(localStorage.getItem("cn-galeria-obras") ?? "[]") }))
+  const s = await page.evaluate(() => ({ save: JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"), obras: JSON.parse(localStorage.getItem("cn-galeria-obras") ?? "[]") }))
   expect(s.save.disco.portas).toContain("galeria")
   expect(s.save.disco.feitas13).toContain("ella")
   expect(s.save.disco.passos13).toEqual(expect.arrayContaining(["ella:jogo", "ella:arte"]))

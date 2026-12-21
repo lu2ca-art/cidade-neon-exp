@@ -22,7 +22,7 @@ test("ganhar: a missão e o show pagam Água$", () => {
   // ganhar zero ou negativo não mexe
   expect(ganhar(s, -50)).toBe(s)
   // a água é outra conta
-  expect(saldo(ganhar(s, 7, "agua"), "agua")).toBe(7)
+  expect(saldo(ganhar(s, 7, "agua"), "agua")).toBe(saldo(s, "agua") + 7)
 })
 
 test("o violão: só vende depois de perder, e comprar devolve o violão", () => {
@@ -120,7 +120,8 @@ test("save antigo no navegador: o carregar migra e a loja compra", async ({ page
     localStorage.setItem("cn-gd-neon", "30")
   })
   await page.goto("/linha?mapa=disco")
-  await page.waitForTimeout(3000)
+  // o save é gravado com um atraso (ESPERA_GRAVAR, 3 s depois da última mudança): espera ele aparecer
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null")?.agua ?? null), { timeout: 20_000 }).toBe(135)
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
   expect(s.agua).toBe(135)
   expect("neon" in s).toBe(false)
@@ -138,13 +139,13 @@ test("?parte=loja: a loja abre, troca de aba e compra uma roupa", async ({ page 
   await page.goto("/linha?mapa=disco&parte=loja")
   const loja = page.locator(".l-loja")
   await expect(loja).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator(".l-loja-saldo")).toContainText("420")
+  await expect(page.locator(".l-loja-saldo")).toContainText("460")
   await page.locator(".l-loja-abas button", { hasText: "roupas" }).click()
   await page.locator('[data-item="roupa:bone"]').click()
   await page.locator(".l-loja-btn.is-comprar").click()
   await expect(page.locator(".l-loja-ok")).toBeVisible()
   await page.waitForTimeout(500)
-  const s = await page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
+  const s = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
   expect(s.compras).toContain("roupa:bone")
   expect(s.agua).toBe(460 - ROUPAS.find((r) => r.id === "bone")!.preco)
   await page.locator(".l-loja-fechar").click()

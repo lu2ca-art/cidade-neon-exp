@@ -90,7 +90,7 @@ test("todo arquivo de cada versão existe", () => {
   }
 })
 
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
 test("no jogo: a porta da Ella paga, libera a CHUVA e a referência aparece no B4TIDA", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })
@@ -107,9 +107,8 @@ test("no jogo: a porta da Ella paga, libera a CHUVA e a referência aparece no B
     const m = (window as unknown as { __cnMissao?: { chegou: () => unknown } }).__cnMissao
     return !!m && m.chegou() !== false
   }, null, { timeout: 30_000 })
-  const r = page.locator(".l-recompensa")
-  await expect(r).toBeVisible({ timeout: 30_000 })
-  await expect(r).toContainText("CHUVA")
+  // (ea391c3) a porta paga no save: a tela de recompensa saiu; conta o save, não a tela
+  await expect.poll(async () => (await save(page)).agua, { timeout: 30_000 }).toBe(antes + PAGA.missao.ella)
   await page.screenshot({ path: `${PASTA}/ella-porta.png` })
   const s = await save(page)
   expect(s.agua).toBe(antes + PAGA.missao.ella)

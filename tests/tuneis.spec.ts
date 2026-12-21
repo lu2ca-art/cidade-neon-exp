@@ -42,7 +42,7 @@ test("T57: a rampa é o chão mesmo (a física desce junto) e a quadra é plana"
   expect(Math.sin(sd.rumo) * BOCA.ax + Math.cos(sd.rumo) * BOCA.az).toBeCloseTo(1, 5)
 })
 
-const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
+const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
 async function abrir(page: Page, url: string) {
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))

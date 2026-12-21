@@ -48,6 +48,6 @@ test("de moto: escolhe, larga, sobe na parede e passa o 1º portão", async ({ p
   expect(e.kmh).toBeGreaterThan(30)
   for (const rv of e.rivais) expect(rv.d).toBeGreaterThan(50)
   await expect(page.locator(".tr-cp")).toContainText("volta 1/2")
-  await expect(page.locator(".tr-cp")).toContainText("1/3")
+  await expect(page.locator(".tr-cp")).toContainText("1/5")
   expect(erros).toEqual([])
 })

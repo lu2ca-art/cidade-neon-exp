@@ -8,7 +8,7 @@ const CARREIRA: HistoriaDisco = { fase: "carreira", holo: true, feitas13: ["dbee
 
 test("a quadra: arte → jogo → porta, sem peça em breve", () => {
   let h: HistoriaDisco = { ...CARREIRA, missao: "quadra" }
-  expect(MISSOES13.quadra.arte.como).toEqual({ t: "batida", clima: "ontem" })
+  expect(MISSOES13.quadra.arte.como).toEqual({ t: "batida", clima: "copo" }) // (09/11, episódios 1 e 3) a arte da quadra agora é o clima do Copo
   expect(MISSOES13.quadra.jogo.como?.t).toBe("basquete")
   expect(checklist13(h, "quadra").map((x) => x.estado)).toEqual(["agora", "depois", "depois"])
   expect(alvo13(h, "quadra")).toEqual({ chao: "quadra" })
@@ -56,7 +56,7 @@ test("a missão de verdade: o B4TIDA (toca e mexe) → o basquete (6 pontos) →
   await expect(janela).toHaveCount(0)
   // a arte ficou feita no save e o basquete segue direto
   await expect(page.locator(".gi-jogo")).toBeVisible({ timeout: 20_000 })
-  const arte = await page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}").disco)
+  const arte = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco)
   expect(arte.passos13).toContain("quadra:arte")
   // o jogo: três cestas limpas (arrastar até a faixa da força perfeita e soltar) = 6 pontos
   const alvo = page.locator(".gi-jogo")
@@ -78,7 +78,7 @@ test("a missão de verdade: o B4TIDA (toca e mexe) → o basquete (6 pontos) →
   await expect(rec).toBeVisible({ timeout: 20_000 })
   await expect(rec).toContainText("a quadra")
   await expect(rec).toContainText("BATIDA", { ignoreCase: true })
-  const fim = await page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}").disco)
+  const fim = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco)
   expect(fim.feitas13).toContain("quadra")
   expect(fim.portas).toEqual(expect.arrayContaining(["quadra", "batida-estudio"]))
   expect(fim.guitar).toContain("ontem")

@@ -25,7 +25,7 @@ async function entrarPeloTunel(page: Page, parte: string, erros: string[]) {
   await expect(tunel).toBeHidden({ timeout: 10_000 })
 }
 
-const salvo = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
+const salvo = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
 
 test("?parte=minhoca: o túnel, a Kombi no chão, a cena de lado, a porta (sem erro)", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })

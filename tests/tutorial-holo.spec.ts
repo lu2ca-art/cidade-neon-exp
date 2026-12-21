@@ -12,7 +12,7 @@ const PASTA = "test-results/tutorial-holo"
 
 type J = Record<string, number | boolean | undefined>
 const jogo = (page: Page) => page.evaluate(() => (window as unknown as { __jogo: J }).__jogo)
-const historia = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("cn-linha-222") ?? "null")?.disco ?? null) as { fase: string; tutorial?: string[]; drone?: boolean } | null)
+const historia = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null")?.disco ?? null) as { fase: string; tutorial?: string[]; drone?: boolean } | null)
 // (T56) o passo fala dentro do notch (um notch só)
 const passo = (page: Page) => page.locator(".l-holo-letreiro[data-passo]")
 const fimTut = (page: Page) => page.locator(".l-holo-letreiro.is-fim")

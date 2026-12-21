@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 import type { HistoriaDisco } from "../app/linha/disco/historia"
 import { CONFIG_PERSEGUICAO, VEICULOS, escolherVeiculo, emPerseguicao, kombiJogada, perseguir, podePerseguir, temKombi, veiculoDe } from "../app/linha/disco/perseguicao"
 import { podeQuebrar } from "../app/linha/disco/quebra"
+import { episodioAberto } from "../app/linha/disco/episodios"
 
 // (T28) a perseguição da Kombi, uma vez só. Regras puras (sem navegador) e, no Mac
 // (Chrome com Metal), o caminho inteiro: a polícia vem, pega, o helicóptero joga a
@@ -17,9 +18,11 @@ const PRONTO: HistoriaDisco = { fase: "carreira", holo: true, feitas13: FEITAS }
 const POP = CONFIG_PERSEGUICAO.popularidade
 
 test("o gatilho: fama e movimento, na carreira, uma vez só", () => {
-  expect(podePerseguir(PRONTO, POP)).toBe(true)
-  expect(podePerseguir(PRONTO, POP - 1)).toBe(false)
-  expect(podePerseguir({ ...PRONTO, feitas13: FEITAS.slice(0, CONFIG_PERSEGUICAO.feitasMin - 1) }, 100)).toBe(false)
+  // (d78a2ec, 08/11) a perseguição abre no ep. 9 (o episódio "chuva"), não mais pela fama: o gatilho é o episódio
+  const aberto = episodioAberto(PRONTO, "chuva")
+  expect(podePerseguir(PRONTO, POP)).toBe(aberto)
+  expect(podePerseguir(PRONTO, 0)).toBe(aberto)
+  expect(podePerseguir({ fase: "carreira", holo: true, feitas13: [] }, 100)).toBe(false)
   // nunca no meio de uma missão, com a Kombi quebrada ou fora da carreira
   expect(podePerseguir({ ...PRONTO, missao: "ella" }, 100)).toBe(false)
   expect(podePerseguir({ ...PRONTO, quebra: { quebrada: true } }, 100)).toBe(false)
@@ -50,7 +53,7 @@ test("perde sempre: a Kombi vai embora, escolhe um dos 3, nunca mais", () => {
 })
 
 // ── no navegador ──
-const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
+const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
 const texto = (page: Page, t: string, timeout = 30_000) => page.waitForFunction((x) => document.body.innerText.toLowerCase().includes(x), t, { timeout })
 
 async function abrir(page: Page, parte: string) {

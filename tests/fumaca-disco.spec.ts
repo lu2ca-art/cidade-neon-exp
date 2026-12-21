@@ -17,7 +17,7 @@ test("mapa-disco jogado: entrar, dirigir, feira, holo, sem pageerror", async ({ 
   page.on("pageerror", (e) => erros.push(e.message))
   await page.addInitScript((save) => {
     localStorage.setItem("cidade-neon-analytics-consent", "essential")
-    if (!localStorage.getItem("cn-linha-222")) localStorage.setItem("cn-linha-222", JSON.stringify(save))
+    if (!localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222")) localStorage.setItem("cn-linha-222", JSON.stringify(save))
   }, SAVE)
 
   const tempos: string[] = []
@@ -63,7 +63,7 @@ test("mapa-disco jogado: entrar, dirigir, feira, holo, sem pageerror", async ({ 
     await expect(page.locator(".l-drone .l-mapa-missoes")).toBeHidden()
     // pegou: o anel abre como o Omnitrix (a checklist girando em volta da bolinha)
     await expect(page.locator(".l-holo-anel.is-abre")).toBeVisible()
-    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
     expect(save.disco?.missao).toBeTruthy()
   })
 

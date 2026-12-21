@@ -13,9 +13,11 @@ const PASTA = "test-results/xenom"
 const SUBURBIO = IDS13.filter((id) => MISSOES13[id].onde === "suburbio")
 
 test("as regras: uma faixa por missão do subúrbio, o objetivo, o pagamento e o álbum", () => {
-  // as 4 missões do subúrbio, cada uma com o seu show (4 faixas e 4 regras diferentes)
-  expect(SUBURBIO).toHaveLength(4)
-  for (const m of SUBURBIO) expect(xenomDaMissao(m)).not.toBeNull()
+  // (08/11, episódios) o Mubarak entrou no subúrbio: 5 missões, e 4 delas têm show xenom (o Mubarak ainda não tem show: pendente de decisão do dono)
+  expect(SUBURBIO).toHaveLength(5)
+  const comShow = SUBURBIO.filter((m) => xenomDaMissao(m) !== null)
+  expect(comShow).toHaveLength(4)
+  for (const m of comShow) expect(xenomDaMissao(m)).not.toBeNull()
   expect(new Set(SHOWS_XENOM.map((x) => x.faixa)).size).toBe(4)
   expect(new Set(SHOWS_XENOM.map((x) => x.regra.t)).size).toBe(4)
   // a música e as notas de cada um existem (o corte de 22 s e o chart)
@@ -63,7 +65,7 @@ test("as regras: uma faixa por missão do subúrbio, o objetivo, o pagamento e o
   expect(lerShowXenom(showXenom("gata"))!.faixa).toBe("Gata Mia")
 })
 
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 async function abrir(page: Page, parte: string) {
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
@@ -121,7 +123,7 @@ test("no jogo: a missão dos túneis libera o show 10 D3 10, que abre no multive
   await page.screenshot({ path: `${PASTA}/5-fim.png` })
   await fim.locator("button").click()
   // pagou: a grana (o cachê vezes o multiverso) e o prestígio (a popularidade); o show ficou no save
-  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}").disco?.show, null, { timeout: 10_000 })
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco?.show, null, { timeout: 10_000 })
   const depois = await save(page)
   expect(depois.agua ?? 0).toBeGreaterThan(antes.agua ?? 0)
   expect(depois.popularidade ?? 0).toBeGreaterThan(antes.popularidade ?? 0)

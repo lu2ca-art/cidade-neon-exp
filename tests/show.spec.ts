@@ -16,7 +16,7 @@ async function abrir(page: Page, parte: string) {
   await entrar.click()
   return erros
 }
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
 test("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })

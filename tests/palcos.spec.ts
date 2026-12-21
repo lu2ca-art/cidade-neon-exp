@@ -15,10 +15,10 @@ test("as regras: estrelas, níveis, o menu e o cachê", () => {
   expect(estrelasDaNota(0)).toBe(1)
   expect(estrelasDaNota(1)).toBe(5)
   expect(estrelasDaNota(0.6)).toBe(3)
-  // sem a missão do LU2CA, só a calçada (nível 1); com ela, as estrelas abrem os de cima
-  expect(nivelDe(CARREIRA)).toBe(1)
+  // (08/11, nível livre) a pessoa escolhe o palco desde o primeiro play: todos abrem
+  expect(nivelDe(CARREIRA)).toBe(PALCOS_CARREIRA.length)
   expect(travaDo(CARREIRA, PALCOS_CARREIRA[1]).t).toBe(PALCOS_CONFIG.precisaDoLive ? "live" : "estrelas")
-  expect(nivelDe(COM_LIVE)).toBe(1)
+  expect(nivelDe(COM_LIVE)).toBe(PALCOS_CARREIRA.length)
   // só a Nectar (a música dele) já leva até o topo: ela está em todos os palcos
   let h = COM_LIVE
   for (const p of PALCOS_CARREIRA) { expect(p.musicas).toContain("nectar"); h = registrarShow(h, p.id, "nectar", 1).h }
@@ -49,7 +49,7 @@ async function abrir(page: Page, parte: string) {
   await entrar.click()
   return erros
 }
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
 test("abre um palco, escolhe a música no menu, canta, ganha nível e Água$", async ({ page }) => {
   test.setTimeout(180_000)
@@ -57,7 +57,7 @@ test("abre um palco, escolhe a música no menu, canta, ganha nível e Água$", a
   const erros = await abrir(page, "palcos")
   const palcos = page.locator(".l-palcos")
   await expect(palcos).toBeVisible({ timeout: 30_000 })
-  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/nível 1 de 5/)
+  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/escolha o nível · 1 a 5/)
   await page.screenshot({ path: `${PASTA}/1-palcos.png` })
   const antes = await save(page)
   const neonAntes = antes.agua ?? 0
@@ -87,12 +87,11 @@ test("abre um palco, escolhe a música no menu, canta, ganha nível e Água$", a
   await expect(fim).toBeVisible({ timeout: 40_000 })
   await page.screenshot({ path: `${PASTA}/3-fim.png` })
   await fim.locator("button").click()
-  // o jornal e o save: estrelas na calçada, o nível 2 (o bar abriu) e o Água$ entrou
+  // o jornal e o save: estrelas na calçada e o Água$ entrou (o nível é livre, 08/11)
   await expect(page.locator(".l-show")).toBeHidden()
   const depois = await save(page)
   expect(depois.disco.palcos["calcada:nectar"]).toBeGreaterThanOrEqual(1)
   expect(depois.agua).toBeGreaterThan(neonAntes)
-  expect(nivelDe(depois.disco)).toBe(2)
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${PASTA}/4-subiu.png` })
   expect(erros).toEqual([])
@@ -103,7 +102,7 @@ test("palcos.topo: no alto das torres, nível 5, o menu do topo", async ({ page 
   const erros = await abrir(page, "palcos.topo")
   const palcos = page.locator(".l-palcos")
   await expect(palcos).toBeVisible({ timeout: 30_000 })
-  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/nível 5 de 5/)
+  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/escolha o nível · 1 a 5/)
   await expect(palcos.locator("li.is-sel [data-palco=torres]")).toBeVisible()
   await expect(palcos.locator(".l-palcos-menu button[data-faixa=nectar]")).toBeVisible()
   await page.screenshot({ path: `${PASTA}/5-topo.png` })

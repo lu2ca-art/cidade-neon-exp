@@ -33,7 +33,7 @@ for (const v of ["bmx", "patins", "skate"] as const) {
     expect(e.rivais).toHaveLength(3)
     for (const rv of e.rivais) expect(rv.d).toBeGreaterThan(50)
     await expect(page.locator(".tr-tempo")).not.toHaveText("0:00.00")
-    await expect(page.locator(".tr-cp")).toContainText("1/3")
+    await expect(page.locator(".tr-cp")).toContainText("1/5")
     expect(erros).toEqual([])
   })
 }
@@ -48,7 +48,7 @@ test("uma volta de patins: chega, mostra o resultado e guarda o recorde", async 
   await page.waitForFunction(() => "__estado" in window, null, { timeout: 60_000 })
   await page.waitForFunction(() => (window as unknown as { __estado: () => Est }).__estado().fase === "chegou", null, { timeout: 150_000, polling: 500 })
   const e = await estado(page)
-  expect(e.cp).toBe(3)
+  expect(e.cp).toBe(5)
   expect(e.resultado?.novo).toBe(true)
   await expect(page.locator(".tr-fim")).toBeVisible()
   await expect(page.getByText("NOVO RECORDE")).toBeVisible()
