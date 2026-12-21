@@ -57,7 +57,8 @@ test("o GPS aponta pro alvo da missão", async ({ page }) => {
   await entrar(page, "oficina")
   const alvo = page.locator(".l-gps-alvo")
   await expect(alvo.locator("svg")).toBeVisible({ timeout: 20_000 })
-  const OF = { x: -560, z: -626 }
+  // (2fbac92, 19/11) o mundo virou o mapa novo: a oficina saiu de (-560, -626) pra (215, 1393)
+  const OF = { x: 215, z: 1393 }
   // a Kombi parada no chão, 200 m de um lado do alvo, girando em volta de si
   for (const [dx, dz, rumo] of [[0, 200, Math.PI], [0, 200, Math.PI + 0.9], [0, 200, Math.PI - 0.6], [150, 0, Math.PI / 2], [150, 0, -Math.PI / 2]] as const) {
     const px = OF.x + dx, pz = OF.z + dz
@@ -86,7 +87,7 @@ test("o GPS aponta pro alvo da missão", async ({ page }) => {
   expect(erros).toEqual([])
 })
 
-test("o checklist pelo mapa mostra só o próximo passo", async ({ page }) => {
+test("o checklist no anel mostra só o próximo passo; o 2º toque abre o mapa novo, o 3º fecha", async ({ page }) => {
   test.setTimeout(240_000)
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
@@ -96,28 +97,34 @@ test("o checklist pelo mapa mostra só o próximo passo", async ({ page }) => {
   const sals = page.locator(".l-holo-salsicha li")
   await expect(sals.first()).toBeAttached({ timeout: 10_000 })
   expect(await sals.count()).toBe(1)
-  const passo = (await sals.first().innerText()).replace(/^▸/, "").split(" · ")[0].trim()
-  // o 2º toque: o mapa de longe (o drone). Abre com o painel da missão (a checklist: um passo só)
-  // ou, fechado o painel, com o cartão do próximo passo
+  // (04a496d, 19/11) o 2º toque abre o MAPA NOVO (o disco ilustrado, num iframe), não mais o drone
   await page.locator("button.l-mapa-mini").click({ force: true })
-  await expect(page.locator(".l-drone")).toBeVisible({ timeout: 10_000 })
-  const lis = page.locator(".l-drone .l-mapa-missoes .l-missoes-check li")
-  const botao = page.locator(".l-drone-botoes button[aria-label='as missões']")
-  if (!(await lis.count())) await botao.click()
-  await expect(lis.first()).toBeVisible()
-  expect(await lis.count()).toBe(1)
-  await expect(lis.first()).toContainText(passo)
-  await page.screenshot({ path: `${PASTA}/2a-drone-painel.png` })
-  await botao.click()
-  const card = page.locator(".l-drone .l-proximo")
-  await expect(card).toBeVisible({ timeout: 10_000 })
-  await expect(card.locator("b")).toContainText(passo)
-  await expect(card.locator("small")).toContainText(/\d de \d/)
-  await page.screenshot({ path: `${PASTA}/2b-drone-proximo.png` })
+  const mapa = page.getByRole("dialog", { name: "o mapa da Cidade Neon" })
+  await expect(mapa).toBeVisible({ timeout: 10_000 })
+  await expect(mapa.locator("iframe")).toHaveAttribute("src", /\/mapa-ilustrado\/index\.html#.*voce=/)
+  await expect(page.locator(".l-drone")).toHaveCount(0)
+  await page.screenshot({ path: `${PASTA}/2-mapa-novo.png` })
+  // o 3º toque (a bolinha) fecha; o Esc também
+  await page.locator("button.l-mapa-mini").click({ force: true })
+  await expect(mapa).toBeHidden({ timeout: 10_000 })
+  // (a bolinha alterna anel e mapa: toca até o mapa abrir de novo)
+  await expect(async () => {
+    if (!(await mapa.isVisible())) await page.locator("button.l-mapa-mini").click({ force: true })
+    await expect(mapa).toBeVisible({ timeout: 1_500 })
+  }).toPass({ timeout: 15_000 })
+  await page.keyboard.press("Escape")
+  await expect(mapa).toBeHidden({ timeout: 10_000 })
   expect(erros).toEqual([])
 })
 
-test("a viagem rápida leva ao minijogo; os lugares espalhados por igual", async ({ page }) => {
+// O cartão "próximo passo" (ProximoPasso) e a viagem rápida (ViagensRapidas) só existem dentro do
+// drone (`.l-drone`). Desde 04a496d (19/11) o mapa, com o jogo do disco, abre o mapa novo e o drone
+// só aparece uma vez, na cena que o apresenta: os dois ficaram sem tela. Se o dono quiser de volta no
+// mapa novo, vira conserto no jogo; o teste antigo (escrito pro drone) fica aqui, desligado.
+test.fixme("o checklist pelo drone mostra só o próximo passo (sem tela desde 04a496d)", async () => {})
+test.fixme("a viagem rápida do drone leva ao minijogo (sem tela desde 04a496d)", async () => {})
+
+test("os lugares de cada pista ficam espalhados por igual", async ({ page }) => {
   test.setTimeout(240_000)
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
@@ -133,26 +140,6 @@ test("a viagem rápida leva ao minijogo; os lugares espalhados por igual", async
   for (const p of passos) for (const d of p.d) expect(Math.abs(d - p.d[0]), "o mesmo espaço entre os lugares da pista").toBeLessThan(3)
   expect(passos.some((p) => p.d.length >= 3), "uma pista com vários lugares").toBe(true)
 
-  // o drone (o mapa de longe) e a viagem rápida pro primeiro minijogo da lista
-  await page.locator("button.l-mapa-mini").click({ force: true })
-  await expect(page.locator(".l-drone")).toBeVisible({ timeout: 10_000 })
-  const painel = page.locator(".l-drone .l-mapa-missoes")
-  if (await painel.count()) await page.locator(".l-drone-botoes button[aria-label='as missões']").click()
-  const bt = page.locator(".l-drone .l-rapidas button").first()
-  await expect(bt).toBeVisible({ timeout: 10_000 })
-  const chave = (await bt.getAttribute("data-chave"))!
-  const nome = (await bt.locator("b").innerText()).trim()
-  await page.screenshot({ path: `${PASTA}/3-rapidas.png` })
-  await bt.click()
-  await expect(page.locator(".l-drone")).toBeHidden({ timeout: 10_000 })
-  await page.waitForTimeout(300)
-  const r = await page.evaluate((chave) => { const w = window as unknown as W; return { j: { via: w.__jogo.via as number, u: w.__jogo.u as number }, o: w.__M.onde(chave)! } }, chave)
-  console.log(`viagem rápida: ${nome} (${chave}) → via ${r.j.via}, ${Math.round(r.o.u - r.j.u)} m antes`)
-  expect(r.j.via, `na pista de ${nome}`).toBe(r.o.via)
-  expect(r.o.u - r.j.u, `logo antes de ${nome}`).toBeGreaterThan(0)
-  expect(r.o.u - r.j.u).toBeLessThan(90)
-  // o GPS aponta pro lugar (a marca)
-  await expect(page.locator(".l-gps-barra")).toHaveAttribute("aria-label", new RegExp(nome))
   expect(erros).toEqual([])
 })
 
@@ -222,28 +209,31 @@ test("a rota leva do ponto A ao alvo; a seta aparece antes da curva; recalcula a
   page.on("pageerror", (e) => erros.push(e.message))
   await entrar(page, "carreira.meio")
   await expect(page.locator(".l-gps-barra")).toBeVisible({ timeout: 20_000 })
-  // o alvo: o lugar de uma pista longe (o mesmo destino que o mapa marca, posto pelo teste)
-  // (uma pista acesa: nas apagadas a rota não entra)
-  const nPistas = await page.evaluate(() => (window as unknown as W).__M.pistas.length)
+  // o alvo: o lugar de uma pista (o mesmo destino que o mapa marca, posto pelo teste)
+  // (2fbac92, 19/11) no mapa novo as 9 pistas são 3 grupos de 3 em volta de uma torre: só há rota
+  // entre pistas do mesmo grupo (e a pista tem de estar acesa). O ponto A vem do mesmo grupo do alvo.
+  const grupos = await page.evaluate(() => {
+    const M = (window as unknown as W).__M, S = M.ligacoes.saidas
+    const alcanca = (a: number) => { const vistos = new Set<number>([a]); const fila = [a]; while (fila.length) { const v = fila.shift()!; for (const w of S[M.vias[v].rede!.para] ?? []) if (!vistos.has(w)) { vistos.add(w); fila.push(w) } } return vistos }
+    return M.pistas.map((p) => ({ ida: p.ida, As: [...alcanca(p.ida)].filter((v) => v !== p.ida && M.pistas.some((q) => q.ida === v || q.volta === v)) }))
+  })
   let alvo = { via: -1, u: 0 }
-  for (let i = nPistas - 1; i >= 0 && alvo.via < 0; i--) {
-    const t = await page.evaluate((i) => {
-      const w = window as unknown as W, M = w.__M, p = M.pistas[i]
-      w.__nav.alvoTeste = { via: p.ida, u: Math.round(M.vias[p.ida].L * 0.6) }
+  let A = -1, nav: Nav | null = null
+  for (const g of grupos.reverse()) {
+    if (A >= 0) break
+    alvo = await page.evaluate((ida) => {
+      const w = window as unknown as W
+      w.__nav.alvoTeste = { via: ida, u: Math.round(w.__M.vias[ida].L * 0.6) }
       return w.__nav.alvoTeste
-    }, i)
-    await porNaPista(page, (await page.evaluate((i) => (window as unknown as W).__M.pistas[(i + 2) % (window as unknown as W).__M.pistas.length].ida, i)), 15)
-    if ((await lerNav(page)).rota) alvo = t
+    }, g.ida)
+    // o ponto A: o começo de outra pista do grupo, que tenha manobra no caminho (e a pista acesa)
+    for (const a of g.As) {
+      await porNaPista(page, a, 15)
+      const n = await lerNav(page)
+      if (n.rota && n.manobras.some((m) => m.tipo !== "chega" && m.dist > 220)) { A = a; nav = n; break }
+    }
   }
   expect(alvo.via, "uma pista acesa pra ser o alvo").toBeGreaterThanOrEqual(0)
-  // o ponto A: o começo de outra pista, que tenha manobra no caminho
-  const As = await page.evaluate((alvo) => { const M = (window as unknown as W).__M; return M.pistas.flatMap((p) => [p.ida, p.volta]).filter((v) => v !== alvo.via) }, alvo)
-  let A = -1, nav: Nav | null = null
-  for (const a of As) {
-    await porNaPista(page, a, 15)
-    const n = await lerNav(page)
-    if (n.rota && n.manobras.some((m) => m.tipo !== "chega" && m.dist > 220)) { A = a; nav = n; break }
-  }
   expect(A, "um ponto A com curva no caminho").toBeGreaterThanOrEqual(0)
   // 1) a rota: começa na Kombi, termina no alvo, e cada trecho emenda no próximo (pelo cruzamento)
   const tr = nav!.rota!.trechos
