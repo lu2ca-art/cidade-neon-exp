@@ -26,12 +26,12 @@ export interface Cartao {
 export const MESA: Cartao[] = [
   {
     parte: "chuva",
-    nome: "A chuva tóxica: a torre central lança e empurra você pra missão",
+    nome: "A névoa química: furta-cor, empurra você pra missão e enferruja a Kombi",
     data: "2026-12-21",
     tarefa: "chuva tóxica",
-    olhar: "Abre na margem do lago, perto do bar, com a missão do Tony marcada do outro lado, e a torre do meio já lançando: sirene, trovão e o ícone. Uma parede suja sai do fundo do lago e vem varrendo o mapa (uns 1,5 min pra fechar); o lugar seguro é o da missão. Fique parado e deixe ela te pegar: a tela fecha e o som some. Depois vá pra missão: ao entrar na área seca ela some em ~7 s. No jogo normal ela vem a cada 4–6 min, ou antes se você enrola longe da missão.",
-    perguntas: ["Dentro da chuva ficou horrível o bastante (não dá pra ver nem ouvir), ou fechado demais pra conseguir sair?", "Dá pra ver a parede vindo de longe e entender pra onde fugir?", "1,5 min pra fechar e a área seca de 240 m em volta da missão: está bom?", "A sirene com o ícone bastam como aviso?"],
-    mais: [{ parte: "hyperlapse", nome: "no hyperlapse a chuva não pega (intangível)" }],
+    olhar: "Abre na margem do lago, perto do bar, com a missão do Tony marcada do outro lado, e a torre do meio já lançando: sirene, trovão e o ícone. Uma parede furta-cor (óleo na água, faixas de aurora e faíscas de reação química) sai do fundo do lago e vem varrendo o mapa; o lugar seguro é o da missão. Fique parado e deixe ela te pegar: a tela fecha num roxo com as cores girando e o som some. Olhe a Kombi: ela vai enferrujando em manchas até ficar toda enferrujada. Ela sempre passa sozinha em 2 min (fecha em ~1,5 min, segura, some em 7 s); depois a ferrugem some em ~20 s. Fora da névoa o mundo fica normal. No jogo normal ela vem a cada 4–6 min, ou antes se você enrola longe da missão.",
+    perguntas: ["As cores ficaram furta-cor/aurora/químicas como você imaginou, ou bonitas demais (ou feias demais)?", "Dentro dela: dá pra ver e ouvir pouco o bastante?", "A ferrugem na Kombi aparece bem? Rápida (25 s pra cobrir tudo) e some em 20 s: está bom?", "2 min no total e a área segura de 240 m em volta da missão: ainda empurra você pra lá?"],
+    mais: [{ parte: "hyperlapse", nome: "no hyperlapse a névoa não pega (intangível)" }],
   },
   {
     parte: "hyperlapse",
