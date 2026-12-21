@@ -53,8 +53,19 @@ test("a missão de verdade: o B4TIDA (toca e mexe) → o basquete (6 pontos) →
   await estudio.locator(".es-ms").first().click()
   await expect(entregar).toBeEnabled()
   await entregar.click()
-  await expect(janela).toHaveCount(0)
-  // a arte ficou feita no save e o basquete segue direto
+  // (47f8499) entregar pede a música ao estúdio (até 3 s) e mixa o beat antes de fechar a janela: dá folga
+  await expect(janela).toHaveCount(0, { timeout: 45_000 })
+  // (47f8499) o beat é feito no caminho: a Kombi chega no ginásio (o gancho de teste faz a chegada) e a pessoa escolhe o esporte
+  // (a peça "arte" fecha e a "jogo" abre no estado do jogo; toca a chegada até a escolha aparecer)
+  const esporte = page.getByRole("dialog", { name: "o ginásio: o esporte" })
+  await expect(async () => {
+    await page.evaluate(() => (window as unknown as { __cnMissao: { chegou: () => void } }).__cnMissao.chegou())
+    // (0adba61) antes da peça vem a fala de entrada do Alohan: "bora"
+    const bora = page.locator(".l-intro-missao").getByRole("button", { name: "bora ▸" })
+    if (await bora.isVisible({ timeout: 1_500 }).catch(() => false)) await bora.dispatchEvent("click")
+    await expect(esporte).toBeVisible({ timeout: 2_500 })
+  }).toPass({ timeout: 45_000 })
+  await esporte.getByRole("button", { name: /basquete/ }).click()
   await expect(page.locator(".gi-jogo")).toBeVisible({ timeout: 20_000 })
   const arte = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco)
   expect(arte.passos13).toContain("quadra:arte")
@@ -62,25 +73,31 @@ test("a missão de verdade: o B4TIDA (toca e mexe) → o basquete (6 pontos) →
   const alvo = page.locator(".gi-jogo")
   const caixa = (await alvo.boundingBox())!
   const x = caixa.x + caixa.width / 2, y0 = caixa.y + caixa.height * 0.85
+  // (a cesta limpa depende do quadro em que a barra de força é desenhada: na máquina ocupada alguma cai fora;
+  // tenta de novo até o placar subir, sem aceitar menos de 2 pontos por cesta)
   for (let i = 0; i < 3; i++) {
-    await page.mouse.move(x, y0)
-    await page.mouse.down()
-    await page.mouse.move(x, y0 - caixa.height * 0.45 * 0.64, { steps: 6 })
-    await page.waitForTimeout(500) // deixa o React desenhar a barra de força antes de soltar (Mac lento)
-    await page.mouse.up()
-    await expect(page.locator(".gi-placar b")).toHaveText(String((i + 1) * 2), { timeout: 15_000 })
+    for (let t = 0; t < 5; t++) {
+      await page.mouse.move(x, y0)
+      await page.mouse.down()
+      await page.mouse.move(x, y0 - caixa.height * 0.45 * 0.64, { steps: 6 })
+      await page.waitForTimeout(500) // deixa o React desenhar a barra de força antes de soltar (Mac lento)
+      await page.mouse.up()
+      const subiu = await expect(page.locator(".gi-placar b")).toHaveText(String((i + 1) * 2), { timeout: 6_000 }).then(() => true, () => false)
+      if (subiu) break
+      await page.waitForTimeout(1500)
+    }
+    await expect(page.locator(".gi-placar b")).toHaveText(String((i + 1) * 2), { timeout: 2_000 })
     await page.waitForTimeout(1200)
   }
   // o tempo acaba (45 s): "continuar" entrega a peça e a porta abre
   await expect(page.locator(".gi-fim")).toBeVisible({ timeout: 60_000 })
   await page.locator(".gi-btn").click()
-  const rec = page.locator(".l-recompensa")
-  await expect(rec).toBeVisible({ timeout: 20_000 })
-  await expect(rec).toContainText("a quadra")
-  await expect(rec).toContainText("BATIDA", { ignoreCase: true })
-  const fim = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco)
-  expect(fim.feitas13).toContain("quadra")
+  // (ea391c3) sem tela de recompensa: a porta paga no save (gravado até 3 s depois)
+  const disco = () => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco)
+  await expect.poll(async () => (await disco()).feitas13 ?? [], { timeout: 30_000 }).toContain("quadra")
+  const fim = await disco()
   expect(fim.portas).toEqual(expect.arrayContaining(["quadra", "batida-estudio"]))
-  expect(fim.guitar).toContain("ontem")
+  // (86b15d0) a música vem do episódio, não da porta: a "ontem" é da Ella; a quadra (ep. 3) libera a COPO
+  expect(fim.guitar ?? []).not.toContain("ontem")
   expect(erros).toEqual([])
 })
