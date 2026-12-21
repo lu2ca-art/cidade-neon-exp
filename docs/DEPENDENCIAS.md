@@ -9,10 +9,9 @@ Gerado por `node scripts/gerar-dependencias.mjs`. Não editar à mão: a explica
 |---|---|---|---|---|
 | @breezystack/lamejs | ^1.2.7 | prod | codificador MP3 no navegador | 1 |
 | @radix-ui/react-slot | 1.5.0 | prod | primitivo de UI acessível (base do shadcn) | 1 |
-| @react-three/drei | ^10.7.9 | prod | peças prontas pro R3F (câmeras, GLB, controles) | 52 |
-| @react-three/fiber | ^9.8.2 | prod | Three.js declarativo dentro do React | 103 |
+| @react-three/drei | ^10.7.9 | prod | peças prontas pro R3F (câmeras, GLB, controles) | 47 |
+| @react-three/fiber | ^9.8.2 | prod | Three.js declarativo dentro do React | 95 |
 | @react-three/postprocessing | ^3.2.2 | prod | efeitos de tela no 3D (bloom etc.) | 1 |
-| @react-three/rapier | ^2.2.0 | prod | física 3D | 3 |
 | @sentry/browser | ^11.12.0 | prod | captura de erros em produção | 1 |
 | @vercel/analytics | latest | prod | métricas de visitas da Vercel | 1 |
 | @vercel/blob | ^2.9.0 | prod | armazenamento de arquivos na Vercel | 2 |
@@ -21,14 +20,13 @@ Gerado por `node scripts/gerar-dependencias.mjs`. Não editar à mão: a explica
 | clsx | ^2.1.1 | prod | junta classes CSS | 1 |
 | date-fns | 4.4.0 | prod | datas | 0 |
 | framer-motion | ^14.14.0 | prod | animações de interface | 1 |
-| lucide-react | ^1.62.0 | prod | ícones | 2 |
-| next | 16.4.6 | prod | framework web (rotas, build, deploy na Vercel) | 63 |
+| next | 16.4.6 | prod | framework web (rotas, build, deploy na Vercel) | 51 |
 | posthog-js | ^1.448.0 | prod | analytics do jogo (PostHog EU) | 4 |
 | postprocessing | ^6.39.6 | prod | base dos efeitos de tela | 1 |
-| react | 19.3.1 | prod | interface | 275 |
+| react | 19.3.1 | prod | interface | 238 |
 | react-dom | 19.3.1 | prod | interface no navegador | 2 |
 | tailwind-merge | ^2.5.5 | prod | resolve conflito de classes Tailwind | 1 |
-| three | ^0.187.0 | prod | motor 3D (renderiza o jogo) | 143 |
+| three | ^0.187.0 | prod | motor 3D (renderiza o jogo) | 134 |
 
 ## Só pra desenvolver
 | pacote | versão | grupo | pra quê | arquivos que importam |
@@ -42,6 +40,6 @@ Gerado por `node scripts/gerar-dependencias.mjs`. Não editar à mão: a explica
 | eslint | ^10 | dev | análise estática | 0 |
 | eslint-config-next | 16.4.6 | dev | regras de lint do Next | 0 |
 | postcss | ^8.5 | dev | processa o CSS | 0 |
-| tailwindcss | ^4.3.5 | dev | estilos | 2 |
-| tw-animate-css | 1.4.0 | dev | animações utilitárias do Tailwind 4 | 2 |
+| tailwindcss | ^4.3.5 | dev | estilos | 1 |
+| tw-animate-css | 1.4.0 | dev | animações utilitárias do Tailwind 4 | 1 |
 | typescript | ^5 | dev | tipos e checagem | 0 |
