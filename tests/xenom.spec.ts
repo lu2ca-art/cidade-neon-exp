@@ -13,9 +13,12 @@ const PASTA = "test-results/xenom"
 const SUBURBIO = IDS13.filter((id) => MISSOES13[id].onde === "suburbio")
 
 test("as regras: uma faixa por missão do subúrbio, o objetivo, o pagamento e o álbum", () => {
-  // as 4 missões do subúrbio, cada uma com o seu show (4 faixas e 4 regras diferentes)
-  expect(SUBURBIO).toHaveLength(4)
-  for (const m of SUBURBIO) expect(xenomDaMissao(m)).not.toBeNull()
+  // (08/11, episódios) o Mubarak entrou no subúrbio: 5 missões, e 4 delas têm show xenom (o Mubarak não tem show xenom DE PROPÓSITO: decisão do dono, 21/12: o show dele é o show no bar, não um da Rádio Xenom)
+  expect(SUBURBIO).toHaveLength(5)
+  const comShow = SUBURBIO.filter((m) => xenomDaMissao(m) !== null)
+  expect(comShow).toHaveLength(4)
+  expect(xenomDaMissao("mubarak"), "o show do Mubarak é o do bar, não da Xenom (decidido pelo dono em 21/12)").toBeNull()
+  for (const m of comShow) expect(xenomDaMissao(m)).not.toBeNull()
   expect(new Set(SHOWS_XENOM.map((x) => x.faixa)).size).toBe(4)
   expect(new Set(SHOWS_XENOM.map((x) => x.regra.t)).size).toBe(4)
   // a música e as notas de cada um existem (o corte de 22 s e o chart)
@@ -63,7 +66,7 @@ test("as regras: uma faixa por missão do subúrbio, o objetivo, o pagamento e o
   expect(lerShowXenom(showXenom("gata"))!.faixa).toBe("Gata Mia")
 })
 
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 async function abrir(page: Page, parte: string) {
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
@@ -80,14 +83,14 @@ test("no jogo: a missão dos túneis libera o show 10 D3 10, que abre no multive
   mkdirSync(PASTA, { recursive: true })
   // (T57) o jogo dos túneis é descer a boca pras trincheiras (a página do T13); a volta
   // com a corrida feita (de=tuneis&corrida=1) fecha o jogo e a porta abre
-  const erros = await abrir(page, "missao.tuneis&de=tuneis&corrida=1")
-  const r = page.locator(".l-recompensa")
-  await expect(r).toBeVisible({ timeout: 30_000 })
-  await expect(r.locator(".l-recompensa-xenom")).toContainText("10 D3 10")
+  const erros = await abrir(page, "missao.tuneis.jogo&de=tuneis&corrida=1") // .jogo: o grafite (arte) já feito; só então a volta da corrida conta
+  // (ea391c3, 19/11) a tela de recompensa (e o "tocar agora" dela) saiu: a porta paga no save e o show aparece no menu dos palcos
+  await expect.poll(async () => (await save(page)).disco.feitas13 ?? [], { timeout: 60_000 }).toContain("tuneis")
   await page.screenshot({ path: `${PASTA}/1-porta.png` })
-  expect((await save(page)).disco.feitas13).toContain("tuneis")
-  // "tocar agora": os palcos, com o show dos túneis aberto e o da quadra ainda fechado
-  await r.locator("[data-xenom-ir=dez]").click()
+  // abre o menu dos palcos pelo mesmo save (o link ?app=palcos não troca o save)
+  await page.goto("/linha?mapa=disco&teste=1&app=palcos")
+  const entrar2 = page.locator(".l-btn-entrar")
+  if (await entrar2.isVisible({ timeout: 15_000 }).catch(() => false)) await entrar2.click()
   const palcos = page.locator(".l-palcos")
   await expect(palcos).toBeVisible({ timeout: 15_000 })
   const xenom = palcos.locator(".l-xenom")
@@ -121,7 +124,7 @@ test("no jogo: a missão dos túneis libera o show 10 D3 10, que abre no multive
   await page.screenshot({ path: `${PASTA}/5-fim.png` })
   await fim.locator("button").click()
   // pagou: a grana (o cachê vezes o multiverso) e o prestígio (a popularidade); o show ficou no save
-  await page.waitForFunction(() => !JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}").disco?.show, null, { timeout: 10_000 })
+  await page.waitForFunction(() => !JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco?.show, null, { timeout: 10_000 })
   const depois = await save(page)
   expect(depois.agua ?? 0).toBeGreaterThan(antes.agua ?? 0)
   expect(depois.popularidade ?? 0).toBeGreaterThan(antes.popularidade ?? 0)

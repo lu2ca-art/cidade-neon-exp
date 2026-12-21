@@ -1,6 +1,6 @@
 // Gera docs/DEPENDENCIAS.md a partir do package.json + uso real no código.
 // `node scripts/gerar-dependencias.mjs --check` falha se existir dependência sem explicação aqui (CI).
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs"
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs"
 import { join } from "node:path"
 
 const PARA_QUE = {
@@ -76,7 +76,7 @@ const varre = (d) => {
     else if (/\.(tsx?|mjs|jsx?|css)$/.test(f)) arquivos.push(p)
   }
 }
-for (const d of ["app", "components", "lib", "hooks", "styles"]) varre(d)
+for (const d of ["app", "components", "lib", "hooks", "styles"]) if (existsSync(d)) varre(d)
 const textos = arquivos.map((p) => readFileSync(p, "utf8"))
 const usos = (n) => textos.filter((t) => t.includes(`"${n}"`) || t.includes(`"${n}/`) || t.includes(`'${n}'`) || t.includes(`'${n}/`) || t.includes(`@import "${n}`)).length
 

@@ -15,10 +15,10 @@ test("as regras: estrelas, níveis, o menu e o cachê", () => {
   expect(estrelasDaNota(0)).toBe(1)
   expect(estrelasDaNota(1)).toBe(5)
   expect(estrelasDaNota(0.6)).toBe(3)
-  // sem a missão do LU2CA, só a calçada (nível 1); com ela, as estrelas abrem os de cima
-  expect(nivelDe(CARREIRA)).toBe(1)
-  expect(travaDo(CARREIRA, PALCOS_CARREIRA[1]).t).toBe(PALCOS_CONFIG.precisaDoLive ? "live" : "estrelas")
-  expect(nivelDe(COM_LIVE)).toBe(1)
+  // (08/11, nível livre) a pessoa escolhe o palco desde o primeiro play: todos abrem
+  expect(nivelDe(CARREIRA)).toBe(PALCOS_CARREIRA.length)
+  expect(travaDo(CARREIRA, PALCOS_CARREIRA[1]).t).toBe(PALCOS_CONFIG.nivelLivre ? "aberto" : PALCOS_CONFIG.precisaDoLive ? "live" : "estrelas")
+  expect(nivelDe(COM_LIVE)).toBe(PALCOS_CARREIRA.length)
   // só a Nectar (a música dele) já leva até o topo: ela está em todos os palcos
   let h = COM_LIVE
   for (const p of PALCOS_CARREIRA) { expect(p.musicas).toContain("nectar"); h = registrarShow(h, p.id, "nectar", 1).h }
@@ -49,31 +49,35 @@ async function abrir(page: Page, parte: string) {
   await entrar.click()
   return erros
 }
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
 test("abre um palco, escolhe a música no menu, canta, ganha nível e Água$", async ({ page }) => {
   test.setTimeout(180_000)
   mkdirSync(PASTA, { recursive: true })
-  const erros = await abrir(page, "palcos")
+  // (86b15d0, 08/11) as músicas abrem pelo episódio: no save "palcos" a Nectar ainda está trancada (o show dela no bar é o fim do ep. 1).
+  // O link palcos.topo já vem com esse show feito (a Nectar liberada) e as melhores notas de 4 palcos; cantamos num palco sem nota ainda: as torres
+  const erros = await abrir(page, "palcos.topo")
   const palcos = page.locator(".l-palcos")
   await expect(palcos).toBeVisible({ timeout: 30_000 })
-  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/nível 1 de 5/)
+  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/escolha o nível · 1 a 5/)
   await page.screenshot({ path: `${PASTA}/1-palcos.png` })
   const antes = await save(page)
   const neonAntes = antes.agua ?? 0
-  // o palco de cima ainda está fechado; o menu da calçada tem a Nectar
-  await expect(palcos.locator("li.is-fechado [data-palco=bar]")).toBeVisible()
-  await palcos.locator("[data-palco=calcada]").click()
+  // (08/11, nível livre) nenhum palco fica fechado: o de cima também abre; o menu da calçada tem a Nectar
+  await expect(palcos.locator("li.is-fechado")).toHaveCount(0)
+  await expect(palcos.locator("li.is-aberto [data-palco=bar]")).toBeVisible()
+  await palcos.locator("[data-palco=torres]").click()
+  // o clique de verdade (o ♥ salvar não cobre mais a linha: conserto de 21/12 em linha.css, teste próprio lá embaixo)
   await palcos.locator(".l-palcos-menu button[data-faixa=nectar]").click()
   await expect(palcos).toBeHidden()
   // o show: o prelúdio (pula), as opções, cantar
   await expect(page.locator(".l-show.is-preludio")).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator(".l-show-topo small").first()).toContainText(/calçada/, { timeout: 10_000 }).catch(() => {})
   await page.mouse.click(200, 420)
   const banda = page.locator(".l-show-banda")
   await expect(banda).toBeVisible()
-  await expect(page.locator(".l-show-topo small")).toContainText("na calçada")
-  await banda.locator("button", { hasText: "cantar" }).click()
+  await expect(page.locator(".l-show-topo small")).toContainText("no alto das torres")
+  // (47f8499, 08/11) a voz virou "só ver": fica na plateia e canta junto (a música não muda); o medidor de afinação é a nota
+  await banda.locator("button", { hasText: "só ver" }).click()
   await expect(page.locator(".l-show-carrega")).toBeHidden({ timeout: 60_000 })
   // canta: equilibra a agulha com ↑ ↓ até o fim dos 22 s
   for (let i = 0; i < 12; i++) {
@@ -86,13 +90,13 @@ test("abre um palco, escolhe a música no menu, canta, ganha nível e Água$", a
   const fim = page.locator(".l-show-fim")
   await expect(fim).toBeVisible({ timeout: 40_000 })
   await page.screenshot({ path: `${PASTA}/3-fim.png` })
-  await fim.locator("button").click()
-  // o jornal e o save: estrelas na calçada, o nível 2 (o bar abriu) e o Água$ entrou
+  // (47f8499) o fim tem "de novo" (§12: repetir) e o botão que segue pro jornal
+  await fim.locator("button:not(.l-show-denovo)").click()
+  // o jornal e o save: estrelas nas torres e o Água$ entrou (o nível é livre, 08/11)
   await expect(page.locator(".l-show")).toBeHidden()
+  await expect.poll(async () => (await save(page)).disco.palcos?.["torres:nectar"] ?? 0, { timeout: 20_000 }).toBeGreaterThanOrEqual(1)
   const depois = await save(page)
-  expect(depois.disco.palcos["calcada:nectar"]).toBeGreaterThanOrEqual(1)
   expect(depois.agua).toBeGreaterThan(neonAntes)
-  expect(nivelDe(depois.disco)).toBe(2)
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${PASTA}/4-subiu.png` })
   expect(erros).toEqual([])
@@ -103,9 +107,29 @@ test("palcos.topo: no alto das torres, nível 5, o menu do topo", async ({ page 
   const erros = await abrir(page, "palcos.topo")
   const palcos = page.locator(".l-palcos")
   await expect(palcos).toBeVisible({ timeout: 30_000 })
-  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/nível 5 de 5/)
+  await expect(palcos.locator(".l-palcos-nivel")).toHaveText(/escolha o nível · 1 a 5/)
+  // (08/11, nível livre) o palco escolhido não é mais o do topo sozinho: escolhe as torres e o menu delas aparece
+  await palcos.locator("[data-palco=torres]").click()
   await expect(palcos.locator("li.is-sel [data-palco=torres]")).toBeVisible()
   await expect(palcos.locator(".l-palcos-menu button[data-faixa=nectar]")).toBeVisible()
   await page.screenshot({ path: `${PASTA}/5-topo.png` })
+  expect(erros).toEqual([])
+})
+
+// (conserto) o ♥ "salvar" da música não pode cobrir a linha: tocar no meio da linha escolhe a música (e não salva no app)
+test("palcos: o ♥ salvar é só o botãozinho da ponta; a linha da música continua tocável", async ({ page }) => {
+  mkdirSync(PASTA, { recursive: true })
+  const erros = await abrir(page, "palcos.topo")
+  const palcos = page.locator(".l-palcos")
+  await expect(palcos).toBeVisible({ timeout: 30_000 })
+  await palcos.locator("[data-palco=torres]").click()
+  const musica = palcos.locator(".l-palcos-menu button[data-faixa=nectar]")
+  const salvar = palcos.locator(".l-palcos-menu li:has(button[data-faixa=nectar]) .l-palcos-salvar")
+  await expect(salvar).toBeVisible()
+  const [m, s] = await Promise.all([musica.boundingBox(), salvar.boundingBox()])
+  expect(s!.width, "o ♥ salvar é pequeno").toBeLessThan(m!.width / 2)
+  // o toque no meio da linha cai na música (o click normal do Playwright falha se outro botão cobrir o ponto)
+  await musica.click()
+  await expect(palcos).toBeHidden()
   expect(erros).toEqual([])
 })

@@ -42,36 +42,55 @@ test("T57: a rampa é o chão mesmo (a física desce junto) e a quadra é plana"
   expect(Math.sin(sd.rumo) * BOCA.ax + Math.cos(sd.rumo) * BOCA.az).toBeCloseTo(1, 5)
 })
 
-const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
-async function abrir(page: Page, url: string) {
+// (0adba61, 05/11) a introdução da missão no mundo: toca em "bora" assim que ela aparece (ela some sozinha se a Kombi andar)
+// e segue até as trincheiras abrirem
+async function bora(page: Page) {
+  const intro = page.locator(".l-intro-missao")
+  const dentro = page.locator(".tr-raiz.is-jogo")
+  await expect.poll(async () => {
+    if (await dentro.isVisible().catch(() => false)) return true
+    await intro.getByRole("button", { name: "bora ▸" }).dispatchEvent("click", undefined, { timeout: 500 }).catch(() => {})
+    return false
+  }, { timeout: 60_000, intervals: [100] }).toBe(true)
+}
+const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
+async function abrir(page: Page, url: string, rapido = false) {
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
   await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
   await page.goto(url)
-  await page.waitForTimeout(2500)
+  // espera o botão de entrar de verdade (2,5 s fixos às vezes não bastavam e o jogo ficava sem o clique)
   const entrar = page.locator(".l-btn-entrar")
-  if (await entrar.isVisible().catch(() => false)) { await entrar.click(); await page.waitForTimeout(3000) }
+  await expect(entrar).toBeVisible({ timeout: 60_000 })
+  await entrar.click()
+  if (rapido) return erros // a introdução da missão some sozinha: quem chamou toca em "bora" já
+  await page.waitForTimeout(3000)
   await page.waitForFunction(() => !!(window as unknown as { __jogo?: unknown }).__jogo, null, { timeout: 60_000 })
   return erros
 }
 
+// (conferido em 21/12, não era bug do jogo) o teste antigo afastava a Kombi só 46 m da porta; a chegada só vale de novo depois de
+// ela passar de 2,5 vezes o raio da missão (80 m, Corrida.tsx, "longe"), então nada disparava. E a missão tem 2 peças: o link é .jogo
+// (a arte, o grafite, já feita). A Kombi não passa do gabarito da rampa (bíblia §13): ela para a 30 m e a descida começa pela chegada.
 test("entrar na boca do túnel leva às trincheiras dentro do jogo; a Kombi fica parada na porta e a volta conta a corrida", async ({ page }) => {
   test.setTimeout(240_000)
   // a missão dos túneis pegada; a volta (de=tuneis) já põe a Kombi parada na porta (e ela não desce de novo sozinha)
-  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis&de=tuneis&medir")
+  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis.jogo&de=tuneis&medir")
   const pos = () => page.evaluate(() => { const j = (window as unknown as { __jogo: { wx: number; wz: number; y: number } }).__jogo; return { x: j.wx, z: j.wz, y: j.y } })
   const sd = saidaDoTunel()
   const p0 = await pos()
   expect(Math.hypot(p0.x - sd.x, p0.z - sd.z)).toBeLessThan(30)
   await page.waitForTimeout(800)
   await expect(page.locator(".tr-raiz")).toHaveCount(0)
-  // sai da frente da porta (sobe a rampa) e volta: aí sim desce
-  const s0 = -BOCA.comp - 6
+  // sai da frente da porta (longe, a mais de 80 m) e volta: aí sim a chegada dispara e desce
+  const s0 = -BOCA.comp - 110
   await page.evaluate(([x, z]) => { const j = (window as unknown as { __jogo: { wx: number; wz: number; v: number; ar: boolean } }).__jogo; j.wx = x; j.wz = z; j.v = 0; j.ar = false }, [BOCA.x + BOCA.ax * s0, BOCA.z + BOCA.az * s0])
   await page.waitForTimeout(600)
   // desce a rampa: a Kombi vai pro fundo (a física pisa na vala) e a porta leva às trincheiras
   const s = -BOCA.plano + 1, fx = BOCA.x + BOCA.ax * s, fz = BOCA.z + BOCA.az * s
   await page.evaluate(([x, z]) => { const j = (window as unknown as { __jogo: { wx: number; wz: number; v: number; ar: boolean } }).__jogo; j.wx = x; j.wz = z; j.v = 0; j.ar = false }, [fx, fz])
+  // (0adba61, 05/11) nenhum jogo surge do nada: a pessoa que pede fala o porquê, e o "bora" começa
+  await bora(page)
   // (T63) lá embaixo: as trincheiras no mesmo jogo (a página não troca), a estrada fora da cena
   await expect(page.locator(".tr-raiz.is-jogo")).toBeVisible({ timeout: 60_000 })
   expect(new URL(page.url()).pathname).toBe("/linha")
@@ -100,29 +119,30 @@ test("entrar na boca do túnel leva às trincheiras dentro do jogo; a Kombi fica
   await page.goto("/linha?mapa=disco&de=tuneis&corrida=1&medir")
   const entrar = page.locator(".l-btn-entrar")
   if (await entrar.isVisible({ timeout: 10_000 }).catch(() => false)) await entrar.click()
-  await expect(page.locator(".l-recompensa")).toBeVisible({ timeout: 60_000 })
+  // (ea391c3, 19/11) a tela de recompensa saiu: a porta paga e fica no save (gravado com atraso de 3 s)
+  await expect.poll(async () => (await saveDe(page)).disco.feitas13 ?? [], { timeout: 60_000 }).toContain("tuneis")
   const sv = await saveDe(page)
   expect(sv.disco.passos13).toContain("tuneis:jogo")
-  expect(sv.disco.feitas13).toContain("tuneis")
   // a barra fica limpa (recarregar não repete a volta)
   expect(page.url()).not.toContain("de=tuneis")
   expect(erros).toEqual([])
 })
 
 test("T63: ?parte=missao.tuneis.trincheiras começa lá embaixo; uma volta inteira e subir = o jogo dos túneis feito", async ({ page }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(420_000)
+  // (T64, 31/10) a missão dos túneis tem 2 peças: o grafite (arte) e depois a corrida (jogo); a volta só conta como "jogo" quando a
+  // arte já está feita. Por isso o link é .jogo (a arte já feita) + &descer=tuneis (desce direto), não .trincheiras.
   // ?auto&veiculo=patins: as trincheiras largam direto e o piloto automático corre a volta
-  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis.trincheiras&auto&veiculo=patins&medir")
+  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis.jogo&descer=tuneis&auto&veiculo=patins&medir", true)
+  await bora(page) // (0adba61, 05/11) a introdução da missão antes do jogo
   await expect(page.locator(".tr-raiz.is-jogo")).toBeVisible({ timeout: 60_000 })
   expect(new URL(page.url()).pathname).toBe("/linha")
   expect(page.url()).not.toContain("descer=")
   // chegou: o fim da corrida tem "subir pro subúrbio"
   const subir = page.locator(".tr-fim button[data-subir]")
-  await expect(subir).toBeVisible({ timeout: 180_000 })
+  await expect(subir).toBeVisible({ timeout: 300_000 })
   await subir.click()
   // de volta ao subúrbio: o jogo da missão fica feito e a porta abre
-  await expect(page.locator(".l-recompensa")).toBeVisible({ timeout: 60_000 })
-  const sv = await saveDe(page)
-  expect(sv.disco.passos13).toContain("tuneis:jogo")
+  await expect.poll(async () => (await saveDe(page)).disco.passos13 ?? [], { timeout: 60_000 }).toContain("tuneis:jogo")
   expect(erros).toEqual([])
 })

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test"
 import type { HistoriaDisco } from "../app/linha/disco/historia"
 import { CONFIG_PERSEGUICAO, VEICULOS, escolherVeiculo, emPerseguicao, kombiJogada, perseguir, podePerseguir, temKombi, veiculoDe } from "../app/linha/disco/perseguicao"
 import { podeQuebrar } from "../app/linha/disco/quebra"
+import { episodioAberto } from "../app/linha/disco/episodios"
 
 // (T28) a perseguição da Kombi, uma vez só. Regras puras (sem navegador) e, no Mac
 // (Chrome com Metal), o caminho inteiro: a polícia vem, pega, o helicóptero joga a
@@ -17,9 +18,11 @@ const PRONTO: HistoriaDisco = { fase: "carreira", holo: true, feitas13: FEITAS }
 const POP = CONFIG_PERSEGUICAO.popularidade
 
 test("o gatilho: fama e movimento, na carreira, uma vez só", () => {
-  expect(podePerseguir(PRONTO, POP)).toBe(true)
-  expect(podePerseguir(PRONTO, POP - 1)).toBe(false)
-  expect(podePerseguir({ ...PRONTO, feitas13: FEITAS.slice(0, CONFIG_PERSEGUICAO.feitasMin - 1) }, 100)).toBe(false)
+  // (d78a2ec, 08/11) a perseguição abre no ep. 9 (o episódio "chuva"), não mais pela fama: o gatilho é o episódio
+  const aberto = episodioAberto(PRONTO, "chuva")
+  expect(podePerseguir(PRONTO, POP)).toBe(aberto)
+  expect(podePerseguir(PRONTO, 0)).toBe(aberto)
+  expect(podePerseguir({ fase: "carreira", holo: true, feitas13: [] }, 100)).toBe(false)
   // nunca no meio de uma missão, com a Kombi quebrada ou fora da carreira
   expect(podePerseguir({ ...PRONTO, missao: "ella" }, 100)).toBe(false)
   expect(podePerseguir({ ...PRONTO, quebra: { quebrada: true } }, 100)).toBe(false)
@@ -50,7 +53,7 @@ test("perde sempre: a Kombi vai embora, escolhe um dos 3, nunca mais", () => {
 })
 
 // ── no navegador ──
-const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
+const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
 const texto = (page: Page, t: string, timeout = 30_000) => page.waitForFunction((x) => document.body.innerText.toLowerCase().includes(x), t, { timeout })
 
 async function abrir(page: Page, parte: string) {
@@ -75,7 +78,7 @@ async function ateUmVeiculo(page: Page) {
   return btn
 }
 
-test("?parte=perseguicao: a polícia pega, jogam a Kombi lá de cima, de patins até os 3, pega um", async ({ page }) => {
+test("?parte=perseguicao: a polícia pega, jogam a Kombi lá de cima, jetpack apreendido, o metrô da linha 9 espera", async ({ page }) => {
   test.setTimeout(150_000)
   const erros = await abrir(page, "perseguicao")
   expect((await saveDe(page)).disco.perseguicao.fase).toBe("agora")
@@ -88,19 +91,13 @@ test("?parte=perseguicao: a polícia pega, jogam a Kombi lá de cima, de patins 
   await page.screenshot({ path: "test-results/perseguicao/1-erguida.png" })
   // soltou, caiu: a hora de escolher
   await expect.poll(async () => (await saveDe(page)).disco.perseguicao.fase, { timeout: 20_000 }).toBe("escolher")
-  await texto(page, "carros parados", 15_000)
+  // (T64, CONFIG_PERSEGUICAO.metro) depois da queda tomam o jetpack e começa a fuga pelo metrô da linha 9; os 3 veículos só
+  // aparecem DEPOIS do metrô (falas: FALAS_PERSEGUICAO). O trecho dos 3 veículos tem o teste ".escolher" logo abaixo (o save já com o metrô feito).
+  await texto(page, "tomaram o jetpack", 20_000)
+  await texto(page, "linha 9 · vagão 1", 20_000)
   await page.waitForTimeout(800)
-  await page.screenshot({ path: "test-results/perseguicao/2-os-tres.png" })
-  const btn = await ateUmVeiculo(page)
-  const nome = (await btn.getAttribute("aria-label")) ?? ""
-  await btn.click()
-  await expect.poll(async () => (await saveDe(page)).disco.perseguicao.fase, { timeout: 10_000 }).toBe("feita")
-  const id = (await saveDe(page)).disco.perseguicao.veiculo
-  const v = VEICULOS.find((x) => x.id === id)!
-  expect(nome).toContain(v.nome)
-  await page.waitForTimeout(1500)
-  await page.keyboard.down("ArrowUp"); await page.waitForTimeout(1500); await page.keyboard.up("ArrowUp")
-  await page.screenshot({ path: "test-results/perseguicao/3-no-veiculo.png" })
+  await page.screenshot({ path: "test-results/perseguicao/2-metro.png" })
+  expect((await saveDe(page)).disco.perseguicao.fase).toBe("escolher")
   expect(erros).toEqual([])
 })
 

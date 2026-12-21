@@ -17,7 +17,7 @@ test("mapa-disco jogado: entrar, dirigir, feira, holo, sem pageerror", async ({ 
   page.on("pageerror", (e) => erros.push(e.message))
   await page.addInitScript((save) => {
     localStorage.setItem("cidade-neon-analytics-consent", "essential")
-    if (!localStorage.getItem("cn-linha-222")) localStorage.setItem("cn-linha-222", JSON.stringify(save))
+    if (!localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222")) localStorage.setItem("cn-linha-222", JSON.stringify(save))
   }, SAVE)
 
   const tempos: string[] = []
@@ -51,20 +51,28 @@ test("mapa-disco jogado: entrar, dirigir, feira, holo, sem pageerror", async ({ 
   })
 
   await passo("3-feira", async () => {
-    // (holo-v2) a feira mora no mapa: o anel (ou o mapa) abre a mesma tela, com as missões
-    // (o mapa-mini cobre o miolo do anel: toca na borda de cima, onde gira o texto)
-    await page.locator(".l-holo-anel-bt").click({ position: { x: 75, y: 5 } })
-    // (27/10) o mapa virou o drone: as missões abrem por cima da vista do alto (o 2D só com ?mapa2d)
-    const feira = page.locator(".l-drone .l-mapa-missoes, .l-mapa-grande .l-mapa-missoes")
+    // (7d6a648, 16/11) a feira mora no ícone do holo e abre os cartões das missões, em lista
+    // (o "pegar a missão" da feira de cima saiu: o cartão "liberar" marca o lugar no GPS)
+    await page.locator(".l-holo-feira").click()
+    const feira = page.getByRole("dialog", { name: "o mapa e as missões" })
     await expect(feira).toBeVisible({ timeout: 30_000 })
     await page.screenshot({ path: `${PASTA}/3a-feira-aberta.png` })
-    await feira.locator(".l-feira-bts button:not(.is-largar)").first().click()
-    await expect(page.locator(".l-mapa-grande")).toBeHidden()
-    await expect(page.locator(".l-drone .l-mapa-missoes")).toBeHidden()
-    // pegou: o anel abre como o Omnitrix (a checklist girando em volta da bolinha)
-    await expect(page.locator(".l-holo-anel.is-abre")).toBeVisible()
-    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
-    expect(save.disco?.missao).toBeTruthy()
+    const lista = feira.locator(".l-mc-feira li")
+    expect(await lista.count(), "um cartão por episódio").toBeGreaterThan(5)
+    // o cartão da missão de agora: o crime, a recompensa e o "liberar"
+    await feira.locator(".l-mc-mini.is-aberto").first().click()
+    const cartao = page.locator("article.l-cartao.is-aberto")
+    await expect(cartao).toBeVisible()
+    await expect(cartao.locator(".l-cartao-crime")).toBeVisible()
+    const quem = (await cartao.locator("h3").innerText()).trim()
+    await page.screenshot({ path: `${PASTA}/3b-cartao.png` })
+    // (04a496d, 19/11) "liberar" fecha a feira, marca o lugar no GPS e mostra o mapa novo
+    await cartao.getByRole("button", { name: "liberar" }).click()
+    await expect(feira).toBeHidden()
+    await expect(page.getByRole("dialog", { name: "o mapa da Cidade Neon" })).toBeVisible({ timeout: 10_000 })
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog", { name: "o mapa da Cidade Neon" })).toBeHidden()
+    await expect(page.locator(".l-gps-barra")).toHaveAttribute("aria-label", new RegExp(quem, "i"), { timeout: 10_000 })
   })
 
   await passo("4-holo", async () => {
@@ -76,28 +84,6 @@ test("mapa-disco jogado: entrar, dirigir, feira, holo, sem pageerror", async ({ 
     await expect(ligar).toBeVisible()
     await ligar.click()
     await expect(page.getByRole("button", { name: "desligar o holo", exact: true })).toBeVisible()
-    // com a missão pegada: o 1º toque no anel abre a checklist em volta; o 2º abre o mapa com ela
-    const anel = page.locator(".l-holo-anel-bt")
-    await anel.click({ position: { x: 75, y: 5 } })
-    await expect(page.locator(".l-holo-anel.is-abre")).toBeVisible()
-    await anel.click({ position: { x: 75, y: 5 }, force: true })
-    const painel = page.locator(".l-drone .l-mapa-missoes, .l-mapa-grande .l-mapa-missoes")
-    await expect(painel).toBeVisible()
-    await expect(painel.locator(".l-missoes-check li").first()).toBeVisible()
-    await page.waitForTimeout(800)
-  })
-
-  await passo("5-rua", async () => {
-    // (T02) o show saiu da missão: cantar na rua (Guitar Driver) fica aberto desde o começo,
-    // no mesmo painel da missão; a Nectar já vem liberada, as outras dizem quem libera
-    const painel = page.locator(".l-drone .l-mapa-missoes, .l-mapa-grande .l-mapa-missoes")
-    await painel.locator(".l-rua-bts button").first().click()
-    const rua = page.locator(".l-rua")
-    await expect(rua).toBeVisible()
-    await expect(rua.getByRole("button", { name: /Nectar/ })).toBeVisible()
-    await expect(rua.locator("li.is-fechada").first()).toBeVisible()
-    await page.keyboard.press("Escape")
-    await expect(rua).toBeHidden()
   })
 
   await passo("6-sem-erros", async () => {

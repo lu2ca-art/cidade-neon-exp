@@ -1,11 +1,11 @@
-import { expect, test, type Page } from "@playwright/test"
-import { existsSync, mkdirSync } from "node:fs"
+import { expect, test } from "@playwright/test"
+import { existsSync } from "node:fs"
 import { VAZIO } from "../app/linha/estado"
 import { PAGA } from "../app/linha/economia-rascunho"
 import { PISTAS } from "../app/linha/estrada/pistas"
 import { historiaDe, comHistoria } from "../app/linha/disco/historia"
 import { IDS13, MISSOES13, concluir } from "../app/linha/disco/portas"
-import { PALCOS_CARREIRA, menuDo } from "../app/linha/disco/palcos"
+import { PALCOS_CARREIRA, menuDo, palcoPorId } from "../app/linha/disco/palcos"
 import { aplicarRecompensa, referenciasDoBatida } from "../app/linha/disco/recompensas"
 import { PISTAS_LIBERADAS, pistaDoArquivo, srcDaVersao, versaoDaPista, versoesDasPistas } from "../app/linha/disco/pistasLiberadas"
 
@@ -34,12 +34,15 @@ test("a porta paga tudo: a grana, a faixa nos palcos e a referência no B4TIDA",
   }
 })
 
-test("a recompensa paga uma vez só e a Ella dá a CHUVA", () => {
+test("a recompensa paga uma vez só e o episódio da Ella libera a ONTEM", () => {
+  // (86b15d0, 08/11) quem libera a música é o EPISÓDIO (a da Ella é a "ontem", ep. 6), não mais a faixa da recompensa
+  const bar = palcoPorId("bar")!
+  const ontem = (s: ReturnType<typeof naCarreira>) => menuDo(historiaDe(s), bar).find((m) => m.faixa === "ontem")!.livre
   const antes = naCarreira()
-  expect(menuDo(historiaDe(antes), PALCOS_CARREIRA[0]).find((m) => m.faixa === "chuva")!.livre).toBe(false)
+  expect(ontem(antes)).toBe(false)
   const a = aplicarRecompensa(antes, "ella")
   expect(a.save.agua).toBe(10 + PAGA.missao.ella)
-  expect(menuDo(historiaDe(a.save), PALCOS_CARREIRA[0]).find((m) => m.faixa === "chuva")!.livre).toBe(true)
+  expect(ontem(a.save)).toBe(true)
   const b = aplicarRecompensa(a.save, "ella")
   expect(b.recompensa).toBeNull()
   expect(b.save).toBe(a.save)
@@ -54,8 +57,8 @@ test("a pista: prévia → instrumental → versão subúrbio pelo trajeto da mi
   // a Ella ainda não foi pegada: a prévia
   expect(versaoDaPista(h, "chuva")).toBe("previa")
   expect(srcDaVersao(PISTAS.find((p) => p.id === "chuva")!, "previa")).toBe("/audio/previews/chuva.mp3")
-  // a Nectar (a do LU2CA) é dada desde o começo: a faixa inteira
-  expect(versaoDaPista(h, "nectar")).toBe("suburbio")
+  // (86b15d0, 08/11) nenhuma música vem de graça (CONFIG13.musicasDoInicio = []): a Nectar segue o trajeto da missão dela (LU2CA), prévia no começo
+  expect(versaoDaPista(h, "nectar")).toBe("previa")
   // pegou a missão: o instrumental
   h = { ...h, missao: "ella" }
   expect(versaoDaPista(h, "chuva")).toBe("inst")
@@ -90,37 +93,6 @@ test("todo arquivo de cada versão existe", () => {
   }
 })
 
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
-
-test("no jogo: a porta da Ella paga, libera a CHUVA e a referência aparece no B4TIDA", async ({ page }) => {
-  mkdirSync(PASTA, { recursive: true })
-  const erros: string[] = []
-  page.on("pageerror", (e) => erros.push(e.message))
-  await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
-  await page.goto("/linha?mapa=disco&parte=missao.ella")
-  const entrar = page.locator(".l-btn-entrar")
-  await expect(entrar).toBeVisible({ timeout: 60_000 })
-  const antes = (await save(page)).agua ?? 0
-  await entrar.click()
-  // chegou no lugar da Ella: as peças dela ainda são "em breve", a porta abre direto
-  await page.waitForFunction(() => {
-    const m = (window as unknown as { __cnMissao?: { chegou: () => unknown } }).__cnMissao
-    return !!m && m.chegou() !== false
-  }, null, { timeout: 30_000 })
-  const r = page.locator(".l-recompensa")
-  await expect(r).toBeVisible({ timeout: 30_000 })
-  await expect(r).toContainText("CHUVA")
-  await page.screenshot({ path: `${PASTA}/ella-porta.png` })
-  const s = await save(page)
-  expect(s.agua).toBe(antes + PAGA.missao.ella)
-  expect(s.disco.guitar).toContain("chuva")
-  expect(s.disco.batida).toContain("chuva")
-  // o B4TIDA lista a referência
-  await page.goto("/batida")
-  // a primeira tela do estúdio já lista a referência; tocar liga o áudio
-  await expect(page.locator("[data-ref=chuva]")).toBeVisible({ timeout: 30_000 })
-  await page.locator("[data-ref=chuva] button").click()
-  await expect(page.locator("[data-ref=chuva] b")).toContainText("■")
-  await page.screenshot({ path: `${PASTA}/batida-referencias.png` })
-  expect(erros).toEqual([])
-})
+// (76ceb32, T22) "no jogo: a porta da Ella paga uma vez e abre a galeria" saiu daqui: a Ella ganhou a casa dela
+// (a galeria) com as duas peças jogáveis, então a porta só paga depois delas; o teste inteiro (a casa, as peças, a porta,
+// a grana e a galeria) mora em galeria-ella.spec.ts. A lógica da grana (paga uma vez só) segue testada acima, sem navegador.

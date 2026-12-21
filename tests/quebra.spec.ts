@@ -58,7 +58,7 @@ test("o conserto é pago em água e nunca trava (fiado)", () => {
 })
 
 // ── no navegador ──
-const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "null"))
+const saveDe = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
 const chegar = (page: Page, id: string) => page.evaluate((x) => (window as unknown as { __cnChao: (id: string) => void }).__cnChao(x), id)
 
 async function abrir(page: Page, parte: string) {
@@ -66,9 +66,10 @@ async function abrir(page: Page, parte: string) {
   page.on("pageerror", (e) => erros.push(e.message))
   await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
   await page.goto(`/linha?mapa=disco&parte=${parte}`)
-  await page.waitForTimeout(2500)
   const entrar = page.locator(".l-btn-entrar")
-  if (await entrar.isVisible().catch(() => false)) { await entrar.click(); await page.waitForTimeout(3000) }
+  await expect(entrar).toBeVisible({ timeout: 60_000 })
+  await entrar.click()
+  await page.waitForTimeout(3000)
   await page.waitForFunction(() => typeof (window as unknown as { __cnQuebrar?: unknown }).__cnQuebrar === "function")
   return erros
 }
@@ -90,8 +91,9 @@ test("?parte=quebra: forçar a quebra, seguir de patins até a oficina, pagar e 
   await expect(pag.getByRole("button", { name: "pegar a Kombi →" })).toBeVisible({ timeout: 10_000 })
   await pag.getByRole("button", { name: "pegar a Kombi →" }).click()
   await expect(pag).toBeHidden()
+  // o save é gravado com atraso (ESPERA_GRAVAR, 3 s): espera a quebra sair dele em vez de ler na hora
+  await expect.poll(async () => (await saveDe(page)).disco.quebra.quebrada, { timeout: 20_000 }).toBeUndefined()
   const s = await saveDe(page)
-  expect(s.disco.quebra.quebrada).toBeUndefined()
   expect(s.disco.quebra.folga).toBe(CONFIG_QUEBRA.folga)
   expect(s.agua).toBe(agua0 - CONFIG_QUEBRA.precoAgua)
   // a Kombi voltou da oficina
