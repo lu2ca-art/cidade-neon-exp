@@ -4,6 +4,7 @@
 import { CRATERA, LAGO, beiraCratera, bocaDoLago, CHAO_LUGARES } from "../app/linha/disco/historia"
 import { alturaExata, chaoEm, naBoca } from "../app/linha/estrada/chao"
 import { yDaBoca } from "../app/linha/estrada/lago"
+import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
 
 let falhas = 0
 const ok = (cond: boolean, msg: string) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if (!cond) falhas++ }
@@ -51,6 +52,14 @@ for (let n = 0; n < LAGO.bocas.rumos.length; n++) {
 }
 ok(naBoca(CHAO_LUGARES.tuneis.x, CHAO_LUGARES.tuneis.z), `o lugar dos túneis (${CHAO_LUGARES.tuneis.x.toFixed(0)}, ${CHAO_LUGARES.tuneis.z.toFixed(0)}) é a frente da boca principal`)
 
-// ── (depois) as missões e o resto entram aqui ──
+// as missões da margem (e as peças que saíram do lago): fora do lago, longe de pista/torre
+{
+  const M = montarMundoDisco()
+  for (const id of ["bar", "oficina", "ginasio", "discos", "feira", "painel", "lavadora", "ventilador", "quadra", "galeria", "batida", "flores", "brecho", "torre"] as const) {
+    const l = CHAO_LUGARES[id], dx = l.x - CRATERA.x, dz = l.z - CRATERA.z
+    const fora = Math.hypot(dx, dz) - beiraCratera(Math.atan2(dz, dx))
+    ok(fora > 20 && M.livre(l.x, l.z, 0), `${id}: ${fora.toFixed(0)} m fora da beira, ${M.livre(l.x, l.z, 0) ? "livre" : "EM CIMA DE PISTA/TORRE"}`)
+  }
+}
 export const resultado = { falhas }
 if (import.meta.main) { console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo"); process.exit(falhas ? 1 : 0) }
