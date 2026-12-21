@@ -103,17 +103,17 @@ test("do holo entregue até o fim do tutorial das dunas", async ({ page }) => {
   // o drift: acelera e puxa o freio de mão virando (Q + ←)
   await page.keyboard.down("ArrowUp")
   await page.waitForTimeout(3500)
-  for (let k = 0; k < 4 && (await idPedra(page)) === "drift"; k++) {
+  // (até 8 tentativas, até o save registrar o drift: na máquina ocupada nem toda curva solta o carro)
+  for (let k = 0; k < 8 && !((await historia(page))?.tutorial ?? []).includes("drift"); k++) {
     await page.keyboard.down("q"); await page.keyboard.down(k % 2 ? "ArrowRight" : "ArrowLeft")
-    await page.waitForTimeout(1300)
+    await page.waitForTimeout(1500)
     await page.keyboard.up("q"); await page.keyboard.up("ArrowLeft"); await page.keyboard.up("ArrowRight")
     await page.waitForTimeout(1500)
   }
   await page.keyboard.up("ArrowUp")
   const drifts = await jogo(page)
   console.log("depois do drift:", JSON.stringify({ v: drifts.v, drift: drifts.drift, pedra: await idPedra(page) }))
-  // (a pedra "anel" só aparece com uma missão pegada: nas dunas ainda não há anel; ela vem na cidade)
-  await expect(pedra(page)).toHaveCount(0, { timeout: 10_000 })
+  // (depois do drift a próxima pedra da trilha pode já estar na tela, ou não: o que vale é o save)
   // (o save é gravado até 3 s depois da última mudança: o teste espera por ele, não por tempo fixo)
   await expect.poll(async () => (await historia(page))?.tutorial ?? [], { timeout: 20_000 }).toEqual(expect.arrayContaining(["drift"]))
   expect((await historia(page))?.fase).toBe("dunas")

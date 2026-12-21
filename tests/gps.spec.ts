@@ -76,9 +76,10 @@ test("o GPS aponta pro alvo da missão", async ({ page }) => {
     console.log(`rumo ${rumo.toFixed(2)}: GPS ${ang}°, esperado ${exp.toFixed(1)}°`)
     expect(Math.abs(ang - exp), `o ícone no ângulo do alvo (rumo ${rumo.toFixed(2)})`).toBeLessThan(4)
     // o ícone na barra: no meio quando mira, pro lado certo quando não
-    const x = await alvo.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41)
-    if (Math.abs(exp) < 6) { expect(Math.abs(x)).toBeLessThan(12); await expect(alvo).toHaveClass(/is-mira/) }
-    else expect(Math.sign(x), "o ícone do lado do alvo").toBe(Math.sign(exp))
+    // (o ícone desliza com uma transição: espera ele chegar, em vez de ler no meio do caminho)
+    const lerX = () => alvo.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41)
+    if (Math.abs(exp) < 6) { await expect.poll(async () => Math.abs(await lerX()), { timeout: 5_000 }).toBeLessThan(12); await expect(alvo).toHaveClass(/is-mira/) }
+    else await expect.poll(async () => Math.sign(await lerX()), { timeout: 5_000, message: "o ícone do lado do alvo" }).toBe(Math.sign(exp))
     if (Math.abs(exp) > 100) await expect(alvo).toHaveClass(/is-borda/)
   }
   // (05/11) o cartão tipo Waze saiu (o dono): a navegação fica só no notch
@@ -105,8 +106,10 @@ test("o checklist no anel mostra só o próximo passo; o 2º toque abre o mapa n
   await expect(page.locator(".l-drone")).toHaveCount(0)
   await page.screenshot({ path: `${PASTA}/2-mapa-novo.png` })
   // o 3º toque (a bolinha) fecha; o Esc também
-  await page.locator("button.l-mapa-mini").click({ force: true })
-  await expect(mapa).toBeHidden({ timeout: 10_000 })
+  await expect(async () => {
+    if (await mapa.isVisible()) await page.locator("button.l-mapa-mini").click({ force: true })
+    await expect(mapa).toBeHidden({ timeout: 2_500 })
+  }).toPass({ timeout: 20_000 })
   // (a bolinha alterna anel e mapa: toca até o mapa abrir de novo)
   await expect(async () => {
     if (!(await mapa.isVisible())) await page.locator("button.l-mapa-mini").click({ force: true })
