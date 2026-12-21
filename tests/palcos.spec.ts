@@ -17,7 +17,7 @@ test("as regras: estrelas, níveis, o menu e o cachê", () => {
   expect(estrelasDaNota(0.6)).toBe(3)
   // (08/11, nível livre) a pessoa escolhe o palco desde o primeiro play: todos abrem
   expect(nivelDe(CARREIRA)).toBe(PALCOS_CARREIRA.length)
-  expect(travaDo(CARREIRA, PALCOS_CARREIRA[1]).t).toBe(PALCOS_CONFIG.precisaDoLive ? "live" : "estrelas")
+  expect(travaDo(CARREIRA, PALCOS_CARREIRA[1]).t).toBe(PALCOS_CONFIG.nivelLivre ? "aberto" : PALCOS_CONFIG.precisaDoLive ? "live" : "estrelas")
   expect(nivelDe(COM_LIVE)).toBe(PALCOS_CARREIRA.length)
   // só a Nectar (a música dele) já leva até o topo: ela está em todos os palcos
   let h = COM_LIVE

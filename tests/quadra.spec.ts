@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { HistoriaDisco } from "../app/linha/disco/historia"
-import { MISSOES13, abrirPorta, alvo13, checklist13, concluir, passoAgora, pecaAgora13, portaAberta, recompensaDe, PORTAS } from "../app/linha/disco/portas"
+import { MISSOES13, abrirPorta, alvo13, checklist13, concluir, passoAgora, pecaAgora13, portaAberta, musicasDoGuitar, recompensaDe, PORTAS } from "../app/linha/disco/portas"
 
 // (T10) a missão do Alohan na quadra: a arte (o instrumental no B4TIDA) → o jogo (o basquete) → a porta
 // (a quadra e o B4TIDA) → a recompensa. Primeiro a lógica, sem navegador; depois a missão de verdade.
@@ -9,22 +9,22 @@ const CARREIRA: HistoriaDisco = { fase: "carreira", holo: true, feitas13: ["dbee
 test("a quadra: arte → jogo → porta, sem peça em breve", () => {
   let h: HistoriaDisco = { ...CARREIRA, missao: "quadra" }
   expect(MISSOES13.quadra.arte.como).toEqual({ t: "batida", clima: "copo" }) // (09/11, episódios 1 e 3) a arte da quadra agora é o clima do Copo
-  expect(MISSOES13.quadra.jogo.como?.t).toBe("basquete")
+  expect(MISSOES13.quadra.jogo.como?.t).toBe("esporte") // (47f8499, 09/11) o jogo é o esporte que a pessoa preferir (basquete, ping pong ou ginástica)
   expect(checklist13(h, "quadra").map((x) => x.estado)).toEqual(["agora", "depois", "depois"])
-  expect(alvo13(h, "quadra")).toEqual({ chao: "quadra" })
+  expect(alvo13(h, "quadra")).toEqual({ chao: "ginasio" }) // (47f8499, 09/11) o beat vai a caminho do ginásio
   expect(pecaAgora13(h, "quadra")?.qual).toBe("arte")
   h = concluir(h, "quadra", "arte")
   expect(passoAgora(h, "quadra")).toBe("jogo")
-  expect(pecaAgora13(h, "quadra")?.peca.como?.t).toBe("basquete")
+  expect(pecaAgora13(h, "quadra")?.peca.como?.t).toBe("esporte")
   h = concluir(h, "quadra", "jogo")
   expect(passoAgora(h, "quadra")).toBe("porta")
-  // a porta abre a quadra e o B4TIDA, e libera a faixa dele
+  // a porta abre a quadra e o B4TIDA
   expect(portaAberta(h, "quadra")).toBe(false)
   h = abrirPorta(h, "quadra")
   expect(portaAberta(h, "quadra")).toBe(true)
   expect(portaAberta(h, "batida-estudio")).toBe(true)
-  expect(h.guitar).toContain("ontem")
-  expect(h.batida).toContain("ontem")
+  // (86b15d0, 08/11) a música não vem mais da recompensa: o episódio 3 feito (só a quadra) libera a COPO nos palcos
+  expect(musicasDoGuitar(h)).toContain("copo")
   expect(PORTAS.quadra.existe && PORTAS["batida-estudio"].existe).toBe(true)
   expect(recompensaDe("quadra").abriu.every((a) => !a.emBreve)).toBe(true)
 })

@@ -22,9 +22,10 @@ test("T61: cada torre é um anel plano e fechado, sem espiral; toda saída se al
     const tw = M.torres[an.torre]
     // plano, na altura da torre (a rotatória de cima)
     for (const vi of an.vias) { const v = M.vias[vi]; for (let i = 0; i < v.n; i++) expect(Math.abs(v.py[i] - tw.topo)).toBeLessThan(0.01) }
-    // uma saída por linha da torre (3 nas pontas, 9 na central) e o anel fecha
+    // (2fbac92, 19/11, mapa novo) uma saída por linha da torre: 6 em cada uma das 3 torres de ponta e nenhuma na
+    // central (ela fica no rótulo do disco, é só o anel inteiro de 1 via); e o anel fecha
     expect(an.saidas.length).toBe(tw.andares.length)
-    expect(an.vias.length).toBe(2 * tw.andares.length)
+    expect(an.vias.length).toBe(Math.max(1, 2 * tw.andares.length))
     for (let k = 0; k < an.vias.length; k++) {
       const v = M.vias[an.vias[k]], prox = M.vias[an.vias[(k + 1) % an.vias.length]]
       expect(M.ligacoes.saidas[v.rede!.para]).toContain(an.vias[(k + 1) % an.vias.length])
@@ -69,12 +70,16 @@ test("T61b: as linhas no chão — a próxima na faixa da direita, a seguinte na
   expect(linhasNoAnel(an, [], 10)).toEqual([null, null])
 })
 
-test("T61b: a rotatória central é larga (as 9 saídas com folga entre si)", () => {
+test("T61b: a rotatória central é larga e as saídas das de ponta têm folga entre si", () => {
   const M = montarMundoDisco()
-  const an = M.aneis[0], u = an.saidas.map((s) => s.u).sort((a, b) => a - b)
-  expect(an.saidas.length).toBe(9)
+  // (2fbac92, 19/11, mapa novo) a central (aneis[0]) não tem saída: é só larga; as 3 de ponta têm 6 saídas cada
+  expect(M.aneis[0].saidas.length).toBe(0)
   expect(M.torres[0].raio).toBeGreaterThanOrEqual(170)
-  for (let k = 0; k < u.length; k++) expect(((u[(k + 1) % u.length] - u[k]) % an.L + an.L) % an.L).toBeGreaterThan(75)
+  for (const an of M.aneis.slice(1)) {
+    const u = an.saidas.map((s) => s.u).sort((a, b) => a - b)
+    expect(an.saidas.length).toBe(6)
+    for (let k = 0; k < u.length; k++) expect(((u[(k + 1) % u.length] - u[k]) % an.L + an.L) % an.L).toBeGreaterThan(50)
+  }
 })
 
 // ── a cena 3D (no Mac, metal; o CI não tem placa) ──
@@ -95,11 +100,13 @@ test.describe("T61 na cena", () => {
     return erros
   }
 
-  test("?parte=torre: chega na rotatória pela Nectar, dá a volta e sai; sem missão ativa, nenhum monumento pede cena", async ({ page }) => {
+  test("?parte=torre.ponta: chega na rotatória pela Nectar, dá a volta e sai; sem missão ativa, nenhum monumento pede cena", async ({ page }) => {
     test.setTimeout(240_000)
-    const erros = await entrar(page, "/linha?mapa=disco&parte=torre&medir")
+    const erros = await entrar(page, "/linha?mapa=disco&parte=torre.ponta&medir")
     const onde = () => page.evaluate(() => { const w = window as unknown as W; const f = w.__M.info[w.__jogo.via]; return { parte: f.parte, torre: f.torre, pista: f.pista >= 0 ? w.__M.pistas[f.pista].nome : "" } })
-    expect(await onde()).toEqual({ parte: "entrada", torre: 0, pista: "Nectar" })
+    // (2fbac92, 19/11, mapa novo) a Nectar chega na torre 1 (a de ponta); a torre central (0) não tem mais entrada, então o atalho
+    // ?parte=torre (irTorre {0, Nectar}) cai no começo da pista "Sabe Ontem?" sem avisar (bug do atalho: ver o relatório)
+    expect(await onde()).toEqual({ parte: "entrada", torre: 1, pista: "Nectar" })
     // anda: entra no anel e, sem mexer, segue na rotatória (não cai numa saída sozinho)
     const partes = new Set<string>()
     for (let i = 0; i < 40; i++) {

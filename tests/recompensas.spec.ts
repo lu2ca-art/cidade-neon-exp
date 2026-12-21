@@ -5,7 +5,7 @@ import { PAGA } from "../app/linha/economia-rascunho"
 import { PISTAS } from "../app/linha/estrada/pistas"
 import { historiaDe, comHistoria } from "../app/linha/disco/historia"
 import { IDS13, MISSOES13, concluir } from "../app/linha/disco/portas"
-import { PALCOS_CARREIRA, menuDo } from "../app/linha/disco/palcos"
+import { PALCOS_CARREIRA, menuDo, palcoPorId } from "../app/linha/disco/palcos"
 import { aplicarRecompensa, referenciasDoBatida } from "../app/linha/disco/recompensas"
 import { PISTAS_LIBERADAS, pistaDoArquivo, srcDaVersao, versaoDaPista, versoesDasPistas } from "../app/linha/disco/pistasLiberadas"
 
@@ -34,12 +34,15 @@ test("a porta paga tudo: a grana, a faixa nos palcos e a referência no B4TIDA",
   }
 })
 
-test("a recompensa paga uma vez só e a Ella dá a CHUVA", () => {
+test("a recompensa paga uma vez só e o episódio da Ella libera a ONTEM", () => {
+  // (86b15d0, 08/11) quem libera a música é o EPISÓDIO (a da Ella é a "ontem", ep. 6), não mais a faixa da recompensa
+  const bar = palcoPorId("bar")!
+  const ontem = (s: ReturnType<typeof naCarreira>) => menuDo(historiaDe(s), bar).find((m) => m.faixa === "ontem")!.livre
   const antes = naCarreira()
-  expect(menuDo(historiaDe(antes), PALCOS_CARREIRA[0]).find((m) => m.faixa === "chuva")!.livre).toBe(false)
+  expect(ontem(antes)).toBe(false)
   const a = aplicarRecompensa(antes, "ella")
   expect(a.save.agua).toBe(10 + PAGA.missao.ella)
-  expect(menuDo(historiaDe(a.save), PALCOS_CARREIRA[0]).find((m) => m.faixa === "chuva")!.livre).toBe(true)
+  expect(ontem(a.save)).toBe(true)
   const b = aplicarRecompensa(a.save, "ella")
   expect(b.recompensa).toBeNull()
   expect(b.save).toBe(a.save)
@@ -54,8 +57,8 @@ test("a pista: prévia → instrumental → versão subúrbio pelo trajeto da mi
   // a Ella ainda não foi pegada: a prévia
   expect(versaoDaPista(h, "chuva")).toBe("previa")
   expect(srcDaVersao(PISTAS.find((p) => p.id === "chuva")!, "previa")).toBe("/audio/previews/chuva.mp3")
-  // a Nectar (a do LU2CA) é dada desde o começo: a faixa inteira
-  expect(versaoDaPista(h, "nectar")).toBe("suburbio")
+  // (86b15d0, 08/11) nenhuma música vem de graça (CONFIG13.musicasDoInicio = []): a Nectar segue o trajeto da missão dela (LU2CA), prévia no começo
+  expect(versaoDaPista(h, "nectar")).toBe("previa")
   // pegou a missão: o instrumental
   h = { ...h, missao: "ella" }
   expect(versaoDaPista(h, "chuva")).toBe("inst")
