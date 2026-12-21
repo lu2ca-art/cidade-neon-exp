@@ -105,7 +105,7 @@ test.describe("T61 na cena", () => {
     const erros = await entrar(page, "/linha?mapa=disco&parte=torre.ponta&medir")
     const onde = () => page.evaluate(() => { const w = window as unknown as W; const f = w.__M.info[w.__jogo.via]; return { parte: f.parte, torre: f.torre, pista: f.pista >= 0 ? w.__M.pistas[f.pista].nome : "" } })
     // (2fbac92, 19/11, mapa novo) a Nectar chega na torre 1 (a de ponta); a torre central (0) não tem mais entrada, então o atalho
-    // ?parte=torre (irTorre {0, Nectar}) cai no começo da pista "Sabe Ontem?" sem avisar (bug do atalho: ver o relatório)
+    // (o atalho ?parte=torre caía no começo da pista "Sabe Ontem?"; consertado em parteTeste.ts: agora vai pra mesma torre, ver o teste abaixo)
     expect(await onde()).toEqual({ parte: "entrada", torre: 1, pista: "Nectar" })
     // anda: entra no anel e, sem mexer, segue na rotatória (não cai numa saída sozinho)
     const partes = new Set<string>()
@@ -119,6 +119,14 @@ test.describe("T61 na cena", () => {
     // (08/11) o ?parte=torre não tem missão pegada: nenhum monumento nasce
     const cenas = await page.evaluate(() => (window as unknown as W).__cenasPedidas ?? [])
     expect(cenas).toEqual([])
+    expect(erros).toEqual([])
+  })
+
+  test("?parte=torre (o atalho sem .ponta) leva à mesma torre da Nectar, não ao começo de outra pista", async ({ page }) => {
+    test.setTimeout(240_000)
+    const erros = await entrar(page, "/linha?mapa=disco&parte=torre&medir")
+    const onde = await page.evaluate(() => { const w = window as unknown as W; const f = w.__M.info[w.__jogo.via]; return { parte: f.parte, torre: f.torre, pista: f.pista >= 0 ? w.__M.pistas[f.pista].nome : "" } })
+    expect(onde).toEqual({ parte: "entrada", torre: 1, pista: "Nectar" })
     expect(erros).toEqual([])
   })
 })

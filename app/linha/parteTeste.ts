@@ -67,7 +67,8 @@ function discoDa(parte: string): Record<string, unknown> | null {
   // (T28) a perseguição da Kombi: já com a polícia atrás; .escolher = a Kombi já foi
   // jogada, os 3 veículos na pista; .gatilho = a fama e as missões no ponto (vem sozinha)
   if (parte === "perseguicao") return { ...MEIO, perseguicao: { fase: "agora" } }
-  if (parte === "perseguicao.escolher") return { ...MEIO, perseguicao: { fase: "escolher" } }
+  // (T64) os 3 veículos só aparecem depois do metrô: o atalho já vem com a fuga feita (sem isso o metrô começa e os carros ficam trancados)
+  if (parte === "perseguicao.escolher") return { ...MEIO, perseguicao: { fase: "escolher" }, metro: { fase: "feita", escapou: true } }
   // (08/11) a perseguição é do ep. 9: o gatilho é ter os 8 episódios de antes feitos
   if (parte === "perseguicao.gatilho") return { ...MEIO, feitas13: ["dbee", "oficina", "notti", "quadra", "mubarak", "tony", "drew", "tuneis", "ella", "nizzy"] }
   if (parte === "nectar" || parte.startsWith("nectar.")) return { fase: "nectar", holo: true, nectar: parte.split(".")[1] || "quebra" }
@@ -285,7 +286,9 @@ export function aplicarParteDeTeste(): boolean {
   if (parte === "mundo.depois") irTorre = { torre: 0, pista: "Nectar" }
   if (parte === "metro.passeio" || parte === "metro.violao" || parte === "metro.comprado" || parte === "metro.sem-instrumento") irTorre = { torre: 1, pista: "Nectar" }
   if (parte.startsWith("torre")) {
-    irTorre = parte === "torre.ponta" ? { torre: 1, pista: "Nectar" } : { torre: 0, pista: "Nectar" }
+    // (2fbac92, 19/11) no mapa novo a torre central (0) não tem saída e a Nectar não chega nela: o atalho "torre" caía no começo
+    // de outra pista, sem avisar. Agora "torre" e "torre.ponta" levam à mesma torre da ponta (a 1, onde a Nectar chega)
+    irTorre = { torre: 1, pista: "Nectar" }
   }
   // (08/11) o nascimento do monumento aparece de novo (o da missão aberta pelo link)
   if (parte.startsWith("missao.")) localStorage.removeItem("cn-monumentos-cena")
