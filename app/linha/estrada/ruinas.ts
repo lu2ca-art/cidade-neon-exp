@@ -10,8 +10,8 @@
 // caixa de colisão no mesmo formato dos prédios (Campo.tsx, COL_PASSO).
 
 import { CHAO_LUGARES, CHAO_PONTAS } from "../disco/historia"
-import { PECAS_RUINAS } from "./ruinasDados"
-import { pontosDoDeserto, semente } from "./desertoSolitario"
+import { PECAS_RUINAS, TRACO_RUINAS } from "./ruinasDados"
+import { pontosDoTipo, semente } from "./desertoSolitario"
 
 export type PecaPosta = { peca: number; x: number; y: number; z: number; giro: number }
 type MundoMin = { livre: (x: number, z: number, folga: number) => boolean; chao: (x: number, z: number) => number }
@@ -29,15 +29,12 @@ export function ruinasNoMundo(M: MundoMin): { postas: PecaPosta[]; colisores: nu
   const postas: PecaPosta[] = []
   const colisores: number[] = []
   const lugares: { x: number; z: number }[] = [...Object.values(CHAO_LUGARES), ...CHAO_PONTAS]
-  // (21/12, o dono: "não tem cidade, não é próximo, não é uma vila, é o deserto") o bairro
-  // (o traçado TRACO_RUINAS, ~200 peças em quadras de 40 m) saiu: cada prédio em ruína fica
-  // sozinho num ponto do deserto (desertoSolitario.ts), virado pra qualquer lado. Só os
-  // prédios do kit (o entulho solto era o recheio das quadras)
+  // (21/12, o deserto solitário, corrigido: "só espalhar mais pelo mapa, distribuído por igual")
+  // as peças são as do traçado (TRACO_RUINAS, na ordem, a mesma conta de antes), mas cada uma
+  // num ponto da grade do deserto (desertoSolitario.ts), virada pra qualquer lado: sem bairro
   const rnd = semente(0x2112)
-  const predios = PECAS_RUINAS.map((_, i) => i).filter((i) => !PECAS_RUINAS[i].nome.startsWith("entulho"))
-  for (const pt of pontosDoDeserto(M)) {
-    if (pt.tipo !== "ruina") continue
-    const pi = predios[Math.floor(rnd() * predios.length)], x = pt.x, z = pt.z, giro = rnd() * Math.PI * 2
+  for (const pt of pontosDoTipo(M, "ruina")) {
+    const pi = TRACO_RUINAS[(pt.i * 4) % TRACO_RUINAS.length], x = pt.x, z = pt.z, giro = rnd() * Math.PI * 2
     const P = PECAS_RUINAS[pi]
     if (!P || !M.livre(x, z, P.raio * 0.6)) continue
     const s = Math.sin(giro), c = Math.cos(giro)

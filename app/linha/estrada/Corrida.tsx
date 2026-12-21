@@ -125,6 +125,8 @@ import { Gps, ProximoPasso, ViagensRapidas, rapidasDo, type PoseGps, type Rapida
 import { Cinema } from "./Cinema"
 import { Seguro } from "./Seguro"
 import { Suburbio } from "./Suburbio"
+import { PrediosDeserto } from "./PrediosDeserto"
+import { prediosNoDeserto } from "./prediosNoDeserto"
 import { RuinasSuburbio } from "./RuinasSuburbio"
 import { ruinasNoMundo } from "./ruinas"
 import { casasDoAnel } from "./casasAnel"
@@ -4090,7 +4092,7 @@ function CenaBase({
   // (duas malhas instanciadas pro lixão inteiro)
   const lixo = useMemo(() => {
     if (!("disco" in M)) return null
-    const l = lixoNoChao((x, z) => M.livre(x, z, 3))
+    const l = lixoNoChao(M as MundoDisco)
     const corpo = new THREE.BoxGeometry(2, 1.1, 4.4).translate(0, 0.55, 0)
     const cabine = new THREE.BoxGeometry(1.8, 0.8, 2.2).translate(0, 1.5, -0.2)
     const carroGeo = mergeGeometries([corpo, cabine], false)!
@@ -4538,8 +4540,10 @@ function CenaBase({
     if ("disco" in M) colisores.push(...ruinasNoMundo(M as MundoDisco).colisores)
     // (19/11) as casas do anel do subúrbio (casasAnel.ts): a Kombi não atravessa
     if ("disco" in M) { const Md = M as MundoDisco; for (const c of casasDoAnel(Md, ruinasNoMundo(Md).colisores).colisores) colisores.push(c) }
+    // (21/12, o deserto solitário) os 101 prédios do bloco, soltos pelo deserto: batem igual, sem cerca
+    if ("disco" in M) for (const c of prediosNoDeserto(M as MundoDisco).colisores) colisores.push(c)
     // (21/12, o deserto solitário) os carros velhos do lixão batem também, com o rebote menor (ehLixo)
-    if ("disco" in M) for (const c of lixoNoChao((x, z) => M.livre(x, z, 3)).colisores) colisores.push(c)
+    if ("disco" in M) for (const c of lixoNoChao(M as MundoDisco).colisores) colisores.push(c)
     return { predios, arcos, fitas, pilares, pilaresQ, postes, luzes, luzMat, reflexos, outdoors, aviacao, aviacaoMat, colisores, postesQ, placas }
   }), [M, circuitos, tex, distI, centrosLugares])
   useLayoutEffect(() => { apagarPostes(cidade, viaApagada) }, [cidade, viaApagada])
@@ -4801,16 +4805,18 @@ function CenaBase({
     ;(window as unknown as Record<string, unknown>).__colisores = cidade.colisores
   }, [cidade])
   const bater = useMemo(() => {
-    const c = cidade.colisores, g = new Map<string, number[]>(), CEL = 24
+    const c = cidade.colisores, g = new Map<number, number[]>(), CEL = 24
+    // (21/12) a chave da célula é um número (sem montar texto a cada consulta: são milhares de colisores no deserto)
+    const chave = (a: number, b: number) => (a + 32768) * 65536 + (b + 32768)
     // (cada prédio: centro, rumo, meia largura, meio fundo e a altura do topo)
-    for (let k = 0; k < c.length; k += COL_PASSO) { const key = `${Math.floor(c[k] / CEL)},${Math.floor(c[k + 1] / CEL)}`; let l = g.get(key); if (!l) g.set(key, (l = [])); l.push(k) }
+    for (let k = 0; k < c.length; k += COL_PASSO) { const key = chave(Math.floor(c[k] / CEL), Math.floor(c[k + 1] / CEL)); let l = g.get(key); if (!l) g.set(key, (l = [])); l.push(k) }
     // y: a altura de quem testa (a câmera numa pista elevada passa por cima do prédio baixo)
     // soPredio: a câmera não esbarra no lixo (um carro velho no chão não puxa ela)
     return (x: number, z: number, raio: number, y = -Infinity, soPredio = false): [number, number] | null => {
       const cx = Math.floor(x / CEL), cz = Math.floor(z / CEL)
       // a caixa do prédio, girada com a rua: z local = a tangente, x local = o lado
       let ex = 0, ez = 0, bateu = false, fundo = 0
-      for (let a2 = -2; a2 <= 2; a2++) for (let b2 = -2; b2 <= 2; b2++) for (const k of g.get(`${cx + a2},${cz + b2}`) ?? []) {
+      for (let a2 = -2; a2 <= 2; a2++) for (let b2 = -2; b2 <= 2; b2++) { const lk = g.get(chave(cx + a2, cz + b2)); if (lk) for (const k of lk) {
         if (y > c[k + 6] + 1 || (soPredio && ehLixo(c, k))) continue
         const dx = x + ex - c[k], dz = z + ez - c[k + 1], tx = c[k + 2], tz = c[k + 3], hw = c[k + 4], hd = c[k + 5]
         const lx = dx * tz - dz * tx, lz = dx * tx + dz * tz
@@ -4825,7 +4831,7 @@ function CenaBase({
         const m = raio - d
         if (m > fundo) { fundo = m; BATEU_EM.x = c[k]; BATEU_EM.z = c[k + 1]; BATEU_EM.k = k }
         ex += (px * tz + pz * tx) * m; ez += (-px * tx + pz * tz) * m; bateu = true
-      }
+      } }
       return bateu ? [ex, ez] : null
     }
   }, [cidade])
@@ -7409,7 +7415,8 @@ function CenaBase({
       {"disco" in M && <Perto nome="ruínas" raio={SUBURBIO.r + 700} pontos={pertoDe.ruinas}><Seguro nome="ruínas"><Suspense fallback={null}><RuinasSuburbio M={M as MundoDisco} hora={horaCeuRef} /></Suspense></Seguro><Seguro nome="corrida de rua"><CorridaRuaCena chao={(M as MundoDisco).chaoEm} jogo={jogo as unknown as React.RefObject<{ wx?: number; wz?: number; rumo?: number; v: number; vx?: number; voo?: boolean; tempo: number }>} comb={combRef} /></Seguro></Perto>}
       {/* (19/11) o anel do subúrbio em volta da cratera, cheio de casinhas como no mapa ilustrado */}
       {"disco" in M && <Seguro nome="casas do anel"><CasasAnel M={M as MundoDisco} /></Seguro>}
-      {/* (21/12, o deserto solitário: "não tem cidade, não é uma vila") o bloco dos 101 prédios saiu do disco (ficava no ar, em cima do lago seco) */}
+      {/* (21/12, o deserto solitário, corrigido) no disco os 101 prédios do bloco ficam soltos pela ilha, espalhados por igual (o bloco ficava no ar, em cima do lago seco) */}
+      {"disco" in M && <Seguro nome="prédios do deserto"><Suspense fallback={null}><PrediosDeserto M={M as MundoDisco} /></Suspense></Seguro>}
       {!("disco" in M) && <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>}
       <Estatico>
       <primitive object={cidade.postes} />

@@ -12,6 +12,7 @@
 import * as THREE from "three"
 import { CASA, CHAO_LUGARES, CRATERA, ES_DISCO, ILHA, LAGO, QUEDA, SAIDA_CASA } from "../disco/historia"
 import { cresceuNoRumo } from "./raioCidade"
+import { pontosDoDeserto } from "./desertoSolitario"
 import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, naBocaDoLago } from "./lago"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
@@ -382,8 +383,8 @@ function corDoChao(X: number, Z: number, y: number, nx: number, ny: number, nz: 
 // (21/12, o deserto solitário: "assim como cada item [...] os lixos pelo deserto [...] tenham a
 // mesma física, de bater e ter um rebounce (reduzido por ser um objeto menor)")
 export const LIXO_CFG = {
-  passo: 85, // m da grade do sorteio (era 26: ~1500 peças coladas; agora ~150, cada uma sozinha)
-  solto: 30, // m que cada peça sai do ponto da grade (pra não parecer xadrez)
+  // (corrigido no mesmo dia: "nem diminuir o lixo") as 1468 peças de antes (855 carros e 613 pneus,
+  // DESERTO_CFG), cada uma num ponto da grade do deserto (desertoSolitario.ts): espalhadas por igual
   rebote: 0.45, // o tanto do grudar dos prédios que um carro velho dá (vira menos, freia menos, treme menos)
 }
 // a marca do colisor de lixo: o topo do campo bem mais abaixo do chão que o das ruínas (Campo.tsx, ehLixo)
@@ -391,20 +392,17 @@ export const LIXO_SEM_CAMPO = 200
 
 // os objetos do lixão: carros despencados (que não carregavam ninguém) meio
 // enterrados, e pneus. Sempre os mesmos, no mesmo lugar
-// (21/12) espalhados (LIXO_CFG.passo) e os carros batem (colisores, no formato dos prédios)
-export function lixoNoChao(livre: (x: number, z: number) => boolean) {
+// (21/12) espalhados por igual (desertoSolitario.ts) e os carros batem (colisores, no formato dos prédios)
+export function lixoNoChao(M: { livre: (x: number, z: number, folga: number) => boolean }) {
   const carros: THREE.Matrix4[] = [], pneus: THREE.Matrix4[] = [], coresCarro: THREE.Color[] = [], colisores: number[] = []
   const o = new THREE.Object3D()
   const PALETA = ["#5a2f2a", "#3d4a5c", "#6b6150", "#2c2c34", "#7a3b1f", "#41553f", "#8a7d6a"]
   let k = 0
-  const P = LIXO_CFG.passo
-  for (let x = -1300; x <= 1300; x += P) for (let z = -1300; z <= 1300; z += P) {
-    const h1 = hash(x * 0.37, z * 0.53)
-    const jx = x + (hash(x, z) - 0.5) * LIXO_CFG.solto * 2, jz = z + (hash(z, x) - 0.5) * LIXO_CFG.solto * 2
-    const l = zonaLixo(jx, jz)
-    if (l < 0.5 || h1 > 0.42 * l || !livre(jx, jz)) continue
+  for (const pt of pontosDoDeserto(M)) {
+    if (pt.tipo !== "carro" && pt.tipo !== "pneu") continue
+    const jx = pt.x, jz = pt.z
     const y = chaoEm(jx, jz)
-    if (hash(jx, jz * 1.7) < 0.6) {
+    if (pt.tipo === "carro") {
       o.position.set(jx, y + 0.25, jz)
       o.rotation.set((hash(jx, 1) - 0.5) * 0.9, hash(jz, 2) * Math.PI * 2, (hash(jx, jz) - 0.5) * (hash(k, 3) < 0.2 ? Math.PI : 0.8))
       o.scale.set(1, 1, 1); o.updateMatrix()
