@@ -95,7 +95,7 @@ test("todo arquivo de cada versão existe", () => {
 
 const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
-test("no jogo: a porta da Ella paga, libera a CHUVA e a referência aparece no B4TIDA", async ({ page }) => {
+test("no jogo: a porta da Ella paga uma vez e abre a galeria", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
@@ -105,24 +105,20 @@ test("no jogo: a porta da Ella paga, libera a CHUVA e a referência aparece no B
   await expect(entrar).toBeVisible({ timeout: 60_000 })
   const antes = (await save(page)).agua ?? 0
   await entrar.click()
-  // chegou no lugar da Ella: as peças dela ainda são "em breve", a porta abre direto
+  // chegou no lugar da Ella: a introdução ("bora", 0adba61); as peças dela ainda são "em breve", então a porta abre direto
   await page.waitForFunction(() => {
     const m = (window as unknown as { __cnMissao?: { chegou: () => unknown } }).__cnMissao
     return !!m && m.chegou() !== false
   }, null, { timeout: 30_000 })
+  const intro = page.locator(".l-intro-missao")
+  if (await intro.isVisible({ timeout: 10_000 }).catch(() => false)) await intro.getByRole("button", { name: "bora ▸" }).dispatchEvent("click")
   // (ea391c3) a porta paga no save: a tela de recompensa saiu; conta o save, não a tela
-  await expect.poll(async () => (await save(page)).agua, { timeout: 30_000 }).toBe(antes + PAGA.missao.ella)
+  await expect.poll(async () => (await save(page)).agua, { timeout: 40_000 }).toBe(antes + PAGA.missao.ella)
   await page.screenshot({ path: `${PASTA}/ella-porta.png` })
   const s = await save(page)
   expect(s.agua).toBe(antes + PAGA.missao.ella)
-  expect(s.disco.guitar).toContain("chuva")
-  expect(s.disco.batida).toContain("chuva")
-  // o B4TIDA lista a referência
-  await page.goto("/batida")
-  // a primeira tela do estúdio já lista a referência; tocar liga o áudio
-  await expect(page.locator("[data-ref=chuva]")).toBeVisible({ timeout: 30_000 })
-  await page.locator("[data-ref=chuva] button").click()
-  await expect(page.locator("[data-ref=chuva] b")).toContainText("■")
-  await page.screenshot({ path: `${PASTA}/batida-referencias.png` })
+  expect(s.disco.portas).toContain("galeria")
+  // (86b15d0, 08/11) a faixa não vem da recompensa (guitar: null): vem do episódio, e a Ella faz o ep. 6 (a ONTEM)
+  expect(s.disco.guitar ?? []).not.toContain("chuva")
   expect(erros).toEqual([])
 })
