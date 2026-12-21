@@ -12,6 +12,7 @@ import { useEffect, useMemo } from "react"
 import * as THREE from "three"
 
 import { CREDITO_KOMBI } from "./creditos"
+import { enferrujar } from "../chuva/ferrugem"
 export { CREDITO_KOMBI }
 const URL = "/models/kombi-herbal.glb"
 const COMPRIMENTO = 4.5 // m, do para-choque ao para-choque (a Kombi da estrada)
@@ -19,7 +20,9 @@ const COMPRIMENTO = 4.5 // m, do para-choque ao para-choque (a Kombi da estrada)
 // tinta: a pintura da oficina (multiplica a cor da foto; branco = a de fábrica)
 // paineis: o painel solar no teto (no disco, só depois da oficina da Nectar:
 // antes disso a Kombi é a velha, a gasolina)
-export function KombiHerbal({ tinta = "#ffffff", paineis = true }: { tinta?: string; paineis?: boolean }) {
+// ferrugem: a lataria enferruja com a névoa química (chuva/ferrugem.ts; só a
+// Kombi da estrada, a do jogador)
+export function KombiHerbal({ tinta = "#ffffff", paineis = true, ferrugem = false }: { tinta?: string; paineis?: boolean; ferrugem?: boolean }) {
   const { scene } = useGLTF(URL)
   const kombi = useMemo(() => {
     const g = scene.clone(true)
@@ -52,8 +55,14 @@ export function KombiHerbal({ tinta = "#ffffff", paineis = true }: { tinta?: str
     const centro = caixa.getCenter(new THREE.Vector3())
     giro.position.set(-centro.x, -caixa.min.y, -centro.z)
     fora.scale.setScalar(s)
+    if (ferrugem) {
+      // a ferrugem: metros por unidade de cada mesh (a mancha do mesmo tamanho em todas)
+      fora.updateMatrixWorld(true)
+      const v = new THREE.Vector3()
+      fora.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) enferrujar(m.material as THREE.MeshStandardMaterial, m.getWorldScale(v).x) })
+    }
     return { fora, alto: tam.y * s, larg: Math.min(tam.x, tam.z) * s, comp: Math.max(tam.x, tam.z) * s }
-  }, [scene])
+  }, [scene, ferrugem])
   useEffect(() => {
     const c = new THREE.Color(tinta)
     kombi.fora.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial) { m.color.copy(c); m.emissive.copy(c) } })
