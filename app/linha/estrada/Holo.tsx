@@ -38,7 +38,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 
 // o que cada coisa do holo é (o "?"): uma frase simples, sem manual
 export const INFO: Record<string, { t: string; d: string }> = {
-  ajuda: { t: "?", d: "toca no ? e depois em qualquer coisa da tela: a explicação aparece por cima dela. toca no ? de novo (ou fora) pra sair. os controles: um lado da tela vira pra ele; os dois lados juntos freiam (parado, dá ré); no ar, um lado gira e os dois juntos dão o mortal. no teclado, ↓ freia e Q é a manobra." },
+  ajuda: { t: "?", d: "toca no ? e depois em qualquer coisa da tela: a explicação aparece por cima dela. toca no ? de novo (ou fora) pra sair. os controles: um lado da tela vira pra ele; os dois lados juntos freiam (segurando parado, dá ré); soltou um lado, ela segue sem acelerar e vira pra ele. no teclado, ↑ vai pra frente e ↓ freia e dá ré." },
   ajustes: { t: "ajustes", d: "a engrenagem: o volume da música, dos efeitos e das vozes, a qualidade dos gráficos e a lista dos controles." },
   desligar: { t: "o holo", d: "o óculos liga e desliga o holo. desligado, some tudo: fica só a estrada (tecla H)." },
   camera: { t: "o olho (a câmera)", d: "o olhinho em cima do óculos: toca nele e a câmera troca, de fora da Kombi ou de dentro, no banco do motorista (tecla C). aberto e azul: de dentro." },
@@ -59,9 +59,9 @@ export const INFO: Record<string, { t: string; d: string }> = {
   clima: { t: "o clima", d: "o tempo de onde a Kombi está agora: cada lugar da cidade tem o seu. o deserto nunca chove." },
   feira: { t: "a feira de missões", d: "os cartões das missões: quem é cada um, a recompensa, o crime e o que você encontra e libera. o mesmo que os ícones do mapa." },
   agua: { t: "água", d: "a coisa mais valiosa num mundo seco. as gotas da pista viram água: rega as flores, compra tudo, e a cada 100 gotas, duas viagens rápidas." },
-  controles: { t: "os controles", d: "no celular: um lado da tela vira pra ele; os dois juntos freiam (parado, dá ré). no ar: um lado gira, os dois juntos dão o mortal. no teclado: ↓ freia, Q é a manobra." },
+  controles: { t: "os controles", d: "no celular: um lado da tela vira pra ele; os dois juntos freiam (segurando parado, dá ré, e a câmera vira pra frente da Kombi). soltou um lado: segue sem acelerar e vira pra ele. no teclado: ↑ vai pra frente, ↓ freia e dá ré, Q é o freio de mão (drift)." },
   piloto: { t: "piloto", d: "o volante do lado do GPS: a Kombi dirige sozinha. com destino (uma missão ou um ponto no mapa), vai pela rota, troca de pista sozinha e para lá. sem destino, passeia pela rua (pra ouvir a música inteira). virou, acelerou ou freou: o volante volta pra você na hora. só de Kombi." },
-  turbo: { t: "turbo", d: "segura um instante: a Kombi dispara. o drift, as manobras e os voos enchem a barra (no teclado, um toque no espaço). de patins, no ar, é o dash." },
+  turbo: { t: "turbo", d: "segura um instante: a Kombi dispara. o drift e os voos enchem a barra (no teclado, um toque no espaço). de patins, no ar, é o dash." },
   propulsor: { t: "propulsor", d: "segura: a Kombi voa. de patins, é o jato de ar das costas. a energia volta andando no chão. subir voando do chão até a cidade custa água (no teclado, segura o espaço)." },
   sair: { t: "sair da Kombi", d: "desce de patins. a Kombi fica estacionada te esperando (tecla F)." },
   // (T41, 06/11) os botões de veículo e do drone também se explicam no "?"
@@ -424,9 +424,9 @@ export type NexoAgora = { texto: string; cor: string; ajuda: { t: string; d: str
 // (RASCUNHO, o dono reescreve) as dicas do jogo: curtas, uma coisa por vez
 export const DICAS: string[] = [
   "dica · segura o propulsor: a Kombi voa",
-  "dica · no ar, um lado da tela gira; os dois juntos dão o mortal",
+  "dica · os dois lados da tela juntos freiam; segurando parado, dá ré",
   "dica · as gotas da pista viram água: rega as flores e compra tudo",
-  "dica · o drift, as manobras e os voos enchem o turbo",
+  "dica · o drift e os voos enchem o turbo",
   // (14/11, o dono) saiu "toca no mapa": quem quer saber do mapa toca no ?
   "dica · o widget KOMBEAT STUDIO leva pra trás da Kombi: disco, beat ou instrumento, no piloto",
   "dica · o óculos desliga o holo e deixa só a estrada (H)",
@@ -978,8 +978,8 @@ export function HoloAjuda({ ativa, onSair }: { ativa: boolean; onSair: () => voi
 // (LU2CA 22/10) a lista inteira dos controles NUNCA vai por cima do HUD: é o
 // conteúdo da página de ajustes (a engrenagem, HoloAjustes logo abaixo)
 const CONTROLES: { t: string; itens: [string, string][] }[] = [
-  { t: "dirigir", itens: [["toque", "um lado da tela vira pra ele; os dois lados juntos freiam (parado, dá ré)"], ["teclado", "← → ou A D viram · ↑ ou W acelera · ↓ ou S freia e dá ré · Q é a manobra"], ["pular", "toque duplo, ou espaço duas vezes"]] },
-  { t: "turbo e propulsor", itens: [["turbo", "segura o botão um instante (no teclado, um toque no espaço ou shift). drift, manobras e voos enchem a barra"], ["propulsor", "segura o botão: a Kombi voa (no teclado, segura o espaço). a energia volta andando no chão; subir voando do chão até a cidade custa água"], ["no ar", "um lado gira; os dois juntos dão o mortal. no voo, o mapa aparece no meio da tela"]] },
+  { t: "dirigir", itens: [["toque", "um lado da tela vira pra ele; os dois lados juntos freiam (segurando parado, dá ré); soltou um, segue sem acelerar"], ["teclado", "← → ou A D viram · ↑ ou W acelera · ↓ ou S freia e dá ré · Q é o freio de mão (drift)"], ["pular", "toque duplo, ou espaço duas vezes"]] },
+  { t: "turbo e propulsor", itens: [["turbo", "segura o botão um instante (no teclado, um toque no espaço ou shift). drift e voos enchem a barra"], ["propulsor", "segura o botão: a Kombi voa (no teclado, segura o espaço). a energia volta andando no chão; subir voando do chão até a cidade custa água"], ["freio e ré", "os dois lados juntos freiam, no chão e no ar; segurando parado, dá ré e a câmera vira pra frente da Kombi. no voo, o mapa aparece no meio da tela"]] },
   { t: "o holo", itens: [["óculos", "liga e desliga o holo (tecla H). desligado, fica só a estrada"], ["o olho", "o olhinho em cima do óculos troca a câmera: de fora ou de dentro da Kombi (tecla C)"], ["engrenagem", "os ajustes: volume, gráficos e esta lista"], ["sair da Kombi", "desce de patins; perto dela, volta (tecla F)"], ["widgets", "no celular moram na ilha de baixo: toca pra abrir"]] },
   { t: "rádio", itens: [["holograma", "toca nele: o menu da rádio (ligar, sintonizar as frequências achadas, as mensagens piratas)"], ["⏭", "troca a faixa"]] },
   { t: "missões e mapa", itens: [["o anel", "gira em volta do mapa com a missão de agora. toca nele, ou no mapa: abre o mapa com as missões"], ["no mapa", "cada ícone é uma missão: toca pra ver e pegar. tocar num lugar marca o caminho"], ["aceitou", "o anel abre com a checklist e depois volta a ser borda"]] },
