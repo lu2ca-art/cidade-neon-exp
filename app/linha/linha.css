@@ -2955,7 +2955,9 @@ button.l-aneis.is-agua { cursor: pointer; font: inherit; color: inherit; }
 /* (salvar no app, 03/11) o ♥ salvar de cada música do menu: no canto, sem tampar */
 .l-palcos-menu li.tem-salvar { position: relative; }
 .l-palcos-menu li.tem-salvar > button:first-child, .l-palcos-menu li.tem-salvar > span:first-child { padding-right: 78px; }
-.l-palcos-salvar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 4px 8px; border-radius: 10px; border: 1px solid color-mix(in srgb, #ff4fa3 55%, transparent); background: rgba(0, 0, 0, 0.35); color: #ff7fbf; font: 700 10px var(--mono); letter-spacing: 0.04em; white-space: nowrap; cursor: pointer; }
+/* (conserto) o ♥ salvar herdava de ".l-rua-caixa li > button" (width 100%, display flex) e cobria a linha inteira:
+   tocar na música salvava no app em vez de tocar. Com a especificidade de cima, volta a ser o botãozinho da ponta */
+.l-rua-caixa li > .l-palcos-salvar, .l-palcos-salvar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: auto; display: inline-block; padding: 4px 8px; border-radius: 10px; border: 1px solid color-mix(in srgb, #ff4fa3 55%, transparent); background: rgba(0, 0, 0, 0.35); color: #ff7fbf; font: 700 10px var(--mono); letter-spacing: 0.04em; white-space: nowrap; cursor: pointer; }
 .l-palcos-estrelas { font-style: normal; letter-spacing: 1px; color: #ffd23a; }
 .l-palcos-estrelas span { color: rgba(255, 255, 255, 0.2); }
 /* (T21) os shows do subúrbio xenom: os 4 multiversos embaixo do menu do palco */
