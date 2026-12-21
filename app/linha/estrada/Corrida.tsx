@@ -91,6 +91,7 @@ import { VeiculoModelo, VeiculosCena, VeiculosHud, novoEstadoVeiculos, type Esta
 import { CONFIG_PERSEGUICAO, FALAS_PERSEGUICAO, veiculoPorId } from "../disco/perseguicao"
 import type { ResultadoRacha } from "../disco/corredores"
 import { BOCA, lixoNoChao, passouGabarito } from "./chao"
+import { fundoLago } from "./lago"
 import { materialAreia } from "./areia"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { CompilaSemTravar, LuzesProximas, compilarSemTravar } from "./luzes"
@@ -1871,7 +1872,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       if (r === "alto") dica = alvoL.chao ? "desce: o lugar é aqui embaixo, no chão" : "desce na pista: o lugar é aqui"
       else if (r === "baixo") dica = "sobe pra pista: o lugar é lá em cima"
       else if (r === "sim" && celularRef.current) dica = "fecha o celular: a missão começa aqui"
-      else if (alvoL.chao === "tuneis" && d < CHEGADA_MISSAO.avisar && !r) dica = "desce a rampa até a porta do túnel"
+      else if (alvoL.chao === "tuneis" && d < CHEGADA_MISSAO.avisar && !r) dica = "desce a parede do lago até a boca do cano"
       if (!dica && ofertaAqui.current) dica = ofertaAqui.current
       // (começo novo, 05/11) tocou "depois" na introdução: no raio, o notch chama de volta
       if (!dica && r === "sim" && INTRO_ADIADA.texto) dica = INTRO_ADIADA.texto
@@ -4415,8 +4416,9 @@ function CenaBase({
     const pil = pilaresDoMundo(M)
     const pilares = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial({ color: "#10122a", roughness: 0.8 }), Math.max(1, pil.length))
     pil.forEach(([x, y, z], i) => {
-      const h = y + 12
-      d.position.set(x, -12 + h / 2 - 1.8, z)
+      const f = fundoLago(x, z), b = f > 0 ? -18 - f : -12 // (21/12) no lago seco, o pilar desce até o chão do lago (e entra nele)
+      const h = y - b
+      d.position.set(x, b + h / 2 - 1.8, z)
       d.rotation.set(0, 0, 0)
       d.scale.set(1, h, 1)
       d.updateMatrix()

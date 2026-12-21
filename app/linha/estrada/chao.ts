@@ -10,8 +10,10 @@
 //     carros despencados meio enterrados e pneus)
 
 import * as THREE from "three"
-import { CASA, CHAO_LUGARES, CRATERA, ES_DISCO, ILHA, QUEDA, SAIDA_CASA } from "../disco/historia"
+import { CASA, CHAO_LUGARES, CRATERA, ES_DISCO, ILHA, LAGO, QUEDA, SAIDA_CASA } from "../disco/historia"
 import { cresceuNoRumo } from "./raioCidade"
+import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, naBocaDoLago } from "./lago"
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
 export const CHAO = -12
 const TAM = 9000 // m de lado
@@ -131,6 +133,9 @@ export function zonaLixo(x0: number, z0: number) {
   return suave(0.5, 0.6, fbm(x / 600 + 20, z / 600 - 8)) * (1 - suave(1000, 1300, r))
 }
 
+// o lago seco pendura das dunas (lago.ts): a mesma altura de fora, menos a profundidade
+definirBaseDoLago(alturaExata)
+
 // a grade de alturas (a física lê daqui, interpolada: igual ao desenho)
 let GRADE: Float32Array | null = null
 function grade() {
@@ -149,7 +154,10 @@ function chaoGrade(x: number, z: number) {
   return tx + tz <= 1 ? a + (b - a) * tx + (d - a) * tz : e + (d - e) * (1 - tx) + (b - e) * (1 - tz)
 }
 // a altura do chão (a física e o desenho): a grade, menos a rampa da boca do túnel
+// (21/12, o dono: "a cratera vira um lago muito profundo que secou") da beira da cratera
+// pra dentro, a malha do lago seco (estrada/lago.ts): os mesmos triângulos do desenho
 export function chaoEm(x: number, z: number) {
+  if (dentroDoLago(x, z)) { const h = alturaLago(x, z); if (h !== null) return h }
   return naQuadra(x, z, chaoGrade(x, z)) - fundoBoca(x, z)
 }
 
@@ -188,7 +196,11 @@ function naQuadra(x: number, z: number, h: number) {
 // trincheiras. É o chão mesmo (a Kombi desce a rampa): um pedaço do relevo com
 // a vala, desenhado mais fino que a grade (o resto da grade ali afunda e fica
 // escondido embaixo dele). O fundo da rampa é a porta: CHAO_LUGARES.tuneis ──
-const BP = CHAO_LUGARES.tuneis
+// (21/12, o dono: "a boca atual no subúrbio sai") os túneis agora entram pelos canos na
+// parede do lago seco (lago.ts, LAGO.bocas). A rampa velha fica desligada (BOCA_SUBURBIO),
+// no lugar de antes, pra voltar fácil se precisar
+export const BOCA_SUBURBIO = false
+const BP = { x: -650, z: -180 }
 // (18/11) a rampa desce vindo da cratera pra porta (o subúrbio é o anel em volta dela)
 const BL = Math.hypot(BP.x - CRATERA.x, BP.z - CRATERA.z)
 // o rumo da rampa (desce indo do subúrbio pra porta) e o de lado
@@ -213,11 +225,13 @@ export function naBocaLocal(x: number, z: number) {
 export const GABARITO_S = -30
 // quanto a Kombi passou do gabarito (m; 0 = não passou)
 export function passouGabarito(x: number, z: number) {
+  if (!BOCA_SUBURBIO) return 0
   const { s, v } = naBocaLocal(x, z)
   return s > GABARITO_S && s < 30 && Math.abs(v) < BOCA.meia + 1 ? s - GABARITO_S : 0
 }
 // quanto o chão desce num ponto (0 fora da vala)
 export function fundoBoca(x: number, z: number) {
+  if (!BOCA_SUBURBIO) return 0
   const { s, v } = naBocaLocal(x, z)
   if (s > 0.6 || s < -BOCA.comp - 0.5 || Math.abs(v) > BOCA.meia + 1.6) return 0
   // a rampa (suave nas duas pontas) e o plano lá embaixo
@@ -236,9 +250,19 @@ function valaDoTunel(x: number, z: number) {
   return BOCA.fundo * (1 - suave(BOCA.porta + 0.3, BOCA.porta + 1.5, Math.abs(v)))
 }
 // está lá embaixo, na frente da porta (onde ela leva pras trincheiras)
+// (21/12) no patamar de uma das 3 bocas do lago seco, na frente do cano
 export function naBoca(x: number, z: number) {
+  if (!BOCA_SUBURBIO) return bocaDoLagoEm(x, z) !== null
   const { s, v } = naBocaLocal(x, z)
   return s > -BOCA.plano - 6 && s < 1.5 && Math.abs(v) < BOCA.meia + 0.5
+}
+// em qual boca do lago (x, z) está, na frente do cano (null: em nenhuma)
+export function bocaDoLagoEm(x: number, z: number) {
+  for (const b of bocasDoLago()) {
+    const { s, v } = naBocaDoLago(b, x, z)
+    if (s > -16 && s < 4 && Math.abs(v) < LAGO.bocas.diametro / 2 - 3) return b
+  }
+  return null
 }
 // o pedaço da grade que a boca ocupa (células inteiras: a borda bate com o chão em volta)
 const RECORTE = (() => {
@@ -320,11 +344,22 @@ export function geoChao() {
   geo.setAttribute("areia", new THREE.BufferAttribute(areia, 1))
   // (T57) embaixo do pedaço da boca do túnel, a grade afunda (fica escondida; as
   // normais e as cores ficam as de antes, pra borda não mudar de luz)
-  for (let iz = RECORTE.iz0 + 1; iz < RECORTE.iz1; iz++) for (let ix = RECORTE.ix0 + 1; ix < RECORTE.ix1; ix++) {
+  if (BOCA_SUBURBIO) for (let iz = RECORTE.iz0 + 1; iz < RECORTE.iz1; iz++) for (let ix = RECORTE.ix0 + 1; ix < RECORTE.ix1; ix++) {
     const i = iz * n + ix
     pos.setY(i, pos.getY(i) - 30)
   }
-  return geo
+  // (21/12) O LAGO SECO: a grade some da beira pra dentro (sai todo triângulo com um canto
+  // dentro do lago) e entra a malha do lago (lago.ts), com a saia por baixo da emenda.
+  // Uma malha só no fim (o mesmo material, uma chamada de desenho)
+  const dentro = new Uint8Array(pos.count)
+  for (let i = 0; i < pos.count; i++) dentro[i] = dentroDoLago(pos.getX(i), pos.getZ(i)) ? 1 : 0
+  const idx = geo.index!.array, fica: number[] = []
+  for (let t = 0; t < idx.length; t += 3) if (!dentro[idx[t]] && !dentro[idx[t + 1]] && !dentro[idx[t + 2]]) fica.push(idx[t], idx[t + 1], idx[t + 2])
+  geo.setIndex(fica)
+  const lago = geoLago(corDoChao)
+  const junto = mergeGeometries([geo, lago], false)!
+  geo.dispose(); lago.dispose()
+  return junto
 }
 // a cor do chão num ponto: a areia (mais clara na crista) ou o lixão, e o
 // relevo de longe (a queda): um sol baixo assado na cor (o material tem

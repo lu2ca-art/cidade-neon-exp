@@ -428,6 +428,51 @@ export const giroPraCratera = (x: number, z: number) => Math.atan2(CRATERA.x - x
 // empurra de volta. A casa da D-Bee (a 2,8 km) fica dentro, perto da beira.
 export const ILHA = { x: CRATERA.x, z: CRATERA.z, r: 3300, fundo: 2150, beira: 120 }
 export const naIlha = (x: number, z: number, margem = 0) => Math.hypot(x - ILHA.x, z - ILHA.z) < ILHA.r - margem
+// (21/12, o dono: "a cratera é um lago muito profundo que secou: as centrais de sucção
+// puxam a água pra cidade") O LAGO SECO: a cratera vira um buraco de verdade, um cone
+// irregular que segue a beira (beiraCratera). O desenho e a física: estrada/lago.ts.
+// TUDO que o painel do dono edita mora aqui (um lugar só, pra sincronizar depois).
+// Rumos em graus, rumo = atan2(z - cz, x - cx) a partir do centro da cratera
+export const LAGO = {
+  fundo: 420, // m abaixo do chão, no meio
+  fundoPlano: 120, // m, o raio do fundo plano (o rio seco, "o centro da flor")
+  // a forma da parede: profundidade = fundo × (1 - u)^forma, u = (d - fundoPlano)/(beira - fundoPlano)
+  // (< 1: a beira cai a pique e o fundo abre suave; 1: um cone reto)
+  forma: 0.75,
+  // AS BOCAS DOS TÚNEIS (as pétalas): 3 canos gigantes na parede, no meio entre as torres
+  bocas: {
+    rumos: [22, 130, 238],
+    altura: 0.45, // a fração da profundidade em que fica o chão da boca
+    diametro: 40, // m, a boca do cano
+    patamar: 46, // m, o patamar plano na frente da boca (pra Kombi parar)
+    entra: 34, // m, quanto o cano entra na parede (o fundo escuro dele)
+    principal: 2, // a boca do mapa e da missão dos túneis (a de 238°: a parede mais suave)
+  },
+  // a largura das pétalas (os túneis entre uma boca e a outra, passando embaixo de uma torre):
+  // a fração do caminho boca→torre→boca que a pétala abre pra fora (RASCUNHO, ainda sem uso no túnel)
+  petala: 0.5,
+  // AS CENTRAIS DE SUCÇÃO: na beira, nos rumos das 3 torres (os canos descem a parede até o fundo)
+  centrais: { rumos: [166.1, -49.9, 94.1], cano: 9 /* m, o raio do cano */ },
+  // AS 9 MISSÕES na margem, viradas pro lago, igualmente espaçadas pelo comprimento da beira
+  // (na ordem do vol. 1, começando pelo bar): `fora` m pra fora da beira; desvia de pista/torre até `desvio` m
+  missoes: { rumo0: -142.5, fora: 70, desvio: 95 },
+}
+const GRAU = Math.PI / 180
+// a profundidade do lago (m, positiva) a `d` m do centro, no rumo `a` (radianos)
+export function fundoLagoEm(a: number, d: number) {
+  if (d <= LAGO.fundoPlano) return LAGO.fundo
+  const B = beiraCratera(a)
+  if (d >= B) return 0
+  return LAGO.fundo * Math.pow(1 - (d - LAGO.fundoPlano) / (B - LAGO.fundoPlano), LAGO.forma)
+}
+// a boca n (0–2): o rumo (rad), a distância do centro até a frente dela e o ponto
+export function bocaDoLago(n: number) {
+  const a = LAGO.bocas.rumos[n] * GRAU, B = beiraCratera(a)
+  const u = 1 - Math.pow(LAGO.bocas.altura, 1 / LAGO.forma)
+  const d = LAGO.fundoPlano + u * (B - LAGO.fundoPlano)
+  return { n, a, d, ax: Math.cos(a), az: Math.sin(a), x: CRATERA.x + Math.cos(a) * d, z: CRATERA.z + Math.sin(a) * d, fundo: LAGO.fundo * LAGO.bocas.altura }
+}
+const BOCA_PRINCIPAL = bocaDoLago(LAGO.bocas.principal)
 // os lugares do chão do subúrbio (longe das pistas e das torres)
 export const CHAO_LUGARES = {
   // (09/11, bíblia §13) o bar fica bem na porta: na beira do subúrbio do lado do
@@ -449,7 +494,9 @@ export const CHAO_LUGARES = {
   // (T57) a quadra é um lugar de verdade (o piso, as cestas, o alambrado) e os
   // túneis, uma boca no chão: o ponto é a porta, no fundo da rampa (estrada/chao.ts, BOCA)
   quadra: { x: -330, z: -1520, nome: "QUADRA", cor: "#ff6a35" },
-  tuneis: { x: -650, z: -180, nome: "TÚNEIS", cor: "#9b8cff" },
+  // (21/12, o dono: "a boca atual no subúrbio sai") os túneis entram pelos canos na parede do
+  // lago seco (LAGO.bocas): o ponto é a frente da boca principal, no patamar
+  tuneis: { x: BOCA_PRINCIPAL.x - BOCA_PRINCIPAL.ax * 8, z: BOCA_PRINCIPAL.z - BOCA_PRINCIPAL.az * 8, nome: "TÚNEIS", cor: "#9b8cff" },
   // (T09) os achados da missão da oficina: o painel solar velho no lixão (a mancha
   // de lixo a leste do subúrbio) e a água no deserto. Só aparecem
   // (e só vão pro mapa) quando é a vez deles. RASCUNHO de onde ficam

@@ -13,6 +13,7 @@
 
 import * as THREE from "three"
 import { QUALIDADE } from "./qualidade"
+import { LAGO } from "../disco/historia"
 
 const T = 128
 let TEX: THREE.DataTexture | null = null
@@ -87,6 +88,8 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
           varying float vAreia;
         #endif
         float areiaK; // a força da areia aqui (0 no lixão)
+        float lagoK; // (21/12) o lago seco: a máscara negativa (estrada/lago.ts)
+        float lagoF; // a fração da profundidade (0 na beira, 1 no fundo)
         float areiaLuz; // o claro-escuro das ondulações (pra o emissivo também)
         vec2 areiaGrad; // a inclinação das ondulações (mundo, xz)
         `)
@@ -94,10 +97,13 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
       .replace("#include <color_fragment>", `#include <color_fragment>
         {
           #ifdef AREIA_MASCARA
-            areiaK = vAreia;
+            areiaK = max(vAreia, 0.0);
+            lagoK = max(-vAreia, 0.0);
           #else
             areiaK = 1.0;
+            lagoK = 0.0;
           #endif
+          lagoF = 0.0;
           vec2 p = vAreiaW.xz;
           vec4 n1 = texture2D(tAreia, p / 260.0);
           vec4 n2 = texture2D(tAreia, p / 41.0 + 0.37);
@@ -130,6 +136,44 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
           #endif
           vec3 k = mix(vec3(1.0), tom * grao * (1.0 + areiaLuz), areiaK);
           diffuseColor.rgb *= k;
+          // (21/12, o dono: "terra rachada, faixas claras de onde a água batia, mais escuro no
+          // fundo") O LAGO SECO: as placas de barro rachado (as bordas de um voronoi de ~3 m,
+          // que somem de longe), as marcas de nível (linhas claras em alturas fixas: a água
+          // parou ali um tempo) e o escuro do fundo. Só onde a máscara é do lago
+          if (lagoK > 0.001) {
+            lagoF = clamp((-12.0 - vAreiaW.y) / ${LAGO.fundo.toFixed(1)}, 0.0, 1.0);
+            float prof = -12.0 - vAreiaW.y;
+            vec3 lc = diffuseColor.rgb;
+            // as marcas: a cada 31 m, mais largas e mais fortes em cima (a água ficou mais tempo lá)
+            float torto = (n1.r - 0.5) * 3.0;
+            float dl = abs(fract((prof + torto) / 31.0 + 0.5) - 0.5) * 31.0;
+            float larg = mix(2.2, 0.9, lagoF);
+            float marca = (1.0 - smoothstep(larg * 0.35, larg, dl)) * (1.0 - 0.6 * lagoF);
+            // uma faixa larga e pálida logo abaixo da beira (o sal do nível de antes)
+            marca = max(marca, (1.0 - smoothstep(6.0, 22.0, prof)) * 0.55);
+            lc = mix(lc, vec3(0.74, 0.68, 0.58) * grao, marca * 0.7);
+            #ifndef AREIA_LEVE
+              vec2 q = vAreiaW.xz / 3.1;
+              vec2 ip = floor(q), fp = fract(q);
+              float d1 = 8.0, d2 = 8.0;
+              for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+                vec2 b = vec2(float(i), float(j));
+                vec2 o = fract(sin(vec2(dot(ip + b, vec2(127.1, 311.7)), dot(ip + b, vec2(269.5, 183.3)))) * 43758.5453);
+                vec2 r = b + o * 0.85 - fp;
+                float dd = dot(r, r);
+                if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+              }
+              float borda = sqrt(d2) - sqrt(d1);
+              float fw = fwidth(q.x) + fwidth(q.y);
+              float rach = (1.0 - smoothstep(0.02, 0.07 + fw, borda)) * (1.0 - smoothstep(0.25, 0.7, fw));
+              // cada placa com um tom (umas mais claras, outras mais escuras)
+              float placa = fract(sin(dot(ip + floor(fp + 0.5), vec2(41.3, 289.1))) * 9137.7);
+              lc *= (0.9 + 0.18 * placa) * (1.0 - 0.6 * rach);
+            #endif
+            // o fundo mais escuro
+            lc *= mix(1.0, 0.55, pow(lagoF, 1.4));
+            diffuseColor.rgb = mix(diffuseColor.rgb, lc, lagoK);
+          }
           // (o final) a frente verde: só fora da cidade (de 1300 a 2200 m do centro)
           if (uVerde > 0.0) {
             float dC = length(p - vec2(${CENTRO_VERDE.x.toFixed(1)}, ${CENTRO_VERDE.z.toFixed(1)}));
@@ -147,6 +191,8 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         {
           totalEmissiveRadiance *= mix(1.0, (0.9 + 0.2 * texture2D(tAreia, vAreiaW.xz / 41.0 + 0.37).g) * (1.0 + areiaLuz), areiaK);
+          // (21/12) o lago: a luz própria do chão some descendo (o fundo é escuro de verdade)
+          totalEmissiveRadiance *= 1.0 - lagoK * (0.25 + 0.6 * lagoF);
           #ifndef AREIA_LEVE
             vec3 olhar = normalize(vAreiaW - cameraPosition);
             float fa = texture2D(tAreia, vAreiaW.xz * 0.12 + olhar.xz * 0.25).a;
