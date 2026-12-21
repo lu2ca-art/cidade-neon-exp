@@ -18,12 +18,14 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 - **30/11, a lista de descarte:**
   - **Apagar:** os lotes 1, 2, 4, 5, 6, 8 (tirar do site) e 9. O lote 7 também, **menos o museu**, que fica.
   - **Não apagar o lote 3** (as missões antigas: Dança do Drew, sinuca do Mubarak, vinheta do Xeriff…): elas vão ser encaixadas no jogo. Foi pro BACKLOG.
-- **Ainda esperando o dono:**
-  - O **mapa velho** e o **mapa novo** podem ser aposentados? Hoje o jogo só usa o mapa do disco.
-  - O **jogo velho** (a Linha 222, com o chat e as ligações) volta um dia, ou pode ser arquivado?
-  - O **parque** volta? Hoje ele está desligado, mas o ícone ainda aparece no mapa.
-  - O painel em `/JRJblGyz9mEDxMLP` está aberto sem senha: fechar, pôr senha ou deixar?
-  - `/kombi-editor`, `/vitrine`, `/cidade` e `/parque` estão abertos em lu2ca.art: esconder em produção, como o `/teste`?
+- **21/12, as respostas do dono:**
+  - **Mapa velho e mapa novo:** aposentar os dois. Fica só o mapa do disco.
+  - **O jogo velho (Linha 222):** a **ligação** vira o guia das missões (passa o que precisa pra entender a história e fazer a missão) e o **chat** vira o registro dela, pra quem não faz a missão na hora. Não arquivar essas duas ferramentas: elas vão pra narrativa nova (outro computador).
+  - **Parque:** volta. E o **posto de gasolina desativado** também. São lugares místicos com passagens secretas, que ainda não vão ser reveladas. Entram **junto com a narrativa**.
+  - **O painel da Central (`/JRJblGyz9mEDxMLP`):** tirado do ar (PR #65). O painel completo, com a rádio e o buscador de cards, é o **Mapa de Vida LU2CA** (claude.ai/artifact/Y1CrmovXNs2QjmSQmprpY1).
+  - **`/kombi-editor`, `/vitrine`, `/cidade` e `/parque`:** o dono quer revisitar cada uma. Útil fica, o resto sai.
+  - **O "próximo passo" e a "viagem rápida":** voltam, os dois, dentro do mapa ilustrado novo (hoje só existiam no drone).
+  - **Ir ao ar:** a limpeza e o conserto do ♥ salvar podem subir direto, sem prévia.
 
 ## FILA
 
