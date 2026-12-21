@@ -5553,7 +5553,8 @@ function CenaBase({
       j.rumo! -= giro * dt * (j.v < 0 ? -1 : 1)
       const sx = Math.sin(j.rumo!), cz = Math.cos(j.rumo!)
       let nx = j.wx! + sx * j.v * dt, nz = j.wz! + cz * j.v * dt
-      const empurra = bater(nx, nz, 1.5)
+      // (21/12) no hyperlapse ela fica intangível: atravessa os prédios
+      const empurra = j.hyper ? null : bater(nx, nz, 1.5)
       // (disco, T43) o campo de força: gruda e segue o rumo mais perto
       if (empurra && "disco" in M) { nx += empurra[0]; nz += empurra[1]; if (grudar(j, empurra, dt)) vib(10) }
       else if (empurra) {
@@ -5891,7 +5892,7 @@ function CenaBase({
           }
         }
         // (T43) os prédios: o campo de força em volta, a Kombi gruda e desliza (não quica)
-        const emp = bater(j.wx, j.wz, 1.6, j.y)
+        const emp = j.hyper ? null : bater(j.wx, j.wz, 1.6, j.y) // (21/12) intangível no hyperlapse
         if (emp) {
           j.wx += emp[0]; j.wz += emp[1]
           if (grudar(j, emp, dt)) vib(10)
