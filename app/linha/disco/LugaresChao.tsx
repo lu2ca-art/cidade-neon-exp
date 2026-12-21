@@ -19,7 +19,7 @@ import { useFrame } from "@react-three/fiber"
 import { geoJoia, matJoia } from "../estrada/joia"
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import { BOCA, GABARITO_S, QUADRA, geoBoca } from "../estrada/chao"
+import { BOCA, BOCA_SUBURBIO, GABARITO_S, QUADRA, geoBoca } from "../estrada/chao"
 import { materialAreia } from "../estrada/areia"
 import { AGUAS_CHAO, PECAS_CHAO, chaoAtivos, ehAgua, ehPeca, ouvirChaoAtivos, type PecaChao } from "./achados"
 import { CHAO_ABERTOS, CHAO_FIXOS, CHAO_LUGARES, GIRO_BAR, SUBURBIO, giroPraCratera, type LugarChao } from "./historia"
@@ -239,6 +239,13 @@ function BocaTunel({ chao, alvo }: { chao: (x: number, z: number) => number; alv
       </group>
     </>
   )
+}
+
+// (21/12) a boca dos túneis agora é o cano na parede do lago seco (estrada/LagoSeco.tsx):
+// aqui só a coluna de luz quando ela é o alvo da missão
+function FarolTuneis({ chao }: { chao: (x: number, z: number) => number }) {
+  const l = CHAO_LUGARES.tuneis
+  return <group position={[l.x, chao(l.x, l.z), l.z]}><Farol cor={COR_TUNEL} /></group>
 }
 
 // a quadra pintada (o piso, as linhas, o garrafão laranja)
@@ -678,7 +685,7 @@ function LugaresAbertos({ chao, alvoBar }: { chao: (x: number, z: number) => num
 export function LugaresChao({ chao, alvo }: { chao: (x: number, z: number) => number; alvo: LugarChao | null }) {
   return (
     <>
-      {CHAO_FIXOS.filter((id) => id !== "bar" && !(CHAO_ABERTOS as readonly string[]).includes(id)).map((id) => id === "tuneis" ? <BocaTunel key={id} chao={chao} alvo={alvo === id} />
+      {CHAO_FIXOS.filter((id) => id !== "bar" && !(CHAO_ABERTOS as readonly string[]).includes(id)).map((id) => id === "tuneis" ? (BOCA_SUBURBIO ? <BocaTunel key={id} chao={chao} alvo={alvo === id} /> : alvo === id ? <FarolTuneis key={id} chao={chao} /> : null)
         : id === "quadra" ? <Quadra key={id} chao={chao} alvo={alvo === id} />
         : id === "feira" ? <FeiraRua key={id} chao={chao} alvo={alvo === id} />
         : id === "palcoDeserto" ? <PalcoDeserto key={id} chao={chao} alvo={alvo === id} />

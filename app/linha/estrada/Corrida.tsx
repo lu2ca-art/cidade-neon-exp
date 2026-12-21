@@ -42,6 +42,7 @@ import { V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as n
 import { ANEL_CFG, linhasNoAnel } from "./anel"
 import { irTorreAgora, limparIrTorre } from "../parteTeste"
 import { TorreCentral } from "./Torre"
+import { LagoSeco } from "./LagoSeco"
 import { PORTAL_CFG, Portoes } from "./Portoes"
 import { Perto, SoQuando, type PontoXZ } from "./Perto"
 import { Monumentos } from "./Monumentos"
@@ -7392,6 +7393,7 @@ function CenaBase({
       </Estatico>
       {/* (disco) a central: a torre de onde saem todas as pistas */}
       {"disco" in M && (M as MundoDisco).torres.map((t, i) => <TorreCentral key={i} c={t} janelas={tex.janelas} />)}
+      {"disco" in M && <Seguro nome="lago seco"><LagoSeco /></Seguro>}
       {/* (06/11) a chegada dos elevadores dos túneis: a casinha no anel de cada torre da ponta (só perto) */}
       {"disco" in M && <Seguro nome="elevadores"><ChegadasElevador M={M as MundoDisco} /><PortaDeserto M={M as MundoDisco} /></Seguro>}
       <points geometry={cidade.aviacao} material={cidade.aviacaoMat} />

@@ -11,7 +11,8 @@
 // BMX ou skate; a moto segue trancada). Na volta, a Kombi está onde ficou
 // parada, de frente pra porta, esperando. Sem cena da Kombi entrando.
 
-import { BOCA } from "../estrada/chao"
+import { BOCA, BOCA_SUBURBIO } from "../estrada/chao"
+import { bocaDoLago, LAGO } from "./historia"
 import type { Desembarque } from "../estrada/ondeParou"
 
 // o caminho antigo (T57, a página /teste/trincheiras): a volta vinha pela barra
@@ -60,6 +61,8 @@ export const foraNaBoca = () => (parada.tem ? fora : null)
 export const PARADA_PADRAO_S = -BOCA.plano - 4
 export function saidaDoTunel() {
   if (parada.tem) return { x: parada.x, z: parada.z, rumo: parada.rumo }
+  // (21/12) no patamar da boca principal do lago seco, de frente pro cano
+  if (!BOCA_SUBURBIO) { const b = bocaDoLago(LAGO.bocas.principal); return { x: b.x - b.ax * 24, z: b.z - b.az * 24, rumo: Math.atan2(b.ax, b.az) } }
   const s = PARADA_PADRAO_S
   return { x: BOCA.x + BOCA.ax * s, z: BOCA.z + BOCA.az * s, rumo: Math.atan2(BOCA.ax, BOCA.az) }
 }

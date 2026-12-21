@@ -17,7 +17,7 @@
 
 import { MEIA_RUA, VOLTA_RUA } from "../disco/corridaRua"
 import { CHAO_LUGARES, GIRO_BAR, SUBURBIO } from "../disco/historia"
-import { naBocaLocal, BOCA } from "./chao"
+import { naBocaLocal, BOCA, BOCA_SUBURBIO } from "./chao"
 import type { LuzesRuinas } from "./luzesRuinas"
 import type { NivelQualidade } from "./qualidade"
 
@@ -79,6 +79,7 @@ export function noLugar(x: number, z: number, folga = 0) {
     const rr = r! + folga
     if ((x - l.x) ** 2 + (z - l.z) ** 2 < rr * rr) return true
   }
+  if (!BOCA_SUBURBIO) return false // (21/12) a boca velha saiu do subúrbio
   const { s, v } = naBocaLocal(x, z)
   return s > -BOCA.comp - 4 - folga && s < BOCA.tunel + 2 && Math.abs(v) < BOCA.meia + 3 + folga
 }
