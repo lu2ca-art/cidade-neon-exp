@@ -20,7 +20,7 @@ import { SHOWS_XENOM, xenomPorId } from "./disco/xenom"
 import { prepararMetro } from "./disco/metro"
 import { VEICULOS } from "./disco/perseguicao"
 import { MOMENTOS, ehMomentoFinal, pedirNascerNoPalco } from "./disco/final"
-import { CHAO_LUGARES, CRATERA, LAGO, beiraCratera, giroPraCratera, type HistoriaDisco } from "./disco/historia"
+import { CHAO_LUGARES, CRATERA, LAGO, SUBURBIO, beiraCratera, giroPraCratera, type HistoriaDisco } from "./disco/historia"
 import { PISTAS } from "./estrada/pistas"
 import { GRAFITES } from "./grafite/grafites"
 
@@ -149,6 +149,8 @@ function discoDa(parte: string): Record<string, unknown> | null {
   if (parte === "livre" || parte === "rachas") return { fase: "livre", holo: true }
   // (21/12, o dono) freio e ré: o mesmo mundo livre, a Kombi no deserto aberto
   if (parte === "freio") return { fase: "livre", holo: true }
+  // (21/12) o deserto solitário: o mapa aberto, pra rodar o deserto à vontade
+  if (parte === "deserto.solitario") return { fase: "livre", holo: true }
   // (T59) a Kombi por dentro: a cidade livre, já na 1ª pessoa (o interior modelado)
   if (parte === "kombi.dentro") return { fase: "livre", holo: true }
   // (T64, lote D) o metrô: a Kombi já foi jogada, a fuga começa ao entrar (prepararMetro);
@@ -225,7 +227,7 @@ export const OFICINA_PARTES = ["oficina.catar", "oficina.painel", "oficina.banca
 const SEM_SHOW = ANTES_DO_FINAL.filter((id) => id !== "lu2ca")
 const ANTES_DO_SHOW = { ...FINAL, missao: "lu2ca", feitas13: SEM_SHOW, passos13: SEM_SHOW.flatMap((id) => [`${id}:arte`, `${id}:jogo`]) }
 
-export const PARTES_TESTE = ["inicio", "minhoca", "casa", "casa.tambor", "casa.holo", "dunas", "subir.voo", "bar", "oficina", "oficina.show", ...OFICINA_PARTES, "subir", "quebra", "quebra.oficina", "perseguicao", "perseguicao.escolher", "perseguicao.gatilho", "nectar", "carreira.feira", "carreira.meio", "mapa.novo", "amigos", "amigos.missao", "chegada", "loja", "loja.roupas", "brecho", "lago.seco", "palcos", "palcos.topo", "xenom", ...SHOWS_XENOM.map((x) => `xenom.${x.id}`), "xenom.album", ...MISSOES_FEIRA.map((m) => `missao.${m}`), "missao.lu2ca.letra", "missao.lu2ca.show", "missao.quadra.batida", "missao.quadra.basquete", "missao.ella.casa", "missao.tuneis.trincheiras", "hyperlapse", ...PECAS_NOVAS, ...MISSOES.map((m) => `missao.${m}`), "livre", "freio", "rachas", "torre", "torre.ponta", "kombi.dentro", "violao", "metro", "metro.tuneis", "grafite", "grafite.livre", "elevador", "elevador.subir", "elevador.terror", "instrumentos", "casa.instrumentos", "recompensa.instrumento", "vitrine.tunel", "vitrine.bar", ...Object.keys(VISITAS), "final", ...MOMENTOS.map((m) => `final.${m}`), "final.show", "mundo.depois", "mundo.depois.tuneis", "mundo.depois.floresta", "instrumentos.kombi", "instrumentos.mundo", "elevador.deserto", "metro.passeio", "metro.violao", "loja.violao", "metro.comprado", "metro.sem-instrumento", "povo.pouco", "povo.meio", "povo.cheio", "entrega.hack", "entrega.incubadoras", "show.bar", "show.tuneis", "show.escada"]
+export const PARTES_TESTE = ["inicio", "minhoca", "casa", "casa.tambor", "casa.holo", "dunas", "subir.voo", "bar", "oficina", "oficina.show", ...OFICINA_PARTES, "subir", "quebra", "quebra.oficina", "perseguicao", "perseguicao.escolher", "perseguicao.gatilho", "nectar", "carreira.feira", "carreira.meio", "mapa.novo", "amigos", "amigos.missao", "chegada", "loja", "loja.roupas", "brecho", "lago.seco", "deserto.solitario", "palcos", "palcos.topo", "xenom", ...SHOWS_XENOM.map((x) => `xenom.${x.id}`), "xenom.album", ...MISSOES_FEIRA.map((m) => `missao.${m}`), "missao.lu2ca.letra", "missao.lu2ca.show", "missao.quadra.batida", "missao.quadra.basquete", "missao.ella.casa", "missao.tuneis.trincheiras", "hyperlapse", ...PECAS_NOVAS, ...MISSOES.map((m) => `missao.${m}`), "livre", "freio", "rachas", "torre", "torre.ponta", "kombi.dentro", "violao", "metro", "metro.tuneis", "grafite", "grafite.livre", "elevador", "elevador.subir", "elevador.terror", "instrumentos", "casa.instrumentos", "recompensa.instrumento", "vitrine.tunel", "vitrine.bar", ...Object.keys(VISITAS), "final", ...MOMENTOS.map((m) => `final.${m}`), "final.show", "mundo.depois", "mundo.depois.tuneis", "mundo.depois.floresta", "instrumentos.kombi", "instrumentos.mundo", "elevador.deserto", "metro.passeio", "metro.violao", "loja.violao", "metro.comprado", "metro.sem-instrumento", "povo.pouco", "povo.meio", "povo.cheio", "entrega.hack", "entrega.incubadoras", "show.bar", "show.tuneis", "show.escada"]
 
 // (T37) a parte aberta nesta carga da página: um link de parte leva direto ao
 // momento dele, sem a chegada do login na casinha (menos a própria "chegada")
@@ -257,6 +259,8 @@ export function aplicarParteDeTeste(): boolean {
   // (09/11) nasce de frente pra arara do brechó, na calçada: a porta olha pro meio do subúrbio (o pouso de LugaresChao)
   if (parte === "brecho") { const l = CHAO_LUGARES.brecho, a = giroPraCratera(l.x, l.z); gravarOndeParou({ t: "chao", x: l.x + Math.sin(a) * 18, z: l.z + Math.cos(a) * 18, rumo: a + Math.PI }) }
   // (21/12) o lago seco: nasce na margem, perto do bar, de frente pro buraco (a parede mais suave)
+  // (21/12) o deserto solitário: nasce onde era o bairro antigo (agora vazio), de costas pro lago, olhando o deserto
+  if (parte === "deserto.solitario") gravarOndeParou({ t: "chao", x: SUBURBIO.x, z: SUBURBIO.z, rumo: giroPraCratera(SUBURBIO.x, SUBURBIO.z) + Math.PI })
   if (parte === "lago.seco") { const a = (LAGO.missoes.rumo0 * Math.PI) / 180, d = beiraCratera(a) + 25, x = CRATERA.x + Math.cos(a) * d, z = CRATERA.z + Math.sin(a) * d; gravarOndeParou({ t: "chao", x, z, rumo: giroPraCratera(x, z) }) }
   if (disco === null) localStorage.removeItem(CHAVE_SAVE)
   // (T02) na carreira, as faixas feitas (o que acende as pistas) batem com as missões feitas

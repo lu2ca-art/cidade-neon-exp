@@ -25,6 +25,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "deserto.solitario",
+    nome: "O deserto solitário: cada construção sozinha no deserto",
+    data: "2026-12-21",
+    tarefa: "deserto solitário",
+    olhar: "Abre onde era o bairro antigo, agora vazio, olhando o deserto. Rode pela ilha: o anel de casinhas e o bairro saíram; sobraram umas 56 ruínas e barracos, cada um sozinho, a 240 m ou mais um do outro. As missões da margem ficam sem vizinho. Bata de Kombi numa ruína: ela gruda e desliza como nos prédios da cidade, mas sem a cerca de luz. Bata também num carro velho do lixão (o rebote é menor).",
+    perguntas: ["O deserto ficou vazio e solitário do jeito que você queria, ou sobrou/faltou construção?", "A distância entre as construções está boa (dá pra ver uma da outra?), ou quer mais longe/mais perto?", "Bater numa ruína (grudar e deslizar, sem cerca) está certo?", "O rebote nos carros velhos do lixão está bom, forte ou fraco demais?"],
+    mais: [{ parte: "lago.seco", nome: "as missões na margem do lago" }],
+  },
+  {
     parte: "hyperlapse",
     nome: "A brisa: drift nos túneis e o hyperlapse",
     data: "2026-12-21",
