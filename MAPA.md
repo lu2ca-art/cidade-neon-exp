@@ -309,7 +309,27 @@ Regra de todas: uma tarefa = uma branch pequena = um commit que dá pra desfazer
 
 ## 7. Lista para aprovar o descarte
 
-Todas as linhas marcadas **DESCARTE** nos anexos, juntadas aqui. **Nada foi apagado.** Marque cada uma com ✅ (pode apagar) ou ❌ (fica). Itens que dependem de uma decisão sua (mapa velho e novo, jogo velho, parque, carro antigo, museu, feel-good, sala-branca) estão marcados nos anexos como DESCARTE *ou* VIRA OUTRA COISA, com a pergunta.
+Em 9 lotes. Nada foi apagado ainda.
+
+**Decisão do dono (30/11/2026):**
+- **Apagar:** lotes 1, 2, 4, 5, 6, 8 (tirar do site) e 9. O lote 7 também, **menos o museu**, que fica.
+- **Ficam de fora dos lotes, sem decisão ainda** (eu não apago): `public/museu/satelite-2.jpg` e `satelite-5.jpg` (o museu fica), `lib/audio-analysis.ts` (o gerador antigo de notas do GUITAR DRIVER), `public/loja-discos/manifest.json`, `STATE_AUDIT_REPORT.md`.
+- **Não apagar o lote 3:** essas missões passam a ser **VIRA OUTRA COISA**. A ideia é trilhar um caminho pra encaixar elas no jogo.
+
+| # | lote | o que é | o jogador nota? |
+|---|---|---|---|
+| 1 | **Peças de interface nunca usadas** | 55 peças prontas que vieram instaladas e ninguém usa (~6 mil linhas) | não |
+| 2 | **Lixo solto e cópias** | prints na raiz, arquivos vazios, cópias idênticas, funções vazias, 2 desenhos de exemplo | não |
+| 3 | **Sobras de missões antigas** (FICAM: vão ser encaixadas no jogo) | Dança do Drew, sinuca contra o Mubarak, vinheta do Xeriff, tutorial de recompensa desligado, os mapas em cartões antigos, o modelo antigo de missões. Nenhuma missão abre | não |
+| 4 | **B4TIDA v1** | as telas antigas do estúdio (bateria, baixo, guitarra, piano, pad, voz, mixagem). O estúdio que abre hoje é o v2 | não |
+| 5 | **O carro antigo** | `/drive`, `/drive-v2`, `/drive-cockpit`, os editores do cockpit e das pistas, a tela hacker (~5 mil linhas). Nada do jogo leva até eles. A Kombi do jogo **não** está aqui (ela fica) | só quem tiver o link direto |
+| 6 | **O celular v1 e o que só ele abria** | a página inicial antiga, `/ligacao`, `/radio`, `/tiktok/final`, `/confirmacao`, os 2 sons de ligação | só quem tiver o link direto |
+| 7 | **Salas escondidas** | FEEL.GOOD, sala branca (o museu **fica**, decisão de 30/11). Escondidas desde outubro | só quem tiver o link direto |
+| 8 | **4 programas antigos da Rádio 222** | `programa-06, 07, 08, 13.mp3` (29 MB). Nenhum código toca. Se você quer guardar o áudio, eu tiro do site e você guarda fora | não |
+| 9 | **A van e testes velhos** | `/van-preview` + o modelo da van, 2 pastas de testes antigos que nada roda | não |
+
+<details>
+<summary>Ver a lista completa, item por item (só se quiser conferir)</summary>
 
 ### A. app/linha/estrada
 - `Corrida.tsx` › `aberta` (596) — sempre devolve `true` (resto de regra antiga). **DESCARTE**.
@@ -361,7 +381,7 @@ Todas as linhas marcadas **DESCARTE** nos anexos, juntadas aqui. **Nada foi apag
 - `app/batida/lib/format.ts` (12) — nome do timbre pra mostrar. **DESCARTE**: só `mixagem` (v1) usa.
 - `app/batida/lib/patterns.ts` (53) — padrões automáticos v1. **DESCARTE**: só componentes v1 usam.
 - `app/batida/lib/useNoteTray.ts` (53) — bandeja de notas v1. **DESCARTE**: só componentes v1 usam.
-- `app/museu/page.tsx` (254) — museu 3D "quem inspira" (pinturas e recortes). Escondido desde 06/10. **DESCARTE** (a confirmar com o dono): ninguém mostra; só `os.tsx` (escondido) aponta.
+- `app/museu/page.tsx` (254) — museu 3D "quem inspira" (pinturas e recortes). Escondido desde 06/10. **FICA** (decisão do dono, 30/11).
 - `app/feel-good/page.tsx` (314) — FEEL.GOOD, ligar música a palavra (b-side), usa o funil antigo. Escondido; o outro link é o `app/page.tsx` morto. **DESCARTE** (a confirmar com o dono).
 - `app/final/sala-branca/page.tsx` (190) — a sala branca do fim (link do álbum). Escondida; o outro link é `tiktok/final` (também morto). **DESCARTE** (a confirmar): o fim do jogo novo é `linha/disco/FinalTela.tsx`.
 - `app/drive/page.tsx` (2.528) — o carro antigo: estrada em canvas, painel, rádio por frequência, missões, mapa, e o celular num iframe que aponta pra `/?screen=home`. **DESCARTE**: só `app/page.tsx` (morto), `app/hacker` (morto) e `app/dev/mobile-preview` levam até ele; e o iframe dele hoje carrega o `/linha` inteiro dentro do carro (porque `/` virou `/linha`).
@@ -485,6 +505,9 @@ Todas as linhas marcadas **DESCARTE** nos anexos, juntadas aqui. **Nada foi apag
 - `docs/linha-222/testes/bar2.mjs`, `beco.mjs`, `carona.mjs`, `chegada.mjs`, `ep2.mjs`, `ep3.mjs`, `fase1.mjs`, `loja.mjs`, `missoes.mjs`, `orcamento-uma.mjs`, `orcamento.mjs`, `passa.mjs`, `plataformas.mjs`, `sala.mjs`, `tutorial.mjs`, `tutorial2.mjs` (4–8 KB cada) — testes de ponta a ponta da Linha 222 de outubro (bar, beco, carona, chegada, episódios 2 e 3, fase 1, loja, missões, orçamento por sala, plataformas, tutorial). **DESCARTE** (ou `docs/arquivo/` se quiser o histórico)
 - `van_orcamento.mjs` — dieta da van (só a `/van-preview` usa a van). **DESCARTE** junto com a `/van-preview`
 - `scripts/linha-testes/LEIA-ME.md`, `carro.mjs`, `direcao.mjs`, `fluxo.mjs`, `garfo.mjs`, `grupo.mjs`, `nucleo.mjs`, `radio.mjs`, `sobre.mjs` (30/09–02/10) — testes de navegador da primeira Linha 222 (chegada, quiz, estações, bifurcação), contra porta 3222. Nada os roda; o fluxo que testam (quiz, estações) não é mais o jogo. **DESCARTE** (ou arquivo)
+
+
+</details>
 
 ---
 
@@ -1684,7 +1707,7 @@ Total desta área: 33 pastas, ~31.300 linhas. As maiores: batida (57 arquivos,
 - `app/youtube/cidade-neon/page.tsx` (314) — STR34M: o clipe com comentários falsos. Visível no celular (página 2). **FICA**
 
 ##### Apps antigos escondidos (estão na lista do celular, mas em `ESCONDIDOS`)
-- `app/museu/page.tsx` (254) — museu 3D "quem inspira" (pinturas e recortes). Escondido desde 06/10. **DESCARTE** (a confirmar com o dono): ninguém mostra; só `os.tsx` (escondido) aponta.
+- `app/museu/page.tsx` (254) — museu 3D "quem inspira" (pinturas e recortes). Escondido desde 06/10. **FICA** (decisão do dono, 30/11).
 - `app/feel-good/page.tsx` (314) — FEEL.GOOD, ligar música a palavra (b-side), usa o funil antigo. Escondido; o outro link é o `app/page.tsx` morto. **DESCARTE** (a confirmar com o dono).
 - `app/final/sala-branca/page.tsx` (190) — a sala branca do fim (link do álbum). Escondida; o outro link é `tiktok/final` (também morto). **DESCARTE** (a confirmar): o fim do jogo novo é `linha/disco/FinalTela.tsx`.
 

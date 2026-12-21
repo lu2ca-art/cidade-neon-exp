@@ -11,23 +11,27 @@ Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, 
 
 ## AGORA
 
-- **Esperando o dono: ler o MAPA.md e decidir.** Dois pedidos:
-  1. Marcar ✅ ou ❌ em cada item da [lista de descarte](MAPA.md#7-lista-para-aprovar-o-descarte).
-  2. Responder 6 perguntas:
-     - O **mapa velho** e o **mapa novo** podem ser aposentados? Hoje o jogo só usa o mapa do disco.
-     - O **jogo velho** (a Linha 222, com o chat e as ligações) volta um dia, ou pode ser arquivado?
-     - O **parque** volta? Hoje ele está desligado, mas o ícone ainda aparece no mapa.
-     - O **carro antigo** (`/drive`, `/drive-v2`, `/drive-cockpit`) e os apps antigos sem caminho no jogo (`/hacker`, `/ligacao`, `/radio`, `/confirmacao`, museu, feel-good, sala-branca): arquivar ou manter?
-     - O painel em `/JRJblGyz9mEDxMLP` está aberto sem senha: fechar, pôr senha ou deixar?
-     - Os editores (`/kombi-editor`, `/cockpit-editor`, `/pistas-editor`) e `/vitrine`, `/cidade`, `/van-preview` estão abertos em lu2ca.art: esconder em produção como o `/teste`?
+- **Tarefa 1: a foto de antes** (ver FILA, item 1).
+
+### Decisões do dono
+
+- **30/11, a lista de descarte:**
+  - **Apagar:** os lotes 1, 2, 4, 5, 6, 8 (tirar do site) e 9. O lote 7 também, **menos o museu**, que fica.
+  - **Não apagar o lote 3** (as missões antigas: Dança do Drew, sinuca do Mubarak, vinheta do Xeriff…): elas vão ser encaixadas no jogo. Foi pro BACKLOG.
+- **Ainda esperando o dono:**
+  - O **mapa velho** e o **mapa novo** podem ser aposentados? Hoje o jogo só usa o mapa do disco.
+  - O **jogo velho** (a Linha 222, com o chat e as ligações) volta um dia, ou pode ser arquivado?
+  - O **parque** volta? Hoje ele está desligado, mas o ícone ainda aparece no mapa.
+  - O painel em `/JRJblGyz9mEDxMLP` está aberto sem senha: fechar, pôr senha ou deixar?
+  - `/kombi-editor`, `/vitrine`, `/cidade` e `/parque` estão abertos em lu2ca.art: esconder em produção, como o `/teste`?
 
 ## FILA
 
 1. **Foto de antes.** Rodar typecheck, build, os 32 testes (os de placa de vídeo no Mac) e `scripts/desempenho`; guardar os números em `RELATORIOS/`. *Pronto quando:* existe um relatório com quais testes passam hoje, o tamanho do download de `/linha` e o FPS de referência.
 2. **Atualizar o mapa automático** (`bun run mapa`). *Pronto quando:* `docs/ARQUITETURA.md` mostra `Corrida.tsx` com 7.650 linhas e o ciclo `trincheiras/fisica ⇄ moto`, e só esse arquivo mudou.
-3. **Descarte, lote 1: código que ninguém importa** (só o aprovado). *Pronto quando:* passa a prova mínima, `bun run mapa` mostra menos órfãos e `bun run deps:check` passa sem as dependências que só eles usavam.
-4. **Descarte, lote 2: assets sem uso** (só o aprovado). *Pronto quando:* a busca pelo nome de cada um não acha nada no código, passa a prova mínima e `public/` fica menor (número no relatório).
-5. **Descarte, lote 3: lixo da raiz e funções vazias** (só o aprovado). *Pronto quando:* passa a prova mínima.
+3. **Descarte de código** (aprovado em 30/11: lotes 1, 2, 4, 5, 6, 7 sem o museu, e 9). *Pronto quando:* passa a prova mínima, `bun run mapa` mostra menos órfãos e `bun run deps:check` passa sem as dependências que só eles usavam.
+4. **Descarte de assets** (aprovado em 30/11: os sons e modelos desses lotes e os 4 programas da Rádio 222). *Pronto quando:* a busca pelo nome de cada um não acha nada no código, passa a prova mínima e `public/` fica menor (número no relatório).
+5. **Descarte do lixo da raiz e das funções vazias** (aprovado em 30/11: lote 2). *Pronto quando:* passa a prova mínima.
 6. **Os provedores antigos só nas salas antigas.** *Pronto quando:* `/linha` abre sem a rodinha do GameFunnel; NECTAR, SINT0NIA e FR3Q_ ainda abrem pelo celular; a fumaça passa.
 7. **A Kombi mora no jogo** (`Kombi.tsx` + `kombi-layout.ts`). *Pronto quando:* passa a prova mínima e o print da cabine antes/depois sai igual.
 8. **Um sorteio só** (`motor/sorteio.ts`). *Pronto quando:* a busca por `16807` acha um arquivo só e os prints da cidade antes/depois saem iguais.
