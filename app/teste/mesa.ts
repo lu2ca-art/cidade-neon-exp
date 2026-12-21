@@ -25,6 +25,14 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "freio",
+    nome: "Freio e ré: as acrobacias viraram freio",
+    data: "2026-12-21",
+    tarefa: "controle",
+    olhar: "No celular, segure os dois lados da tela: a Kombi freia; continue segurando parada e ela vai de ré, e a câmera dá a volta sozinha pra frente dela. Solte um lado: ela segue sem acelerar e vira pro lado que ficou. No teclado, ↑ vai pra frente e ↓ freia e dá ré. No chão a Kombi vai até 140 km/h (turbo ~178); nas pistas continua o dobro do BPM. No ar não tem mais giro nem mortal.",
+    perguntas: ["A freada com os dois lados está forte o bastante?", "A câmera virando na ré ficou suave, sem enjoar?", "Soltar um lado e seguir sem acelerar ficou claro?", "140 km/h no chão ficou bom, ou ficou devagar demais?", "Na moto e no patins (mais lentos agora) o freio e a ré fazem sentido?"],
+  },
+  {
     parte: "livre",
     nome: "O mundo virou o mapa novo: as pistas são voltas de vinil em volta da cratera",
     data: "2026-11-19",
