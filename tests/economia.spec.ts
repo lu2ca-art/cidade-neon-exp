@@ -144,9 +144,10 @@ test("?parte=loja: a loja abre, troca de aba e compra uma roupa", async ({ page 
   await page.locator('[data-item="roupa:bone"]').click()
   await page.locator(".l-loja-btn.is-comprar").click()
   await expect(page.locator(".l-loja-ok")).toBeVisible()
-  await page.waitForTimeout(500)
-  const s = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
-  expect(s.compras).toContain("roupa:bone")
+  // o save é gravado com atraso (ESPERA_GRAVAR, 3 s): espera a compra aparecer nele
+  const lerSave = () => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "null"))
+  await expect.poll(async () => (await lerSave())?.compras ?? [], { timeout: 20_000 }).toContain("roupa:bone")
+  const s = await lerSave()
   expect(s.agua).toBe(460 - ROUPAS.find((r) => r.id === "bone")!.preco)
   await page.locator(".l-loja-fechar").click()
   await page.locator(".l-loja-abas button", { hasText: "carros" }).click()

@@ -14,9 +14,10 @@ test.describe("T59 na cena", () => {
     page.on("pageerror", (e) => erros.push(e.message))
     await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
     await page.goto("/linha?mapa=disco&parte=kombi.dentro&medir")
-    expect(await page.evaluate(() => localStorage.getItem("cn-linha-cam"))).toBe("dentro")
     const bt = page.locator(".l-btn-entrar")
     await expect(bt).toBeVisible({ timeout: 60_000 })
+    // o atalho grava a câmera de dentro quando o jogo hidrata (depois do goto, não junto dele): espera, em vez de ler na hora
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("cn-linha-cam")), { timeout: 20_000 }).toBe("dentro")
     await bt.click()
     await page.waitForFunction(() => !!(window as unknown as { __jogo?: unknown }).__jogo, null, { timeout: 60_000 })
     await page.getByText(/dar\s*partida/i).first().click({ force: true, timeout: 5_000 }).catch(() => {})
