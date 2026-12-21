@@ -148,11 +148,14 @@ function trocar(e: EstadoChuva) { CHUVA_ESTADO.estado = e; CHUVA_ESTADO.t = 0 }
  * Um passo (dt em s, o passo fixo). x, z = onde o jogador está.
  * protegido = a chuva não pega nele agora (no hyperlapse ele é intangível; numa
  * sala, numa cena). A zona continua andando; só a tela e o som ficam limpos.
- * parado = o jogo está pausado (o relógio da chuva não anda)
+ * parado = o jogo está pausado: nos túneis, numa sala, numa missão na tela (o
+ * relógio da chuva não anda e ali ela não existe)
  */
 export function passoChuva(dt: number, x: number, z: number, protegido = false, parado = false) {
   const C = CHUVA_TOXICA, E = CHUVA_ESTADO
-  if (parado) return E.k
+  // pausado (os túneis, uma sala, uma missão na tela): o relógio da chuva para e
+  // ali dentro ela não existe (a tela e o som limpam rapidinho)
+  if (parado) { E.kBruto = 0; E.k = Math.max(0, E.k - dt / C.saiS); return E.k }
   E.t += dt
   if (E.estado === "calma") {
     E.f = 0

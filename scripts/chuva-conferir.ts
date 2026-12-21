@@ -44,6 +44,11 @@ ok(E.estado === "assentada" && E.k > 0.99, "30 s parado na chuva: continua (só 
 // protegido (hyperlapse): a tela limpa, a zona fica
 for (let i = 0; i < 120 * 3; i++) passoChuva(H, p.x, p.z, true)
 ok(E.k === 0 && E.estado === "assentada", "no hyperlapse a chuva não pega (e não some)")
+// nos túneis (pausado): a chuva não existe ali, e a zona espera
+for (let i = 0; i < 120 * 2; i++) passoChuva(H, p.x, p.z)
+const tAntes = E.lancadaT
+for (let i = 0; i < 120 * 3; i++) passoChuva(H, p.x, p.z, false, true)
+ok(E.k === 0 && E.lancadaT === tAntes && E.estado === "assentada", "nos túneis/salas a chuva some da tela e a zona espera")
 // entra no refúgio: dissipa em ~dissipaS
 let td = 0
 while (E.estado !== "calma" && td < 30) { passoChuva(H, alvo.x, alvo.z); td += H }
