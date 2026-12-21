@@ -379,16 +379,28 @@ function corDoChao(X: number, Z: number, y: number, nx: number, ny: number, nz: 
   cor[i * 3] = (sr + (lr - sr) * l) * k; cor[i * 3 + 1] = (sg + (lg - sg) * l) * k; cor[i * 3 + 2] = (sb + (lb - sb) * l) * k
 }
 
+// (21/12, o deserto solitário: "assim como cada item [...] os lixos pelo deserto [...] tenham a
+// mesma física, de bater e ter um rebounce (reduzido por ser um objeto menor)")
+export const LIXO_CFG = {
+  passo: 85, // m da grade do sorteio (era 26: ~1500 peças coladas; agora ~150, cada uma sozinha)
+  solto: 30, // m que cada peça sai do ponto da grade (pra não parecer xadrez)
+  rebote: 0.45, // o tanto do grudar dos prédios que um carro velho dá (vira menos, freia menos, treme menos)
+}
+// a marca do colisor de lixo: o topo do campo bem mais abaixo do chão que o das ruínas (Campo.tsx, ehLixo)
+export const LIXO_SEM_CAMPO = 200
+
 // os objetos do lixão: carros despencados (que não carregavam ninguém) meio
 // enterrados, e pneus. Sempre os mesmos, no mesmo lugar
+// (21/12) espalhados (LIXO_CFG.passo) e os carros batem (colisores, no formato dos prédios)
 export function lixoNoChao(livre: (x: number, z: number) => boolean) {
-  const carros: THREE.Matrix4[] = [], pneus: THREE.Matrix4[] = [], coresCarro: THREE.Color[] = []
+  const carros: THREE.Matrix4[] = [], pneus: THREE.Matrix4[] = [], coresCarro: THREE.Color[] = [], colisores: number[] = []
   const o = new THREE.Object3D()
   const PALETA = ["#5a2f2a", "#3d4a5c", "#6b6150", "#2c2c34", "#7a3b1f", "#41553f", "#8a7d6a"]
   let k = 0
-  for (let x = -1300; x <= 1300; x += 26) for (let z = -1300; z <= 1300; z += 26) {
+  const P = LIXO_CFG.passo
+  for (let x = -1300; x <= 1300; x += P) for (let z = -1300; z <= 1300; z += P) {
     const h1 = hash(x * 0.37, z * 0.53)
-    const jx = x + (hash(x, z) - 0.5) * 22, jz = z + (hash(z, x) - 0.5) * 22
+    const jx = x + (hash(x, z) - 0.5) * LIXO_CFG.solto * 2, jz = z + (hash(z, x) - 0.5) * LIXO_CFG.solto * 2
     const l = zonaLixo(jx, jz)
     if (l < 0.5 || h1 > 0.42 * l || !livre(jx, jz)) continue
     const y = chaoEm(jx, jz)
@@ -397,6 +409,9 @@ export function lixoNoChao(livre: (x: number, z: number) => boolean) {
       o.rotation.set((hash(jx, 1) - 0.5) * 0.9, hash(jz, 2) * Math.PI * 2, (hash(jx, jz) - 0.5) * (hash(k, 3) < 0.2 ? Math.PI : 0.8))
       o.scale.set(1, 1, 1); o.updateMatrix()
       carros.push(o.matrix.clone()); coresCarro.push(new THREE.Color(PALETA[k % PALETA.length]))
+      // a caixa do carro (2 × 4,4 m, ~1,9 de altura) girada com ele
+      const g = o.rotation.y
+      colisores.push(jx, jz, Math.sin(g), Math.cos(g), 1, 2.2, y + 1.9, y, y - LIXO_SEM_CAMPO)
     } else {
       o.position.set(jx, y + 0.15, jz)
       o.rotation.set(Math.PI / 2 + (hash(jx, 4) - 0.5) * 0.6, hash(jz, 5) * Math.PI, 0)
@@ -405,5 +420,5 @@ export function lixoNoChao(livre: (x: number, z: number) => boolean) {
     }
     k++
   }
-  return { carros, pneus, coresCarro }
+  return { carros, pneus, coresCarro, colisores }
 }

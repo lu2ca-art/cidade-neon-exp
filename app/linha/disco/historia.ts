@@ -505,9 +505,11 @@ export const CHAO_LUGARES = {
   // (T57) a reciclagem no deserto: o painel e mais três peças espalhadas no lixão
   // (pega passando, de Kombi ou de patins; disco/achados.ts)
   // (21/12) as peças que caíram dentro do lago seco foram pra fora da beira, no mesmo rumo
-  painel: { x: -526, z: -837, nome: "PAINEL", cor: "#4fc3ff" },
+  // (21/12, o deserto solitário: "cada item também isolado") o painel e o ventilador estavam
+  // colados no bar (79 e 57 m): andaram pra fora, no rumo deles, até 200 m de qualquer lugar (antes -526, -837 e -541, -713)
+  painel: { x: -653, z: -950, nome: "PAINEL", cor: "#4fc3ff" },
   lavadora: { x: -445, z: -1052, nome: "MÁQUINA DE LAVAR", cor: "#c9d3e6" },
-  ventilador: { x: -541, z: -713, nome: "VENTILADOR", cor: "#4fc3ff" },
+  ventilador: { x: -695, z: -615, nome: "VENTILADOR", cor: "#4fc3ff" },
   radio: { x: -569, z: -426, nome: "RÁDIO", cor: "#ff6a35" },
   // (14/11, o dono: "a água bem escassa, mas presente em poucos lugares no deserto")
   // saiu a goteira: a água do motor se coleta no mundo, em três pontos do deserto

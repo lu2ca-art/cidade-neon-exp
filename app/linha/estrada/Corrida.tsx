@@ -79,7 +79,7 @@ import { OficinaLoja, Perfil } from "../disco/Perfil"
 import { ROBOS, Robos } from "../disco/Robos"
 import { ATROPELO, forcaAtropelo, G_DISCO, VIB_ATROPELO } from "./atropelo"
 import { RobosCaidos } from "../disco/RobosCaidos"
-import { COL_PASSO, Campo, type ToqueCampo } from "../disco/Campo"
+import { COL_PASSO, Campo, ehLixo, temCampo, type ToqueCampo } from "../disco/Campo"
 import { guitarLivre } from "../disco/capsula"
 import { episodiosAbertos, luzDosEpisodios } from "../disco/episodios"
 import { MISSOES13, feita13, type MissaoId } from "../disco/portas"
@@ -91,7 +91,7 @@ import { DbeeSugere } from "../disco/DbeeSugere"
 import { VeiculoModelo, VeiculosCena, VeiculosHud, novoEstadoVeiculos, type EstadoVeiculos } from "../disco/Veiculos"
 import { CONFIG_PERSEGUICAO, FALAS_PERSEGUICAO, veiculoPorId } from "../disco/perseguicao"
 import type { ResultadoRacha } from "../disco/corredores"
-import { BOCA, lixoNoChao, passouGabarito } from "./chao"
+import { BOCA, LIXO_CFG, lixoNoChao, passouGabarito } from "./chao"
 import { fundoLago } from "./lago"
 import { materialAreia } from "./areia"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
@@ -514,8 +514,19 @@ type Jogo = {
 // dentro, continua grudada deslizando. Perde um pouco de velocidade só no
 // primeiro toque. Devolve true no primeiro toque (o baque, o som, a faísca)
 // o prédio da última batida (o mais fundo), pra saber o lado de contornar
-const BATEU_EM = { x: 0, z: 0 }
-function grudar(j: Jogo, emp: [number, number], dt: number): boolean {
+const BATEU_EM = { x: 0, z: 0, k: 0 }
+// (21/12, o dono: "quero me sentir num apocalipse; quero que o deserto seja a representação da
+// coisa mais solitária que pode existir na Terra") O CLIMA DO DESERTO: longe da cidade a névoa
+// puxa pra poeira (marrom-cinza, pesada), o céu perde cor e o horizonte fecha um pouco. Só cor
+// e distância da névoa que já existem: nenhuma luz nova, e a névoa mais perto desenha menos
+const DESERTO_CLIMA = {
+  poeira: 0.5, // o quanto a névoa vira poeira (0–1)
+  corPoeira: new THREE.Color("#3b3129"),
+  ceuCinza: 0.35, // o quanto o céu perde a cor (0–1)
+  longe: 2300, // m, até onde a névoa deixa ver no deserto (era 3000)
+}
+// (21/12) f: o tanto do rebote (1 nos prédios; LIXO_CFG.rebote no lixo, que é menor)
+function grudar(j: Jogo, emp: [number, number], dt: number, f = 1): boolean {
   const L = Math.hypot(emp[0], emp[1])
   if (!L || j.rumo === undefined || j.wx === undefined || j.wz === undefined) return false
   const nx = emp[0] / L, nz = emp[1] / L, sg = j.v < 0 ? -1 : 1
@@ -525,12 +536,12 @@ function grudar(j: Jogo, emp: [number, number], dt: number): boolean {
   if (Math.abs(s) < 0.2) { const lado = (j.wx - BATEU_EM.x) * tx + (j.wz - BATEU_EM.z) * tz; s = lado || 1 }
   if (s < 0) { tx = -tx; tz = -tz }
   const alvo = Math.atan2(tx * sg, tz * sg), dif = Math.atan2(Math.sin(alvo - j.rumo), Math.cos(alvo - j.rumo))
-  j.rumo += dif * Math.min(1, dt * 14)
+  j.rumo += dif * Math.min(1, dt * 14 * f)
   const novo = j.tempo - (j.quique ?? -9) > 0.35
   j.quique = j.tempo
   if (novo) {
-    j.v *= 1 - 0.18 * dn * dn
-    j.shake = Math.max(j.shake, 0.1 + 0.15 * -dn)
+    j.v *= 1 - 0.18 * dn * dn * f
+    j.shake = Math.max(j.shake, (0.1 + 0.15 * -dn) * f)
   }
   return novo
 }
@@ -4170,7 +4181,8 @@ function CenaBase({
       fachadas: PAGINAS.filter((p) => !p.lugar).map((p) => { const c = poseLugar(M, { area: p.area, u: p.u, lado: p.lado } as Lugar, `pagina:${p.id}`).centro; return { x: c.x, z: c.z } }),
       parque: areaDoParque(M),
       suburbio: [{ x: centroSub.x, z: centroSub.z }],
-      ruinas: [{ x: SUBURBIO.x, z: SUBURBIO.z }],
+      // (21/12, o deserto solitário) as ruínas estão soltas pela ilha: monta perto de qualquer uma (e da rua da corrida)
+      ruinas: [{ x: SUBURBIO.x, z: SUBURBIO.z }, ...(MD ? ruinasNoMundo(MD).postas.map((p) => ({ x: p.x, z: p.z })) : [])],
       // (ruas-faixa) o centro e a borda que cresceu: longe de todos = o deserto de verdade
       centro: centrosDaCidade(),
     }
@@ -4554,6 +4566,8 @@ function CenaBase({
     if ("disco" in M) colisores.push(...ruinasNoMundo(M as MundoDisco).colisores)
     // (19/11) as casas do anel do subúrbio (casasAnel.ts): a Kombi não atravessa
     if ("disco" in M) { const Md = M as MundoDisco; for (const c of casasDoAnel(Md, ruinasNoMundo(Md).colisores).colisores) colisores.push(c) }
+    // (21/12, o deserto solitário) os carros velhos do lixão batem também, com o rebote menor (ehLixo)
+    if ("disco" in M) for (const c of lixoNoChao((x, z) => M.livre(x, z, 3)).colisores) colisores.push(c)
     return { predios, arcos, fitas, pilares, pilaresQ, postes, luzes, luzMat, reflexos, outdoors, aviacao, aviacaoMat, colisores, postesQ, placas }
   }), [M, circuitos, tex, distI, centrosLugares])
   useLayoutEffect(() => { apagarPostes(cidade, viaApagada) }, [cidade, viaApagada])
@@ -4819,12 +4833,13 @@ function CenaBase({
     // (cada prédio: centro, rumo, meia largura, meio fundo e a altura do topo)
     for (let k = 0; k < c.length; k += COL_PASSO) { const key = `${Math.floor(c[k] / CEL)},${Math.floor(c[k + 1] / CEL)}`; let l = g.get(key); if (!l) g.set(key, (l = [])); l.push(k) }
     // y: a altura de quem testa (a câmera numa pista elevada passa por cima do prédio baixo)
-    return (x: number, z: number, raio: number, y = -Infinity): [number, number] | null => {
+    // soPredio: a câmera não esbarra no lixo (um carro velho no chão não puxa ela)
+    return (x: number, z: number, raio: number, y = -Infinity, soPredio = false): [number, number] | null => {
       const cx = Math.floor(x / CEL), cz = Math.floor(z / CEL)
       // a caixa do prédio, girada com a rua: z local = a tangente, x local = o lado
       let ex = 0, ez = 0, bateu = false, fundo = 0
       for (let a2 = -2; a2 <= 2; a2++) for (let b2 = -2; b2 <= 2; b2++) for (const k of g.get(`${cx + a2},${cz + b2}`) ?? []) {
-        if (y > c[k + 6] + 1) continue
+        if (y > c[k + 6] + 1 || (soPredio && ehLixo(c, k))) continue
         const dx = x + ex - c[k], dz = z + ez - c[k + 1], tx = c[k + 2], tz = c[k + 3], hw = c[k + 4], hd = c[k + 5]
         const lx = dx * tz - dz * tx, lz = dx * tx + dz * tz
         const qx = Math.max(-hw, Math.min(hw, lx)), qz = Math.max(-hd, Math.min(hd, lz))
@@ -4836,7 +4851,7 @@ function CenaBase({
           if (sx < sz) { px = Math.sign(lx) || 1; pz = 0; d = -sx } else { px = 0; pz = Math.sign(lz) || 1; d = -sz }
         } else { px /= d; pz /= d }
         const m = raio - d
-        if (m > fundo) { fundo = m; BATEU_EM.x = c[k]; BATEU_EM.z = c[k + 1] }
+        if (m > fundo) { fundo = m; BATEU_EM.x = c[k]; BATEU_EM.z = c[k + 1]; BATEU_EM.k = k }
         ex += (px * tz + pz * tx) * m; ez += (-px * tx + pz * tz) * m; bateu = true
       }
       return bateu ? [ex, ez] : null
@@ -5574,7 +5589,7 @@ function CenaBase({
       // (21/12) no hyperlapse ela fica intangível: atravessa os prédios
       const empurra = j.hyper ? null : bater(nx, nz, 1.5)
       // (disco, T43) o campo de força: gruda e segue o rumo mais perto
-      if (empurra && "disco" in M) { nx += empurra[0]; nz += empurra[1]; if (grudar(j, empurra, dt)) vib(10) }
+      if (empurra && "disco" in M) { nx += empurra[0]; nz += empurra[1]; if (grudar(j, empurra, dt, ehLixo(cidade.colisores, BATEU_EM.k) ? LIXO_CFG.rebote : 1)) vib(10) }
       else if (empurra) {
         nx += empurra[0]; nz += empurra[1]
         j.dRaspa += dt
@@ -5913,8 +5928,9 @@ function CenaBase({
         const emp = j.hyper ? null : bater(j.wx, j.wz, 1.6, j.y) // (21/12) intangível no hyperlapse
         if (emp) {
           j.wx += emp[0]; j.wz += emp[1]
-          if (grudar(j, emp, dt)) vib(10)
-          const tq = campoToque.current; tq.t = j.tempo; tq.x = j.wx - emp[0] * 0.6 / Math.hypot(emp[0], emp[1]); tq.y = j.y + 1; tq.z = j.wz - emp[1] * 0.6 / Math.hypot(emp[0], emp[1])
+          if (grudar(j, emp, dt, ehLixo(cidade.colisores, BATEU_EM.k) ? LIXO_CFG.rebote : 1)) vib(10)
+          // (21/12) no prédio do deserto (sem cerca à vista) a física é a mesma, mas nada brilha
+          if (temCampo(cidade.colisores, BATEU_EM.k)) { const tq = campoToque.current; tq.t = j.tempo; tq.x = j.wx - emp[0] * 0.6 / Math.hypot(emp[0], emp[1]); tq.y = j.y + 1; tq.z = j.wz - emp[1] * 0.6 / Math.hypot(emp[0], emp[1]) }
         }
         pouso = MD.pousar(j.wx, j.wz, j.y, Math.sin(j.rumo), Math.cos(j.rumo))
         // (LU2CA 20/10: "a exploração por propulsão bem livre, sem amarras aos
@@ -6805,7 +6821,7 @@ function CenaBase({
         // prédio no caminho: entra NA HORA (nunca atravessa parede) e volta devagar
         const dx = tmp.alvo.x - car.position.x, dz = tmp.alvo.z - car.position.z, L = Math.hypot(dx, dz)
         let fAlvo = 1
-        for (let s2 = 2; s2 < L; s2 += 0.75) if (bater(car.position.x + (dx * s2) / L, car.position.z + (dz * s2) / L, 0.6, cz.y + 1.3 + (tmp.alvo.y - cz.y - 1.3) * (s2 / L))) { fAlvo = Math.min(1, Math.max(4, s2 - 1) / L); break }
+        for (let s2 = 2; s2 < L; s2 += 0.75) if (bater(car.position.x + (dx * s2) / L, car.position.z + (dz * s2) / L, 0.6, cz.y + 1.3 + (tmp.alvo.y - cz.y - 1.3) * (s2 / L), true)) { fAlvo = Math.min(1, Math.max(4, s2 - 1) / L); break }
         cd.enc = fAlvo < cd.enc ? fAlvo : cd.enc + (fAlvo - cd.enc) * Math.min(1, dt * 1.5)
         // desliza pelo próprio braço (do teto da Kombi até a câmera): o ângulo
         // fica o mesmo e ela continua no mesmo lugar da tela, só que maior
@@ -7099,8 +7115,13 @@ function CenaBase({
       if (deDia) dirRef.current.color.setRGB(1, 0.93 - 0.4 * quente, 0.84 - 0.62 * quente)
       else dirRef.current.color.set("#b9ccff")
     }
-    ceuMat.uniforms.topoC.value.set(ch.topo[0], ch.topo[1], ch.topo[2])
-    ceuMat.uniforms.meioC.value.set(ch.meio[0], ch.meio[1], ch.meio[2])
+    // (21/12, o deserto solitário) no deserto o céu perde a cor (desertoK, do quadro anterior)
+    {
+      const cz = desertoK.current * DESERTO_CLIMA.ceuCinza, t = ch.topo, m = ch.meio
+      const gt = ((t[0] + t[1] + t[2]) / 3) * 0.85, gm = ((m[0] + m[1] + m[2]) / 3) * 0.85
+      ceuMat.uniforms.topoC.value.set(t[0] + (gt - t[0]) * cz, t[1] + (gt - t[1]) * cz, t[2] + (gt - t[2]) * cz)
+      ceuMat.uniforms.meioC.value.set(m[0] + (gm - m[0]) * cz, m[1] + (gm - m[1]) * cz, m[2] + (gm - m[2]) * cz)
+    }
     ceuMat.uniforms.noite.value = ch.noite
     alvoCeu.multiplyScalar(ch.tinta)
     alvoNevoa.lerp(diaNevoa, (1 - ch.noite) * 0.75)
@@ -7114,6 +7135,7 @@ function CenaBase({
     const kk = Math.min(1, dt * (0.9 + j.impacto * 9))
     j.impacto = Math.max(0, j.impacto - dt * 0.8)
     const fog = scene.fog as THREE.Fog | null
+    alvoNevoa.lerp(DESERTO_CLIMA.corPoeira, dk * DESERTO_CLIMA.poeira) // (21/12) a poeira do deserto
     if (fog) fog.color.lerp(alvoNevoa, kk)
     // no deserto a névoa vai longe: a cidade inteira lá no horizonte
     if (fog) {
@@ -7121,7 +7143,7 @@ function CenaBase({
       // (27/10) no drone a névoa sobe junto (a rua embaixo fica nítida; o horizonte some)
       const dA = DRONE.alt * DRONE.e, rf = Math.min(1, dt * (DRONE.k > 0 && DRONE.k < 1 ? 5 : 0.6))
       // (v2: a cidade inteira lá de cima; a névoa começa depois dela)
-      fog.far += ((longe ? 3000 : 950) + dA * 2.6 - fog.far) * rf
+      fog.far += ((longe ? 3000 - (3000 - DESERTO_CLIMA.longe) * dk : 950) + dA * 2.6 - fog.far) * rf
       fog.near += ((longe ? 250 : 70) + dA * 1.1 - fog.near) * rf
     }
     // (ruas-faixa) as quadras de prédios depois da névoa não vão pra placa (o
@@ -7423,7 +7445,8 @@ function CenaBase({
       {"disco" in M && <Perto nome="ruínas" raio={SUBURBIO.r + 700} pontos={pertoDe.ruinas}><Seguro nome="ruínas"><Suspense fallback={null}><RuinasSuburbio M={M as MundoDisco} hora={horaCeuRef} /></Suspense></Seguro><Seguro nome="corrida de rua"><CorridaRuaCena chao={(M as MundoDisco).chaoEm} jogo={jogo as unknown as React.RefObject<{ wx?: number; wz?: number; rumo?: number; v: number; vx?: number; voo?: boolean; tempo: number }>} comb={combRef} /></Seguro></Perto>}
       {/* (19/11) o anel do subúrbio em volta da cratera, cheio de casinhas como no mapa ilustrado */}
       {"disco" in M && <Seguro nome="casas do anel"><CasasAnel M={M as MundoDisco} /></Seguro>}
-      <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>
+      {/* (21/12, o deserto solitário: "não tem cidade, não é uma vila") o bloco dos 101 prédios saiu do disco (ficava no ar, em cima do lago seco) */}
+      {!("disco" in M) && <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>}
       <Estatico>
       <primitive object={cidade.postes} />
       <primitive object={cidade.reflexos} />
