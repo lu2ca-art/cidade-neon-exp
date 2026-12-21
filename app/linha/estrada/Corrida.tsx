@@ -171,6 +171,7 @@ import { TunelCosmico } from "../brisa/TunelCosmico"
 import { definirAlvoChuva, lancarChuva, passoChuva } from "../chuva/chuva"
 import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
+import { ChuvaToxica } from "../chuva/ChuvaToxica"
 
 // (16/10, LU2CA: "aumentar a velocidade como um todo") 46 → 55,6 m/s; (17/10,
 // REA do Horizon Drive: "a Kombi está muito lenta") 69,4 m/s = 250 km/h de verdade
@@ -7593,6 +7594,8 @@ function CenaBase({
       </group>
       <Seguro nome="lente"><Cinema maxLente={NIVEIS[qual].lente} /></Seguro>
       <TunelCosmico />
+      {/* (21/12) a parede da chuva tóxica, vista de longe (chuva/ChuvaToxica) */}
+      {"disco" in M && <ChuvaToxica />}
     </>
   )
 }
