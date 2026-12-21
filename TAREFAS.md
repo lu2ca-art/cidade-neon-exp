@@ -1,0 +1,60 @@
+# TAREFAS da reorganização
+
+Quem abrir este projeto lê este arquivo primeiro e atualiza ao terminar cada tarefa.
+O mapa completo (o que é cada arquivo, os problemas, a proposta) está em [MAPA.md](MAPA.md).
+Regra de cada tarefa: uma branch pequena, nada apagado sem aprovação do dono, e a prova antes de mover pra FEITO.
+**Prova mínima de toda tarefa:** `bun run typecheck` e `bun run build` sem erro, o teste de fumaça passando e `/linha` abrindo com a Kombi andando.
+
+(Este arquivo cuida só da reorganização do código. A fila do jogo, com as ideias, as missões e a arte, continua no [BACKLOG.md](BACKLOG.md).)
+
+---
+
+## AGORA
+
+- **Esperando o dono: ler o MAPA.md e decidir.** Dois pedidos:
+  1. Marcar ✅ ou ❌ em cada item da [lista de descarte](MAPA.md#7-lista-para-aprovar-o-descarte).
+  2. Responder 6 perguntas:
+     - O **mapa velho** e o **mapa novo** podem ser aposentados? Hoje o jogo só usa o mapa do disco.
+     - O **jogo velho** (a Linha 222, com o chat e as ligações) volta um dia, ou pode ser arquivado?
+     - O **parque** volta? Hoje ele está desligado, mas o ícone ainda aparece no mapa.
+     - O **carro antigo** (`/drive`, `/drive-v2`, `/drive-cockpit`) e os apps antigos sem caminho no jogo (`/hacker`, `/ligacao`, `/radio`, `/confirmacao`, museu, feel-good, sala-branca): arquivar ou manter?
+     - O painel em `/JRJblGyz9mEDxMLP` está aberto sem senha: fechar, pôr senha ou deixar?
+     - Os editores (`/kombi-editor`, `/cockpit-editor`, `/pistas-editor`) e `/vitrine`, `/cidade`, `/van-preview` estão abertos em lu2ca.art: esconder em produção como o `/teste`?
+
+## FILA
+
+1. **Foto de antes.** Rodar typecheck, build, os 32 testes (os de placa de vídeo no Mac) e `scripts/desempenho`; guardar os números em `RELATORIOS/`. *Pronto quando:* existe um relatório com quais testes passam hoje, o tamanho do download de `/linha` e o FPS de referência.
+2. **Atualizar o mapa automático** (`bun run mapa`). *Pronto quando:* `docs/ARQUITETURA.md` mostra `Corrida.tsx` com 7.650 linhas e o ciclo `trincheiras/fisica ⇄ moto`, e só esse arquivo mudou.
+3. **Descarte, lote 1: código que ninguém importa** (só o aprovado). *Pronto quando:* passa a prova mínima, `bun run mapa` mostra menos órfãos e `bun run deps:check` passa sem as dependências que só eles usavam.
+4. **Descarte, lote 2: assets sem uso** (só o aprovado). *Pronto quando:* a busca pelo nome de cada um não acha nada no código, passa a prova mínima e `public/` fica menor (número no relatório).
+5. **Descarte, lote 3: lixo da raiz e funções vazias** (só o aprovado). *Pronto quando:* passa a prova mínima.
+6. **Os provedores antigos só nas salas antigas.** *Pronto quando:* `/linha` abre sem a rodinha do GameFunnel; NECTAR, SINT0NIA e FR3Q_ ainda abrem pelo celular; a fumaça passa.
+7. **A Kombi mora no jogo** (`Kombi.tsx` + `kombi-layout.ts`). *Pronto quando:* passa a prova mínima e o print da cabine antes/depois sai igual.
+8. **Um sorteio só** (`motor/sorteio.ts`). *Pronto quando:* a busca por `16807` acha um arquivo só e os prints da cidade antes/depois saem iguais.
+9. **Um ruído só e o vibrar no lugar certo** (`som/ruido.ts`, `som/vibrar.ts`). *Pronto quando:* não sobra nenhuma cópia do ajudante de ruído, e os testes `trincheiras` e `mesa` passam.
+10. **O motor comum sai de `estrada/`.** *Pronto quando:* `bun run mapa` mostra `interior/`, `disco/` e as salas sem importar essas peças de `estrada/`; passa a prova mínima.
+11. **Desfazer os ciclos pequenos** (`som ⇄ tons`, `som ⇄ musicaContinua`, `portas ⇄ episodios`, `fisica ⇄ moto`, `os ⇄ recursos`). *Pronto quando:* `bun run mapa` não lista mais esses ciclos.
+12. **Desfazer o nó grande** (`Save` → `jogo/tipos.ts`, `jogoVelho()` → `jogo/modo.ts`). *Pronto quando:* o ciclo `estado ⇄ … ⇄ roteiros` some do mapa e os testes `recompensas`, `missoes-pessoas` e `portas` passam.
+13. **O jogo e as salas param de se importar um ao outro.** *Pronto quando:* `bun run mapa` mostra `app/linha` sem usar `app/teste` e as salas sem usar `app/linha`; os testes `show` e `palcos` passam.
+14. **Os mapas velho e novo** (só se aprovado). *Pronto quando:* `/linha` abre no mapa do disco, `?mapa=velho` mostra um aviso em vez de quebrar, e os testes `gps` e `rotatoria` passam.
+15. **O jogo velho carregado só quando pedido** (ou arquivado, conforme a decisão do dono). *Pronto quando:* o download de `/linha` diminui (número antes/depois) e `?mapa=velho` ainda abre o chat, se o jogo velho for mantido.
+16. **`page.tsx`: tirar o save.** *Pronto quando:* `page.tsx` tem menos linhas, `recompensas` passa e um save antigo do navegador continua abrindo.
+17. **`page.tsx`: tirar o rádio e os avisos.** *Pronto quando:* a rádio toca e troca de faixa (teste `trilha`) e os avisos aparecem.
+18. **`page.tsx`: um estado de cena só.** *Pronto quando:* os ~35 interruptores viram um, os testes `portas`, `show`, `kombi-interior`, `tuneis` e `quebra` passam, e `page.tsx` fica abaixo de 1.500 linhas.
+19. **`page.tsx`: o roteador e as telas por cima em `cenas/`.** *Pronto quando:* `page.tsx` fica abaixo de 400 linhas e os 32 testes passam.
+20. **`Corrida.tsx`: tirar a física.** *Pronto quando:* o FPS fica igual (±5%) e os testes `rachas`, `perseguicao` e `rotatoria` passam.
+21. **`Corrida.tsx`: tirar a câmera e a música das pistas.** *Pronto quando:* os prints de câmera antes/depois saem iguais e o teste `trilha` passa.
+22. **`Corrida.tsx`: tirar o HUD, os gatilhos e a montagem da cidade.** *Pronto quando:* `Corrida.tsx` fica abaixo de 800 linhas, o desempenho fica igual e todos os testes passam.
+23. **O Holo em pedaços** (`ui/holo/`). *Pronto quando:* os testes `nexo-notch` e `tutorial-holo` passam e os prints 390x844 e 1280x800 saem iguais.
+24. **`disco/` repartido** em `historia/` e `cenas/`. *Pronto quando:* não sobra arquivo solto em `disco/`, `bun run mapa` não mostra ciclo novo e todos os testes passam.
+25. **Todas as falas em `historia/textos/`.** *Pronto quando:* a busca por falas conhecidas ("222 FM", D-Bee, o mecânico) acha só arquivos dessa pasta.
+26. **Cópias de desenho e materiais** (`Pessoa`, `CasaDeserto`, `matsSala`, `pinta`, `texPlaca`, `juntar`/`caixa`/`cil`). *Pronto quando:* cada um existe uma vez só e os prints dos lugares antes/depois saem iguais.
+27. **`linha.css` dividido.** *Pronto quando:* os prints do celular, do chat e das cenas antes/depois saem iguais.
+28. **Foto de depois** (repetir a tarefa 1). *Pronto quando:* o relatório compara antes e depois (linhas, ciclos, órfãos, download e FPS) e nenhum teste que passava antes falha.
+
+## FEITO
+
+- **O mapa do código** · 27/11/2026 · branch `reorganizacao`
+  - Entregue: [MAPA.md](MAPA.md), com os 1.203 arquivos marcados FICA / VIRA OUTRA COISA / DESCARTE, os 10 sistemas, as variáveis globais, os problemas, a proposta de pastas e as 28 tarefas. Também este TAREFAS.md.
+  - Prova: uma busca automática confirmou que todo arquivo do git aparece no MAPA.md, e nenhum código foi alterado (o commit só tem esses 2 arquivos).
+  - Veredito do dono: ☐ bom ☐ ruim ☐ melhorar. Comentário: ______
