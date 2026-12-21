@@ -7582,7 +7582,7 @@ function CenaBase({
           {vModelo ? <VeiculoModelo v={vModelo} /> : (
           <Seguro nome="kombi" reserva={<><Kombi222 turbo={kTurbo} velocidade={kVel} esterco={kEsterco} /><Cupula /></>}>
             <Suspense fallback={<><Kombi222 turbo={kTurbo} velocidade={kVel} esterco={kEsterco} /><Cupula /></>}>
-              <KombiHerbal paineis={!semPaineis} />
+              <KombiHerbal paineis={!semPaineis} ferrugem />
               <Kombi222 turbo={kTurbo} velocidade={kVel} esterco={kEsterco} soEfeitos />
             </Suspense>
           </Seguro>
