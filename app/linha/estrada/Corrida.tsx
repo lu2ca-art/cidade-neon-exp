@@ -165,6 +165,8 @@ import { EmQuadras, GradeXZ, QUADRA_DISCO, copiarFita, cortarPelaNevoa, fitaEmQu
 import { DISTRITOS, hexRgb, type Distrito } from "./distritos"
 import { FRASE_GERAL, Outdoors, type Outdoor } from "./Outdoors"
 import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
+import { BRISA, brisaEm, suave as suaveBrisa } from "../brisa/brisa"
+import { TunelCosmico } from "../brisa/TunelCosmico"
 
 // (16/10, LU2CA: "aumentar a velocidade como um todo") 46 → 55,6 m/s; (17/10,
 // REA do Horizon Drive: "a Kombi está muito lenta") 69,4 m/s = 250 km/h de verdade
@@ -5360,7 +5362,9 @@ function CenaBase({
       // (20/10) o HYPERLAPSE: chegou a 4×, pula pra 10× (o salto) e continua
       // subindo (roda cada vez mais rápido); o freio tira ela de lá
       if ("disco" in M) {
-        if (!j.hyper && j.v >= 4 * vmax && !j.ar) { j.hyper = true; j.hyperT = 0; j.v = 10 * vmax; emb = j.v - vmax; j.flash = 1; j.shake = 1.2; vib([30, 20, 30, 20, 120]); motor?.whoosh() }
+        // (21/12, o dono: "é um estado de sonho, fora do tempo") sem flash, sem
+        // tremor, sem vibrar: a entrada é o túnel cósmico chegando devagar (brisa/)
+        if (!j.hyper && j.v >= 4 * vmax && !j.ar) { j.hyper = true; j.hyperT = 0; j.v = 10 * vmax; emb = j.v - vmax }
         if (j.hyper) {
           j.hyperT = (j.hyperT ?? 0) + dt
           j.v *= 1 + 0.06 * dt
@@ -7005,14 +7009,19 @@ function CenaBase({
     // da pista; abre a câmera, a lente e as linhas de velocidade
     if ("disco" in M) {
       const mult = j.vBase ? Math.max(0, j.v / j.vBase) : 0
-      const alvoK = intensidade(mult, !!j.hyper, j.hyperT ?? 0)
+      // (21/12) a brisa: no hyperlapse o túnel cósmico (brisa/TunelCosmico) envolve a
+      // Kombi; as linhas de velocidade, a lente e a câmera se acalmam e o tremor some
+      brisaEm(car.position.x, car.position.y, car.position.z, !!j.hyper)
+      const calma = 1 - 0.92 * suaveBrisa(BRISA.a)
+      if (BRISA.a > 0) j.shake = 0
+      const alvoK = intensidade(mult, !!j.hyper, j.hyperT ?? 0) * calma
       VELO.k += (alvoK - VELO.k) * Math.min(1, dt * (alvoK > VELO.k ? 3 : 1.5))
       if (j.hyper) j.psi = Math.max(j.psi ?? 0, Math.min(1, 0.5 + (j.hyperT ?? 0) * 0.05))
       const hl = hyperEl.current ?? (hyperEl.current = document.querySelector<HTMLElement>(".l-hyper"))
       if (hl) {
         const k = VELO.k
         hyperFase.current += dt * (0.6 + k * k * 6)
-        const op = Math.min(1, k * 1.1)
+        const op = Math.min(1, k * 1.1) * calma
         if (op < 0.01) { if (hl.style.opacity !== "0") hl.style.opacity = "0" }
         else {
           hl.style.opacity = op.toFixed(3)
@@ -7563,6 +7572,7 @@ function CenaBase({
         <pointLight position={[0, 2.6, 0.8]} color="#ffe9e4" intensity={75} distance={26} decay={2} />
       </group>
       <Seguro nome="lente"><Cinema maxLente={NIVEIS[qual].lente} /></Seguro>
+      <TunelCosmico />
     </>
   )
 }
