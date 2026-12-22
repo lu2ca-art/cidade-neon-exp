@@ -12,7 +12,7 @@
 import { useEffect, useMemo } from "react"
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import { CRATERA, LAGO, beiraCratera } from "../disco/historia"
+import { CRATERA, LAGO, beiraLago } from "../disco/historia"
 import { chaoEm } from "./chao"
 import { bocasDoLago, yDaBoca } from "./lago"
 
@@ -61,7 +61,7 @@ export function montarLagoSeco() {
   // fundo (seguindo o chão, um pouco acima) e sai pra fora, pra cidade ──
   const rc = LAGO.centrais.cano
   for (const g of LAGO.centrais.rumos) {
-    const a = (g * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), B = beiraCratera(a)
+    const a = (g * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), B = beiraLago(a)
     const ponto = (d: number) => { const x = CRATERA.x + ca * d, z = CRATERA.z + sa * d; return new THREE.Vector3(x, chaoEm(x, z) + rc * 0.8, z) }
     // o cano: do fundo plano até a beira e mais 260 m pra fora (o chão de fora)
     const pts: THREE.Vector3[] = []

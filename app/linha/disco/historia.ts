@@ -430,10 +430,19 @@ export const ILHA = { x: CRATERA.x, z: CRATERA.z, r: 3300, fundo: 2150, beira: 1
 export const naIlha = (x: number, z: number, margem = 0) => Math.hypot(x - ILHA.x, z - ILHA.z) < ILHA.r - margem
 // (21/12, o dono: "a cratera é um lago muito profundo que secou: as centrais de sucção
 // puxam a água pra cidade") O LAGO SECO: a cratera vira um buraco de verdade, um cone
-// irregular que segue a beira (beiraCratera). O desenho e a física: estrada/lago.ts.
+// irregular que segue a beira (beiraLago; desde 22/12 redonda, antes beiraCratera). O desenho e a física: estrada/lago.ts.
 // TUDO que o painel do dono edita mora aqui (um lugar só, pra sincronizar depois).
 // Rumos em graus, rumo = atan2(z - cz, x - cx) a partir do centro da cratera
 export const LAGO = {
+  // (22/12, o dono: "grande demais e bizarro", opção B) A BEIRA: redonda, um pouco irregular,
+  // centro na cratera. beira(a) = raio × (1 + Σ amp·sin(k·a + fase)), a = rumo em radianos.
+  // Raio médio 600 m (≈1,2 km de largura, ~4 km de volta); sem bicos (antes a beira da cratera, 293–1354 m)
+  raio: 600,
+  ondas: [
+    { amp: 0.1, k: 3, fase: 0.7 },
+    { amp: 0.06, k: 5, fase: 2.1 },
+    { amp: 0.03, k: 9, fase: 0.3 },
+  ],
   fundo: 420, // m abaixo do chão, no meio
   fundoPlano: 120, // m, o raio do fundo plano (o rio seco, "o centro da flor")
   // a forma da parede: profundidade = fundo × (1 - u)^forma, u = (d - fundoPlano)/(beira - fundoPlano)
@@ -458,16 +467,22 @@ export const LAGO = {
   missoes: { rumo0: -142.5, fora: 70, desvio: 95 },
 }
 const GRAU = Math.PI / 180
+// a beira do lago seco no rumo `a` (radianos, atan2(dz, dx)): m do centro (CRATERA.x/z)
+export function beiraLago(a: number) {
+  let f = 1
+  for (const o of LAGO.ondas) f += o.amp * Math.sin(o.k * a + o.fase)
+  return LAGO.raio * f
+}
 // a profundidade do lago (m, positiva) a `d` m do centro, no rumo `a` (radianos)
 export function fundoLagoEm(a: number, d: number) {
   if (d <= LAGO.fundoPlano) return LAGO.fundo
-  const B = beiraCratera(a)
+  const B = beiraLago(a)
   if (d >= B) return 0
   return LAGO.fundo * Math.pow(1 - (d - LAGO.fundoPlano) / (B - LAGO.fundoPlano), LAGO.forma)
 }
 // a boca n (0–2): o rumo (rad), a distância do centro até a frente dela e o ponto
 export function bocaDoLago(n: number) {
-  const a = LAGO.bocas.rumos[n] * GRAU, B = beiraCratera(a)
+  const a = LAGO.bocas.rumos[n] * GRAU, B = beiraLago(a)
   const u = 1 - Math.pow(LAGO.bocas.altura, 1 / LAGO.forma)
   const d = LAGO.fundoPlano + u * (B - LAGO.fundoPlano)
   return { n, a, d, ax: Math.cos(a), az: Math.sin(a), x: CRATERA.x + Math.cos(a) * d, z: CRATERA.z + Math.sin(a) * d, fundo: LAGO.fundo * LAGO.bocas.altura }
@@ -481,9 +496,11 @@ export const CHAO_LUGARES = {
   // disco); os que caíam em pista/torre (M.livre) ou na rua da corrida andaram até 95 m
   // (a peças do lixão abriram junto; o pé da torre 1, o destino do final, foi com a torre)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 1: o ponto da margem (scripts/lago-missoes.ts; antes -640, -826)
-  bar: { x: -561, z: -766, nome: "O COPO", cor: "#ff6a35" },
+  // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes -561, -766)
+  bar: { x: -224, z: -523, nome: "O COPO", cor: "#ff6a35" },
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 2: o ponto da margem (scripts/lago-missoes.ts; antes 215, 1393)
-  oficina: { x: 80, z: -1267, nome: "OFICINA", cor: "#ff9000" },
+  // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 80, -1267)
+  oficina: { x: 170, z: -791, nome: "OFICINA", cor: "#ff9000" },
   palco: { x: 1067, z: -1157, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11, o dono) o último show é no centro do deserto: o trecho mais plano entre a
   // casa da D-Bee e a borda do mapa, longe das pistas e dos morros (disco/final.ts)
@@ -530,16 +547,19 @@ export const CHAO_LUGARES = {
   // (disco/abertos.ts). Longe uns dos outros (90 m ou mais), fora da rua da
   // corrida (40 m ou mais) e das pistas (conferido com M.livre). docs/suburbio-lugares.md
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 3 (a quadra do Alohan): o ponto da margem (scripts/lago-missoes.ts; antes 413, -1309)
-  ginasio: { x: 949, z: -1012, nome: "GINÁSIO", cor: "#ff9000" },
+  // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 949, -1012)
+  ginasio: { x: 604, z: -687, nome: "GINÁSIO", cor: "#ff9000" },
   galeria: { x: 1586, z: 32, nome: "GALERIA", cor: "#3d7bff" },
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 4 (o Mubarak): o ponto da margem (scripts/lago-missoes.ts; antes -386, 223)
-  discos: { x: 1252, z: -140, nome: "DISCOS", cor: "#ffc857" },
+  // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 1252, -140)
+  discos: { x: 923, z: -332, nome: "DISCOS", cor: "#ffc857" },
   batida: { x: -383, z: 899, nome: "BATIDA", cor: "#ff6b6b" },
   flores: { x: 1370, z: -572, nome: "FLORES", cor: "#5dffa0" },
   brecho: { x: 1005, z: 418, nome: "BRECHÓ", cor: "#ff3fb0" },
   // (09/11, ep. 5) a feira do Tony Gordo: a rua das barracas, entre o bar e a oficina (disco/FeiraRua.tsx)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 5 (o Tony Gordo): o ponto da margem (scripts/lago-missoes.ts; antes 882, 1230)
-  feira: { x: 658, z: 23, nome: "FEIRA", cor: "#ff3fb0" },
+  // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 658, 23)
+  feira: { x: 1012, z: 103, nome: "FEIRA", cor: "#ff3fb0" },
 } as const
 export type LugarChao = keyof typeof CHAO_LUGARES
 // (09/11) a porta do bar vira pro deserto (quem chega vem de lá), e não pro centro da cidade

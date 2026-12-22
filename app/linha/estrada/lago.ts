@@ -1,6 +1,6 @@
 // O LAGO SECO (21/12, o dono: "a cratera é um lago muito profundo que secou porque
 // as centrais de sucção puxam a água pra cidade"). A cratera vira um buraco de
-// verdade: um cone irregular que segue a beira real (historia.ts, beiraCratera),
+// verdade: um cone irregular que segue a beira (historia.ts, beiraLago: redonda desde 22/12),
 // fundo plano no meio (o rio seco, o centro da flor) e, na parede, as 3 bocas dos
 // túneis (os canos gigantes) com um patamar plano na frente de cada uma.
 // Os números moram em historia.ts (LAGO): é lá que o painel do dono mexe.
@@ -13,7 +13,7 @@
 // Só contas (sem React).
 
 import * as THREE from "three"
-import { CRATERA, LAGO, beiraCratera, bocaDoLago, fundoLagoEm } from "../disco/historia"
+import { CRATERA, LAGO, beiraLago, bocaDoLago, fundoLagoEm } from "../disco/historia"
 
 // a resolução da malha (não é do painel: é desempenho)
 export const LAGO_MALHA = {
@@ -75,7 +75,7 @@ function malha(): Malha {
   yBocas = BOCAS.map((b) => base(b.x, b.z) - b.fundo)
   const pos = new Float32Array(NK * NA * 3), prof = new Float32Array(NK * NA)
   for (let i = 0; i < NA; i++) {
-    const a = (i / NA) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), B = beiraCratera(a)
+    const a = (i / NA) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), B = beiraLago(a)
     for (let k = 0; k < NK; k++) {
       const r = raioAnel(k, B), x = CRATERA.x + ca * r, z = CRATERA.z + sa * r
       let y = base(x, z) - profAnel(k)
@@ -97,7 +97,7 @@ export function yDaBoca(n: number) { malha(); return yBocas[n] }
 // está dentro do lago (da beira pra dentro)?
 export function dentroDoLago(x: number, z: number, folga = 0) {
   const dx = x - CRATERA.x, dz = z - CRATERA.z
-  return Math.hypot(dx, dz) < beiraCratera(Math.atan2(dz, dx)) + folga
+  return Math.hypot(dx, dz) < beiraLago(Math.atan2(dz, dx)) + folga
 }
 // a profundidade "de projeto" num ponto (m, sem as bocas e sem as dunas): pros pilares e afins
 export function fundoLago(x: number, z: number) {
@@ -130,7 +130,7 @@ export function alturaLago(x: number, z: number): number | null {
   const dx = x - CRATERA.x, dz = z - CRATERA.z, d = Math.hypot(dx, dz)
   let a = Math.atan2(dz, dx); if (a < 0) a += Math.PI * 2
   const f = (a / (Math.PI * 2)) * NA, i = Math.floor(f) % NA, t = f - Math.floor(f)
-  const Bi = beiraCratera((i / NA) * Math.PI * 2), Bj = beiraCratera(((i + 1) / NA) * Math.PI * 2)
+  const Bi = beiraLago((i / NA) * Math.PI * 2), Bj = beiraLago(((i + 1) / NA) * Math.PI * 2)
   // o anel aproximado (o raio de cada anel interpolado no rumo do ponto)
   if (d > raioAnel(NK - 1, Bi * (1 - t) + Bj * t)) return null
   let k = 0

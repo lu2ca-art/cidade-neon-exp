@@ -15,7 +15,7 @@
 // e de cima dos lugares do chão (missões, achados). Semente fixa: igual em toda máquina.
 // Só as contas (sem three).
 
-import { CHAO_LUGARES, CHAO_PONTAS, CRATERA, ILHA, beiraCratera } from "../disco/historia"
+import { CHAO_LUGARES, CHAO_PONTAS, CRATERA, ILHA, beiraLago } from "../disco/historia"
 import { CANTOS_RUA } from "../disco/corridaRua"
 
 export const DESERTO_CFG = {
@@ -56,7 +56,7 @@ export function ateRua(x: number, z: number) {
 // quantos metros fora da beira do lago seco (negativo: dentro)
 export function foraDoLago(x: number, z: number) {
   const dx = x - CRATERA.x, dz = z - CRATERA.z
-  return Math.hypot(dx, dz) - beiraCratera(Math.atan2(dz, dx))
+  return Math.hypot(dx, dz) - beiraLago(Math.atan2(dz, dx))
 }
 
 const LUGARES: { x: number; z: number }[] = [...Object.values(CHAO_LUGARES), ...CHAO_PONTAS]

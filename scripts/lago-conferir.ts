@@ -1,7 +1,7 @@
 // (21/12) confere o lago seco no bun, sem navegador: bun scripts/lago-conferir.ts
 // chão no centro ≈ -fundo (relativo ao chão de fora), na beira ≈ 0, a malha contínua,
 // as bocas no lugar e nenhum lugar de missão em cima de pista/torre
-import { CRATERA, LAGO, beiraCratera, bocaDoLago, CHAO_LUGARES } from "../app/linha/disco/historia"
+import { CRATERA, LAGO, beiraLago, bocaDoLago, CHAO_LUGARES } from "../app/linha/disco/historia"
 import { alturaExata, chaoEm, naBoca } from "../app/linha/estrada/chao"
 import { yDaBoca } from "../app/linha/estrada/lago"
 import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
@@ -21,7 +21,7 @@ for (const g of [0, 90, 200, 300]) {
 // a beira (um pouco pra dentro e pra fora) e a continuidade ao longo de raios
 let pior = 0, ondePior = ""
 for (let g = 0; g < 360; g += 7) {
-  const a = (g * Math.PI) / 180, B = beiraCratera(a)
+  const a = (g * Math.PI) / 180, B = beiraLago(a)
   const xi = CRATERA.x + Math.cos(a) * (B - 0.5), zi = CRATERA.z + Math.sin(a) * (B - 0.5)
   const xo = CRATERA.x + Math.cos(a) * (B + 1), zo = CRATERA.z + Math.sin(a) * (B + 1)
   const hi = chaoEm(xi, zi) - ref(xi, zi), ho = chaoEm(xo, zo) - ref(xo, zo)
@@ -37,9 +37,18 @@ for (let g = 0; g < 360; g += 7) {
     ant = h
   }
 }
-// (no bico da beira entre 10° e 15° a beira pula de 950 m pra 290 m: ali a parede corre de
-// lado e um raio atravessa ela; até ~20 m de degrau é a parede, não buraco)
-ok(pior < 25, `maior degrau a mais que a parede pede: ${pior.toFixed(1)} m (${ondePior})`)
+// (22/12) a beira nova é redonda (beiraLago, sem bicos): nenhum raio atravessa a parede de lado,
+// então o degrau é só o da malha (antes, no bico da beiraCratera, aceitava até 25 m)
+ok(pior < 6, `maior degrau a mais que a parede pede: ${pior.toFixed(1)} m (${ondePior})`)
+// a beira: redonda, perto do raio do LAGO, e sem bico (de 0,1° em 0,1° nunca pula mais que 1 m)
+{
+  let mn = Infinity, mx = 0, salto = 0
+  for (let g = 0; g < 3600; g++) {
+    const B = beiraLago((g * Math.PI) / 1800), B2 = beiraLago(((g + 1) * Math.PI) / 1800)
+    mn = Math.min(mn, B); mx = Math.max(mx, B); salto = Math.max(salto, Math.abs(B2 - B))
+  }
+  ok(mn > LAGO.raio * 0.75 && mx < LAGO.raio * 1.25 && salto < 1, `beira de ${mn.toFixed(0)} a ${mx.toFixed(0)} m (raio ${LAGO.raio}), o maior pulo em 0,1°: ${salto.toFixed(2)} m`)
+}
 // as bocas: o patamar no lugar, plano, e a boca vale pros túneis
 for (let n = 0; n < LAGO.bocas.rumos.length; n++) {
   const b = bocaDoLago(n), y = yDaBoca(n)
@@ -57,9 +66,24 @@ ok(naBoca(CHAO_LUGARES.tuneis.x, CHAO_LUGARES.tuneis.z), `o lugar dos túneis ($
   const M = montarMundoDisco()
   for (const id of ["bar", "oficina", "ginasio", "discos", "feira", "painel", "lavadora", "ventilador", "quadra", "galeria", "batida", "flores", "brecho", "torre"] as const) {
     const l = CHAO_LUGARES[id], dx = l.x - CRATERA.x, dz = l.z - CRATERA.z
-    const fora = Math.hypot(dx, dz) - beiraCratera(Math.atan2(dz, dx))
+    const fora = Math.hypot(dx, dz) - beiraLago(Math.atan2(dz, dx))
     ok(fora > 20 && M.livre(l.x, l.z, 0), `${id}: ${fora.toFixed(0)} m fora da beira, ${M.livre(l.x, l.z, 0) ? "livre" : "EM CIMA DE PISTA/TORRE"}`)
   }
+}
+// as pistas que passam em cima do lago: todas no alto (nenhuma no chão, senão a Kombi cai 420 m)
+{
+  const M = montarMundoDisco()
+  const nomes = new Map<number, string>()
+  for (const p of M.pistas) { nomes.set(p.ida, `${p.nome} (ida)`); nomes.set(p.volta, `${p.nome} (volta)`) }
+  M.vias.forEach((v, vi) => {
+    let n = 0, baixa = Infinity
+    for (let i = 0; i < v.n; i++) {
+      const dx = v.px[i] - CRATERA.x, dz = v.pz[i] - CRATERA.z
+      if (Math.hypot(dx, dz) > beiraLago(Math.atan2(dz, dx)) + 10) continue
+      n++; baixa = Math.min(baixa, v.py[i] - ref(v.px[i], v.pz[i]))
+    }
+    if (n) ok(baixa > 5, `pista ${nomes.get(vi) ?? v.id} passa ${n * 2} m em cima do lago, no mínimo ${baixa.toFixed(1)} m acima da beira`)
+  })
 }
 export const resultado = { falhas }
 if (import.meta.main) { console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo"); process.exit(falhas ? 1 : 0) }
