@@ -41,6 +41,9 @@ export const GRIND = {
   hyperLateral: 9, // m/s: no hyperlapse a Kombi anda de lado no máximo isto (drift sem voar da pista)
 }
 
+/** O desenho instanciado da haste: lados do tubo e anéis ao longo (triângulos = 2 × anel × ao). */
+export const HASTE_GEO = { anel: 6, ao: 12 }
+
 export type TipoTrilho = "metro" | "haste"
 /** Um trilho: amostras uniformes do TOPO (onde a Kombi encosta). */
 export interface Trilho {
