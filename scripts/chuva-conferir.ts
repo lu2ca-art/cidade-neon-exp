@@ -7,7 +7,7 @@ import { BOCAS_SECAS, CHAFARIZ, CHUVA_ESTADO, TORRE_CHUVA, definirKombiPresa, de
 import { CHAO_LUGARES, CRATERA, bocaDoLago, LAGO } from "../app/linha/disco/historia"
 import { ENTRADA_CANO } from "../app/linha/estrada/chao"
 import { SEM_PILAR_TORRE_M } from "../app/linha/estrada/mapaCratera"
-import { CUPULA, raioDoFunil, yDaCupula } from "../app/linha/chuva/cupula"
+import { CUPULA, barreiraCupula, raioDoFunil, yDaCupula } from "../app/linha/chuva/cupula"
 import { chaoEm } from "../app/linha/estrada/chao"
 import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
 import { montarCupula } from "../app/linha/chuva/CupulaVidro"
@@ -76,7 +76,8 @@ ok(folga > 4, `o funil passa em volta da torre sem tocar (folga mínima ${folga.
 ok(pe[1] <= chaoEm(TORRE_CHUVA.x + pe[0], TORRE_CHUVA.z) + 1, `o pé do funil chega no chão do lago (${pe[1]} m, o chão ali ${chaoEm(TORRE_CHUVA.x + pe[0], TORRE_CHUVA.z).toFixed(0)} m)`)
 ok(pe[0] < C.raio - 40, `o funil cai dentro do lago (pé r ${pe[0]} m, o lago ${C.raio} m)`)
 ok(dentroDaChuva(TORRE_CHUVA.x + pe[0], TORRE_CHUVA.z + 3) > 0.99, "embaixo do funil chove cheio")
-ok(C.raio + C.borda < CUPULA.raio, `o lago (${C.raio} + ${C.borda} m) cabe dentro da cúpula (${CUPULA.raio} m)`)
+ok(C.raio + C.borda <= CUPULA.raio && C.raio + C.borda >= CUPULA.raio - 2, `o lago (${C.raio} + ${C.borda} m) vai até a base da cúpula (${CUPULA.raio} m)`)
+ok(CUPULA.lago === C.raio, "o espelho (CUPULA.lago) é a zona da chuva (CHAFARIZ.raio)")
 const bocaPerto = Math.min(...LAGO.bocas.rumos.map((_, n) => bocaDoLago(n).d))
 ok(CUPULA.raio + 60 < bocaPerto, `a cúpula (${CUPULA.raio} m) para antes das bocas (a mais perto a ${bocaPerto.toFixed(0)} m)`)
 ok((yDaCupula(cen.raio) ?? 0) > cen.topo + 25, `a cúpula passa por cima da rotatória (a ${(yDaCupula(cen.raio) ?? 0).toFixed(0)} m em r ${cen.raio}, a pista a ${cen.topo})`)
@@ -91,6 +92,46 @@ ok((yDaCupula(cen.raio) ?? 0) > cen.topo + 25, `a cúpula passa por cima da rota
   ok(pior < 2, `a base da cúpula encosta no chão em toda volta (pior ${pior.toFixed(1)} m)`)
 }
 
+// 4c) (23/12, o dono: "impenetrável por enquanto") a barreira no chão
+{
+  const R = CUPULA.raio, cx = TORRE_CHUVA.x, cz = TORRE_CHUVA.z
+  // dirigindo reto pra torre a 40 m/s, no chão, em toda volta: para na base e nunca entra
+  let maisPerto = Infinity
+  for (let g = 0; g < 360; g += 10) {
+    const a = (g * Math.PI) / 180
+    let x = cx + Math.cos(a) * (R + 80), z = cz + Math.sin(a) * (R + 80)
+    for (let i = 0; i < 120 * 6; i++) {
+      x -= Math.cos(a) * 40 * H; z -= Math.sin(a) * 40 * H
+      const e = barreiraCupula(cx, cz, x, z, chaoEm(x, z) + 0.3, chaoEm(x, z), 1.6, H)
+      if (e) { x += e[0]; z += e[1] }
+      maisPerto = Math.min(maisPerto, Math.hypot(x - cx, z - cz))
+    }
+  }
+  ok(maisPerto >= R + 1.6 - 1e-6, `no chão, a 40 m/s reto pra torre: para na base (o mais perto ${maisPerto.toFixed(1)} m, a base ${R})`)
+  ok(dentroDaChuva(cx + R + 1.6, cz) === 0, "encostado na base, de fora: a chuva não pega (a tela não molha)")
+  ok(barreiraCupula(cx, cz, cx + R - 5, cz, chaoEm(cx + R - 5, cz) + CUPULA.barreira.altura + 5, chaoEm(cx + R - 5, cz), 1.6, H) === null, `voando a mais de ${CUPULA.barreira.altura} m do chão: passa`)
+  // caiu lá dentro (de uma pista): sai sozinho, devagar, e não enferruja
+  let x = cx + 120, t2 = 0
+  for (; t2 < 60 && Math.hypot(x - cx, 0) < R + 1.6 - 1e-6; t2 += H) { const e = barreiraCupula(cx, cz, x, cz, chaoEm(x, cz), chaoEm(x, cz), 1.6, H); if (e) x += e[0] }
+  ok(t2 < 15, `caiu dentro a 120 m da torre: sai em ${t2.toFixed(1)} s`)
+  ok(C.penetravel === false, "CHAFARIZ.penetravel = false (a ferrugem por atravessar fica desligada)")
+  // os lugares do chão e as bocas, fora da cúpula com folga
+  const perto = Object.entries(CHAO_LUGARES as Record<string, { x: number; z: number }>).filter(([, l]) => Math.hypot(l.x - cx, l.z - cz) < R + 20).map(([id]) => id)
+  ok(perto.length === 0, `nenhum lugar do chão dentro da cúpula (+20 m)${perto.length ? `: ${perto.join(", ")}` : ""}`)
+  // as pistas que entram na cúpula: andam nas vias, a barreira (só no chão) não pega nelas
+  const M = montarMundoDisco()
+  const entram: string[] = []
+  let maisBaixa = Infinity
+  for (const v of M.vias) { let dentro = false; for (let i = 0; i < v.n; i++) if (Math.hypot(v.px[i] - cx, v.pz[i] - cz) < R) { dentro = true; maisBaixa = Math.min(maisBaixa, v.py[i] - chaoEm(v.px[i], v.pz[i])) } if (dentro) entram.push(String(v.id)) }
+  console.log(`     (info) pistas que passam dentro da cúpula: ${entram.length} (${entram.slice(0, 8).join(", ")}${entram.length > 8 ? "…" : ""}); a mais baixa a ${maisBaixa.toFixed(0)} m do chão`)
+  ok(!entram.length || maisBaixa > CUPULA.barreira.altura, "as pistas dentro da cúpula passam acima da barreira")
+}
+
+// 5) (penetravel: false) nada enferruja; ligando penetravel, quem atravessa se lasca
+definirKombiPresa(false); zerarChuva()
+for (let i = 0; i < 120 * 20; i++) passoChuva(H, TORRE_CHUVA.x + 50, TORRE_CHUVA.z)
+ok(!E.presa && E.ferrugem === 0, "impenetrável: nem 20 s dentro (caído de uma pista) enferruja")
+C.penetravel = true
 // 5) quem atravessa se lasca: indo da beira até a torre, a Kombi quebra
 definirKombiPresa(false); zerarChuva()
 const quebrouAntes = E.quebrou
@@ -114,6 +155,7 @@ let raspao = false
 for (let i = 0; i < 120 * 1.5; i++) raspao = passoChuva(H, TORRE_CHUVA.x + C.raio + C.borda * 0.75, TORRE_CHUVA.z) || raspao
 for (let i = 0; i < 120 * 30; i++) passoChuva(H, -2500, -1000)
 ok(!raspao && !E.presa && E.ferrugem === 0, "1,5 s na franja da borda e saindo: não quebra, a ferrugem some")
+C.penetravel = false
 // 7) pausado (túneis): a tela limpa e nada muda
 zerarChuva()
 for (let i = 0; i < 120 * 5; i++) passoChuva(H, TORRE_CHUVA.x, TORRE_CHUVA.z, false, true)

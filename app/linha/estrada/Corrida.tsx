@@ -174,12 +174,13 @@ import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
 import { BRISA, brisaEm, suave as suaveBrisa } from "../brisa/brisa"
 import { TunelCosmico } from "../brisa/TunelCosmico"
 // (21/12) a chuva tóxica: a zona (chuva/chuva.ts), a tela e o som (ChuvaTela), a cortina no mundo (ChuvaToxica)
-import { CHAFARIZ, CHUVA_ESTADO, definirKombiPresa, passoChuva } from "../chuva/chuva"
+import { CHAFARIZ, CHUVA_ESTADO, TORRE_CHUVA, definirKombiPresa, passoChuva } from "../chuva/chuva"
 import { enferrujada } from "../disco/quebra"
 import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
 import { CupulaVidro } from "../chuva/CupulaVidro"
+import { barreiraCupula } from "../chuva/cupula"
 // (LU2CA 23/12) o drone da D-Bee não sobe mais sozinho nas dunas (true volta como era)
 const DRONE_SOZINHO: boolean = false
 
@@ -6041,6 +6042,15 @@ function CenaBase({
           if (grudar(j, emp, dt, ehLixo(cidade.colisores, BATEU_EM.k) ? LIXO_CFG.rebote : 1)) vib(10)
           // (21/12) no prédio do deserto (sem cerca à vista) a física é a mesma, mas nada brilha
           if (temCampo(cidade.colisores, BATEU_EM.k)) { const tq = campoToque.current; tq.t = j.tempo; tq.x = j.wx - emp[0] * 0.6 / Math.hypot(emp[0], emp[1]); tq.y = j.y + 1; tq.z = j.wz - emp[1] * 0.6 / Math.hypot(emp[0], emp[1]) }
+        }
+        // (23/12, o dono: "impenetrável por enquanto") a cúpula da central barra no chão:
+        // Kombi, moto e patins batem na base e deslizam (o mesmo grudar dos prédios). Voando
+        // acima da altura da barreira ou nas pistas (as vias), passa. Intangível no hyperlapse
+        const embC = j.hyper || j.chegadaCasa ? null : barreiraCupula(TORRE_CHUVA.x, TORRE_CHUVA.z, j.wx, j.wz, j.y, MD.chaoEm(j.wx, j.wz), 1.6, dt)
+        if (embC) {
+          j.wx += embC[0]; j.wz += embC[1]
+          BATEU_EM.x = TORRE_CHUVA.x; BATEU_EM.z = TORRE_CHUVA.z
+          if (grudar(j, embC, dt)) vib(10)
         }
         pouso = MD.pousar(j.wx, j.wz, j.y, Math.sin(j.rumo), Math.cos(j.rumo))
         // (LU2CA 20/10: "a exploração por propulsão bem livre, sem amarras aos

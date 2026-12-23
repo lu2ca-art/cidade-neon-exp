@@ -8,8 +8,8 @@
 //     centro e o topo a `topo`; no alto, o ÓCULO (o furo) de raio `oculo`;
 //   - a CHUVA cai do óculo num funil em volta da torre (`funil`: o raio em cada altura),
 //     encosta no prédio sem tocar e abre embaixo, no pé (a casa das bombas, r 99);
-//   - o LAGO TÓXICO: raso, redondo, em volta da base (raio `lago`). É ele que quebra a
-//     Kombi (chuva.ts, CHAFARIZ.raio = RAIO_CHAFARIZ_M = CUPULA.lago, mapaCratera.ts).
+//   - o LAGO TÓXICO: raso, redondo, em volta da base (raio `lago`, desde 23/12 até a base
+//     da cúpula). A cúpula é IMPENETRÁVEL no chão (`barreira`): ninguém chega no lago.
 // As bocas dos túneis estão a 438–501 m: o lago (200 + a borda) e a cúpula (300) ficam antes.
 
 export const CUPULA = {
@@ -38,9 +38,35 @@ export const CUPULA = {
     [116, -152], // o pé, no chão do lago (o fundo: -152)
   ] as [number, number][],
   // O LAGO TÓXICO em volta da base (raso: um espelho d'água seguindo o chão)
-  lago: 200, // o raio (até aqui a chuva pega cheio)
+  // (23/12, o dono: "deixa a chuva chegar até a distância da cúpula") o lago vai até a
+  // base da cúpula (era 200): o meio-fio aceso fica logo dentro do vidro
+  lago: 292, // o raio (até aqui a chuva pega cheio; a borda da chuva acaba na base, 300)
   aroLago: 1.6, // m: a espessura do meio-fio aceso na borda do lago
+  // (23/12, o dono: "e é impenetrável por enquanto") A BARREIRA: no chão ninguém entra
+  // (Kombi, moto, patins). Bate na base da cúpula e desliza, como no campo de força dos
+  // prédios (Corrida.tsx, no passo fixo). As pistas elevadas passam (andam nas vias, não aqui)
+  barreira: {
+    ligada: true, // false = dá pra entrar (e aí a chuva enferruja: chuva.ts, CHAFARIZ.penetravel)
+    altura: 14, // m acima do chão: até aqui a barreira segura (voando mais alto, passa por cima)
+    faixa: 24, // m pra dentro da base: quem está nesta faixa sai pela base, na hora
+    expulsa: 18, // m/s: quem caiu lá dentro (de uma pista) é empurrado devagar pra fora
+  },
 } as const
+
+/**
+ * (23/12) a barreira da cúpula no chão: x, z, y de quem anda, `raio` dele (m) e o chão ali.
+ * Devolve o empurrão [ex, ez] (m, já pra aplicar) ou null. dt: o passo (a expulsão de dentro).
+ */
+export function barreiraCupula(cx: number, cz: number, x: number, z: number, y: number, chao: number, raio: number, dt: number): [number, number] | null {
+  const B = CUPULA.barreira
+  if (!B.ligada || y > chao + B.altura) return null
+  const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), lim = CUPULA.raio + raio
+  if (d >= lim) return null
+  const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0
+  // na faixa da base: sai pela base agora (o encosto); mais fundo: o vento leva pra fora
+  const m = d > CUPULA.raio - B.faixa ? lim - d : Math.min(lim - d, B.expulsa * dt)
+  return [nx * m, nz * m]
+}
 
 /** a calota: o raio da esfera e a altura do centro dela (pra base e o topo baterem) */
 export function esferaDaCupula() {

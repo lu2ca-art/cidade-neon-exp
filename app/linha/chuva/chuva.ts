@@ -27,7 +27,10 @@ import { RAIO_CHAFARIZ_M } from "../estrada/mapaCratera"
 // ── os números (o designer ajusta aqui) ──
 export const CHAFARIZ = {
   raio: RAIO_CHAFARIZ_M, // m do centro da cratera: até aqui chove cheio (mapaCratera.ts)
-  borda: 15, // m: pra fora do raio (a borda do lago) a chuva vai de cheia a 0 (era 30 com a cortina)
+  borda: 8, // m: pra fora do raio (a borda do lago) a chuva vai de cheia a 0, acabando na base da cúpula (lago 292 + 8 = 300)
+  // (23/12, o dono: "impenetrável por enquanto") a cúpula barra no chão (cupula.ts, barreira):
+  // ninguém entra, e a ferrugem não sobe. true = volta a enferrujar quem entra
+  penetravel: false,
   secoBoca: 95, // m em volta da frente de cada boca dos túneis: seco, sempre (o patamar tem 46)
   // a ferrugem (0–1): dentro da chuva cheia, de 0 a 1 em ferrugemSobeS; fora, de 1 a 0 em ferrugemSomeS
   ferrugemSobeS: 3,
@@ -95,6 +98,8 @@ export function passoChuva(dt: number, x: number, z: number, protegido = false, 
   const s = E.kBruto > E.k ? dt / C.entraS : dt / C.saiS
   E.k += Math.max(-s, Math.min(s, E.kBruto - E.k))
   if (E.presa) { E.ferrugem = 1; return false }
+  // impenetrável: ninguém chega na chuva cheia; se cair dentro (de uma pista), não enferruja
+  if (!C.penetravel) { E.ferrugem = Math.max(0, E.ferrugem - dt / C.ferrugemSomeS); return false }
   if (E.kBruto > 0.05) E.ferrugem = Math.min(1, E.ferrugem + (dt / C.ferrugemSobeS) * E.kBruto)
   else E.ferrugem = Math.max(0, E.ferrugem - dt / C.ferrugemSomeS)
   if (E.ferrugem >= C.quebraEm) { E.presa = true; E.ferrugem = 1; E.quebrou++; return true }

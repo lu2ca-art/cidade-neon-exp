@@ -18,7 +18,8 @@ export const PASSO_PILAR_M = 120
  * da cratera) até onde chove cheio; a borda (CHAFARIZ.borda, chuva.ts) some pra fora.
  * Tem que ficar antes das bocas dos túneis (a mais perto, ~440 m, com o patamar até ~390 m).
  * (23/12, a cúpula) virou o lago tóxico raso em volta da base da torre, onde a chuva do
- * óculo cai (chuva/cupula.ts, CUPULA.lago: 200 m; era 330).
+ * óculo cai (chuva/cupula.ts, CUPULA.lago: 200 m; era 330). (23/12, de novo) até a base da
+ * cúpula: 292 m (+ a borda de 8 = 300), e a cúpula barra no chão.
  */
 export const RAIO_CHAFARIZ_M = CUPULA.lago
 
