@@ -2,7 +2,7 @@
 // chão no centro ≈ -fundo (relativo ao chão de fora), na beira ≈ 0, a malha contínua,
 // as bocas no lugar e nenhum lugar de missão em cima de pista/torre
 import { CRATERA, LAGO, beiraLago, bocaDoLago, CHAO_LUGARES } from "../app/linha/disco/historia"
-import { alturaExata, chaoEm, naBoca } from "../app/linha/estrada/chao"
+import { alturaExata, chaoEm, geoChao, naBoca } from "../app/linha/estrada/chao"
 import { yDaBoca } from "../app/linha/estrada/lago"
 import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
 
@@ -84,6 +84,22 @@ ok(naBoca(CHAO_LUGARES.tuneis.x, CHAO_LUGARES.tuneis.z), `o lugar dos túneis ($
     }
     if (n) ok(baixa > 5, `pista ${nomes.get(vi) ?? v.id} passa ${n * 2} m em cima do lago, no mínimo ${baixa.toFixed(1)} m acima da beira`)
   })
+}
+// (23/12, o chão transparente) todo triângulo do lago com a face da frente pra cima (o
+// material é FrontSide: virado pra baixo, o chão some e aparece o que tem embaixo)
+{
+  const g = geoChao()
+  const P = g.attributes.position.array as ArrayLike<number>, A = g.attributes.areia.array as ArrayLike<number>
+  const ix = g.index ? (g.index.array as ArrayLike<number>) : null, n = ix ? ix.length : P.length / 3
+  let cima = 0, baixo = 0
+  for (let t = 0; t < n; t += 3) {
+    const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2
+    if (!(A[a] < 0)) continue
+    const ux = P[b * 3] - P[a * 3], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vz = P[c * 3 + 2] - P[a * 3 + 2]
+    if (uz * vx - ux * vz > 0) cima++; else baixo++
+  }
+  ok(baixo === 0 && cima > 0, `faces do lago pra cima: ${cima}, pra baixo: ${baixo}`)
+  g.dispose()
 }
 export const resultado = { falhas }
 if (import.meta.main) { console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo"); process.exit(falhas ? 1 : 0) }

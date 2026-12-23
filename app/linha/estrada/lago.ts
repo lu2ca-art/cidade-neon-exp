@@ -156,7 +156,8 @@ export function alturaLago(x: number, z: number): number | null {
 
 // a cor do barro rachado: claro na beira, escuro lá no fundo (as faixas e as
 // rachaduras são do material: estrada/areia.ts, a máscara negativa = lago)
-const C_BEIRA = new THREE.Color("#8a7458"), C_MEIO = new THREE.Color("#5e4a3a"), C_FUNDO = new THREE.Color("#2b211d")
+// (23/12) um tom abaixo: agora a face aparece e a luz assada pega (antes a normal ia pra baixo)
+const C_BEIRA = new THREE.Color("#74624c"), C_MEIO = new THREE.Color("#4c3c30"), C_FUNDO = new THREE.Color("#241b17")
 function hash(a: number, b: number) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
 // O DESENHO: a malha do lago com position, normal, uv, color e areia (o mesmo jeito do
 // chão, pra juntar numa malha só). corFora pinta a saia (o chão de fora, igual ao dele)
@@ -169,8 +170,11 @@ export function geoLago(corFora: (x: number, z: number, y: number, nx: number, n
   for (let k = 0; k < NK - 1; k++) for (let i = 0; i < NA; i++) {
     quadrado(i, k)
     // (o anel do meio é um ponto só: o primeiro triângulo de cada quadrado ali é vazio)
-    if (k > 0) idx.push(TRI[0], TRI[1], TRI[2])
-    idx.push(TRI[3], TRI[4], TRI[5])
+    // (23/12, o chão transparente) a ordem é (a, b, c) e (b, d, c): a face da frente pra CIMA.
+    // Antes era (a, c, b): todo triângulo do lago virado pra baixo, o material (FrontSide)
+    // descartava o chão e a parede e via-se através deles o cone roxo da ilha por baixo
+    if (k > 0) idx.push(TRI[0], TRI[2], TRI[1])
+    idx.push(TRI[3], TRI[5], TRI[4])
   }
   geo.setIndex(idx)
   geo.computeVertexNormals()
