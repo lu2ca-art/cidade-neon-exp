@@ -105,6 +105,36 @@ export function OculosMapa({ M, jogo, apagada = null }: { M: MundoDisco; jogo: R
       return { cor, pts, volta: !!v.rede && !v.rede.ida }
     }).filter((l) => !l.volta)
     const nomes = M.pistas.map((p) => { const v = M.vias[p.ida], i = v.n - 1; return { nome: p.nome, cor: p.cor, x: v.px[i], z: v.pz[i] } })
+    // (23/12, desempenho) as linhas com brilho (shadowBlur) num canvas de tela inteira, refeitas
+    // a cada quadro, custavam ~150 ms por quadro na GPU do PRO (a Kombi plana ~30 s sobre o lago
+    // seco com este mapa aceso). Agora são desenhadas UMA vez numa folha fora da tela, em metros
+    // do mundo (FOLHA.k px por metro); a cada quadro só se gira, escala e põe a folha no lugar
+    // (um drawImage). A largura e o brilho batem com os de antes no voo alto (escRef, onde se
+    // passa mais tempo); mais baixo, mais perto, as linhas engrossam com o zoom
+    const FOLHA = { k: 0.6, margem: 40, escRef: 0.28 }
+    let folha: { cv: HTMLCanvasElement; x0: number; z0: number } | null = null
+    const montarFolha = () => {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+      for (const l of linhas) for (let k = 0; k < l.pts.length; k += 2) { x0 = Math.min(x0, l.pts[k]); x1 = Math.max(x1, l.pts[k]); z0 = Math.min(z0, l.pts[k + 1]); z1 = Math.max(z1, l.pts[k + 1]) }
+      if (!Number.isFinite(x0)) return null
+      x0 -= FOLHA.margem; z0 -= FOLHA.margem; x1 += FOLHA.margem; z1 += FOLHA.margem
+      const f = document.createElement("canvas")
+      f.width = Math.ceil((x1 - x0) * FOLHA.k); f.height = Math.ceil((z1 - z0) * FOLHA.k)
+      const h = f.getContext("2d")
+      if (!h) return null
+      const px = FOLHA.k / FOLHA.escRef // px da folha por px da tela, na escala de referência
+      h.lineJoin = "round"
+      for (const l of linhas) {
+        h.strokeStyle = l.cor
+        h.lineWidth = 2.2 * px
+        h.shadowColor = l.cor
+        h.shadowBlur = 8 * px
+        h.beginPath()
+        for (let k = 0; k < l.pts.length; k += 2) { const x = (l.pts[k] - x0) * FOLHA.k, y = (l.pts[k + 1] - z0) * FOLHA.k; if (k) h.lineTo(x, y); else h.moveTo(x, y) }
+        h.stroke()
+      }
+      return { cv: f, x0, z0 }
+    }
     let raf = 0, alfa = 0, ultimo = performance.now()
     const quadro = () => {
       raf = requestAnimationFrame(quadro)
@@ -132,17 +162,15 @@ export function OculosMapa({ M, jogo, apagada = null }: { M: MundoDisco; jogo: R
       // o rumo da Kombi aponta pra cima da tela
       const tela2 = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z; return [cx + (-dx * c + dz * s) * esc, cy - (dx * s + dz * c) * esc] }
       g.globalAlpha = alfa
-      // o brilho da holografia: as linhas acendem de longe pra perto
-      for (const l of linhas) {
-        g.strokeStyle = l.cor
-        g.lineWidth = 2.2
-        g.shadowColor = l.cor
-        g.shadowBlur = 8
-        g.beginPath()
-        for (let k = 0; k < l.pts.length; k += 2) { const [x, y] = tela2(l.pts[k], l.pts[k + 1]); if (k) g.lineTo(x, y); else g.moveTo(x, y) }
-        g.stroke()
+      // o brilho da holografia: as linhas (a folha pronta, posta com o mesmo giro/escala de tela2)
+      folha ??= montarFolha()
+      if (folha) {
+        const q = esc / FOLHA.k, ox = folha.x0 - p.x, oz = folha.z0 - p.z, d = devicePixelRatio
+        // tela2 do canto da folha + as derivadas por px da folha: x da tela = cx + (-dx·c + dz·s)·esc; y = cy - (dx·s + dz·c)·esc
+        g.setTransform(-c * q * d, -s * q * d, s * q * d, -c * q * d, (cx + (-ox * c + oz * s) * esc) * d, (cy - (ox * s + oz * c) * esc) * d)
+        g.drawImage(folha.cv, 0, 0)
+        g.setTransform(d, 0, 0, d, 0, 0)
       }
-      g.shadowBlur = 0
       // as torres (a central e as das pontas)
       g.font = "700 11px ui-monospace, monospace"; g.textAlign = "center"
       M.torres.forEach((tw, i) => {
