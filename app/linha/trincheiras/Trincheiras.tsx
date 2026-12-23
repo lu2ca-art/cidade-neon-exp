@@ -66,7 +66,7 @@ import { MULTIVERSO, ouvirMultiverso, tocarPortal } from "../brisa/multiverso"
 import { SalaMultiverso } from "../brisa/SalaMultiverso"
 import { FitaRota } from "./FitaRota"
 import { HyperTunel } from "./HyperTunel"
-import { Portais } from "../brisa/Portais"
+import { PortaisParede } from "./PortaisParede"
 import { DRIFT } from "./drift"
 
 const NEVOA = "#1a0f24"
@@ -280,6 +280,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
       <FitaRota distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} />
       {/* (23/12, o dono: "tem que parecer que a gente continua dentro do túnel") as raízes e os neons viram riscos de luz presos no mundo */}
       <HyperTunel distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
+      {/* (23/12) os portais do flashback: adesivos ovais na parede, presos no mundo, que esticam com a velocidade */}
+      <PortaisParede distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
       {pedacos.map((p, i) => (
         <group key={i} ref={(g) => { grupos.current[i] = g }} matrixAutoUpdate={false}>
           {p.concreto && <mesh geometry={p.concreto} material={mats.concreto} matrixAutoUpdate={false} />}
@@ -590,7 +592,6 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         <PalcoTuneis />
         <ResolucaoDinamica fixa={fixa} max={QUALIDADE.dprMax} />
         <Cinema maxLente={QUALIDADE.lente} />
-        <Portais />
       </Canvas>}
       {/* (23/12) o quarto do LU2CA, atrás dos portais do flashback do hyperlapse */}
       <SalaMultiverso />

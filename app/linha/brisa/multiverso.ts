@@ -4,10 +4,9 @@
 // como um easter egg. Aparece em moldura oval, como um portal, e dá pra entrar
 // naquele quarto se clicar no portal (a gente não vai avisar); aí o tempo da
 // corrida para e você vai pra esse multiverso, que vem de dentro do hyperlapse").
-// Aqui mora a lógica: os pedaços do quarto (o que aparece), a agenda irregular
-// dos flashes (piscam como neon/TV velha, não é desfile), o toque (raycast) e
-// abrir/fechar o multiverso (pausa a corrida). O desenho dos portais mora em
-// Portais.tsx; o quarto (a sala do multiverso) em SalaMultiverso.tsx. Sem texto
+// Aqui mora a lógica: os pedaços do quarto (o que aparece), o toque (raycast)
+// e abrir/fechar o multiverso (pausa a corrida). O desenho dos portais (adesivos
+// ovais na parede do túnel) mora em trincheiras/PortaisParede.tsx; o quarto (a sala do multiverso) em SalaMultiverso.tsx. Sem texto
 // de dica em lugar nenhum.
 import * as THREE from "three"
 
@@ -34,76 +33,10 @@ export const PORTAIS_FLASHBACK: PortalFlashback[] = [
   { id: "guitarra", img: Q + "3d/guitarra.webp", crt: 0.3 },
 ]
 
+// (o desenho e o lugar deles: adesivos na parede do túnel, trincheiras/PortaisParede.tsx)
 export const PORTAIS_CFG = {
-  cicloS: 46, // s: a agenda se repete neste ritmo enquanto durar o hyperlapse
-  primeiroS: 2.5, // s de hyperlapse até o primeiro flash
-  durMin: 1.5, durMax: 3.4, // s que um flash fica
-  vaoMin: 0.7, vaoMax: 3.6, // s de escuro entre um e outro
-  juntos: 0.25, // chance de o próximo já aparecer antes do outro sumir
-  longe: 24, perto: 19, // m à frente da câmera (chega um pouquinho enquanto está)
-  afastaMin: 3, afastaMax: 6.5, // m pro lado
-  altoMin: 0, altoMax: 3.2, // m acima da linha dos olhos
-  largura: 7, altura: 9.5, // m (a moldura oval)
-  escalaMin: 0.8, escalaMax: 1.2,
-  entraS: 0.45, saiS: 0.4, // s do piscar de entrada e de saída
-  toqueMin: 0.35, // abaixo deste envelope não dá pra clicar
+  toqueMin: 0.35, // abaixo deste brilho não dá pra clicar
 } as const
-
-export type Aparicao = { i: number; de: number; dur: number; lado: -1 | 1; afasta: number; alto: number; escala: number; sem: number }
-
-// a agenda: sorteada uma vez (semente fixa), repete a cada ciclo; todos aparecem
-function agenda(): Aparicao[] {
-  let r = 20261223
-  const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647)
-  const entre = (a: number, b: number) => a + (b - a) * rnd()
-  const C = PORTAIS_CFG, n = PORTAIS_FLASHBACK.length
-  const lista: Aparicao[] = []
-  let t: number = C.primeiroS, ant = -1, sacola: number[] = []
-  while (true) {
-    if (!sacola.length) sacola = [...Array(n).keys()].sort(() => rnd() - 0.5)
-    let i = sacola.pop()!
-    if (i === ant && sacola.length) { sacola.unshift(i); i = sacola.pop()! }
-    const dur = entre(C.durMin, C.durMax)
-    if (t + dur > C.cicloS - 0.5) break
-    lista.push({ i, de: t, dur, lado: rnd() < 0.5 ? -1 : 1, afasta: entre(C.afastaMin, C.afastaMax), alto: entre(C.altoMin, C.altoMax), escala: entre(C.escalaMin, C.escalaMax), sem: rnd() * 100 })
-    ant = i
-    t += rnd() < C.juntos ? dur * entre(0.35, 0.7) : dur + entre(C.vaoMin, C.vaoMax)
-  }
-  // dois juntos não ficam do mesmo lado
-  for (let k = 1; k < lista.length; k++) if (lista[k].de < lista[k - 1].de + lista[k - 1].dur) lista[k].lado = (-lista[k - 1].lado) as -1 | 1
-  return lista
-}
-export const AGENDA = agenda()
-const POR_PORTAL: Aparicao[][] = PORTAIS_FLASHBACK.map((_, i) => AGENDA.filter((a) => a.i === i))
-
-const hash = (x: number) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
-
-/**
- * O portal `i` em t (s de hyperlapse): a = o brilho com o pisca (como neon
- * falhando / TV pegando sinal), env = o envelope liso (vale pro toque),
- * prog = 0..1 dentro da aparição; ap = a aparição (posição, tamanho).
- */
-export function brilhoPortal(i: number, t: number): { a: number; env: number; prog: number; ap: Aparicao | null } {
-  const C = PORTAIS_CFG
-  const c = ((t % C.cicloS) + C.cicloS) % C.cicloS
-  for (const ap of POR_PORTAL[i]) {
-    const u = c - ap.de
-    if (u < 0 || u > ap.dur) continue
-    const ent = Math.min(1, u / C.entraS), sai = Math.min(1, (ap.dur - u) / C.saiS)
-    const env = Math.min(ent, sai)
-    let a: number
-    if (env < 1) {
-      // o pisca: liga e desliga rápido, cada vez mais ligado
-      const on = hash(Math.floor(u * 24) + ap.sem) < env * 1.15
-      a = on ? 0.55 + 0.45 * env : 0.04
-    } else {
-      // aceso, com umas falhas raras e um tremor de brilho
-      a = hash(Math.floor(u * 15) + ap.sem * 3) > 0.94 ? 0.3 : 0.88 + 0.12 * hash(Math.floor(u * 30) + ap.sem)
-    }
-    return { a, env, prog: u / ap.dur, ap }
-  }
-  return { a: 0, env: 0, prog: 0, ap: null }
-}
 
 // ---------- o estado do multiverso ----------
 export type FaseMultiverso = "fora" | "entrando" | "dentro" | "saindo"
@@ -148,7 +81,7 @@ function naTela(m: THREE.Object3D, w: number, h: number): Origem | undefined {
   if (!CAMERA) return
   v.setFromMatrixPosition(m.matrixWorld).project(CAMERA)
   const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h
-  b.set(PORTAIS_CFG.largura / 2, PORTAIS_CFG.altura / 2, 0).applyMatrix4(m.matrixWorld).project(CAMERA)
+  b.set(0.5, 0.5, 0) // (a moldura é um plano 1 × 1 escalado).applyMatrix4(m.matrixWorld).project(CAMERA)
   const bx = (b.x + 1) / 2 * w, by = (1 - b.y) / 2 * h
   return { x, y, rx: Math.max(8, Math.abs(bx - x)), ry: Math.max(8, Math.abs(by - y)) }
 }
