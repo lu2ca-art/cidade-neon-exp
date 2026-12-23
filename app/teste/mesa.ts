@@ -66,12 +66,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "hyperlapse",
-    nome: "Os túneis de half-pipe: pista limpa com cristais, plantas que brilham, pulo, manobra e loop",
-    data: "2026-12-23",
+    nome: "Os túneis: drift → turbo → hyperlapse, e um tubo só, sem quebra",
+    data: "2026-12-24",
     hora: "23:59",
     tarefa: "half-pipe",
-    olhar: "O túnel agora é um tubo redondo e liso (sem os pontos quebrados): dá pra andar a volta inteira. O drift voltou (virar em velocidade solta a traseira, faíscas e turbo). Todo pulo cai certinho na rampa e sai mais rápido (+8%, +6% por manobra). Menos cristais no chão. A pista dos túneis ficou limpa: sem os X e sem as faixas no chão, um leito escuro cheio de cristaizinhos furta-cor e as bordas de musgo e folhas que brilham. As paredes são um half-pipe: vire pra subir nelas. Devagar, passou da beira = um pulinho; um toque rápido na tela no ar faz manobra (360, mortal, parafuso). Rápido, um toque enquanto está na parede dá o impulso do loop pelo teto. No hyperlapse (20 s de drift) os cristais viram riscos e as plantas, um facho de luz; o boneco balança solto, surfando.",
-    perguntas: ["A pista limpa com cristais e as plantas que brilham ficaram bonitas?", "Subir na parede e dar o pulinho ficou gostoso?", "O toque rápido pra manobra e pro loop é fácil de acertar sem atrapalhar o virar?", "O loop pelo teto: precisa de velocidade demais ou de menos?"],
+    olhar: "Segure ← e → alternando (ou arraste pros lados): a traseira solta e acende TURBO embaixo do velocímetro, igual à Kombi. Continue no drift: lá pelos 10 s a velocidade sobe uns 50%, e por volta dos 20 s entra o HYPERLAPSE, que fica fluindo. Sem faísca e sem texto de pulo ou manobra na tela. O túnel é um tubo redondo e contínuo: passa por dentro das torres, do metrô, do grafite e das bocas sem degrau, sem buraco, sem aro. Dá pra andar pela parede toda e ninguém cai.",
+    perguntas: ["Chegou no hyperlapse só no drift? Quanto tempo levou?", "O TURBO aparece na hora certa, como na Kombi?", "O tubo está redondo e liso a volta toda, ou ainda quebra em algum lugar? Onde?", "Andar pela parede toda ficou livre ou trava em algum ponto?"],
   },
   {
     parte: "lago.seco",
