@@ -35,13 +35,14 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "chuva",
-    nome: "A névoa química: furta-cor, empurra você pra missão e enferruja a Kombi",
-    data: "2026-12-21",
-    tarefa: "chuva tóxica",
-    olhar: "Abre na margem do lago, perto do bar, com a missão do Tony marcada do outro lado, e a torre do meio já lançando: sirene, trovão e o ícone. Uma parede furta-cor (óleo na água, faixas de aurora e faíscas de reação química) sai do fundo do lago e vem varrendo o mapa; o lugar seguro é o da missão. Fique parado e deixe ela te pegar: a tela fecha num roxo com as cores girando e o som some. Olhe a Kombi: ela vai enferrujando em manchas até ficar toda enferrujada. Ela sempre passa sozinha em 2 min (fecha em ~1,5 min, segura, some em 7 s); depois a ferrugem some em ~20 s. Fora da névoa o mundo fica normal. No jogo normal ela vem a cada 4–6 min, ou antes se você enrola longe da missão.",
-    perguntas: ["As cores ficaram furta-cor/aurora/químicas como você imaginou, ou bonitas demais (ou feias demais)?", "Dentro dela: dá pra ver e ouvir pouco o bastante?", "A ferrugem na Kombi aparece bem? Rápida (25 s pra cobrir tudo) e some em 20 s: está bom?", "2 min no total e a área segura de 240 m em volta da missão: ainda empurra você pra lá?"],
+    nome: "O chafariz tóxico: a névoa parada em volta da torre, a cratera rasa e a torneira dos túneis",
+    data: "2026-12-23",
+    tarefa: "chafariz",
+    olhar: "A névoa furta-cor não varre mais o mapa: fica parada em volta da torre central, como um chafariz, com um espelho d'água tóxico no chão, e para antes das bocas dos túneis. A cratera ficou bem mais rasa (140 m) e o piso opaco; perto da torre não tem pilar de pista. Entre no chafariz: a Kombi enferruja de vez, perde força, turbo e voo, e o GPS leva pra oficina, onde o Mubarak conserta. Desça até uma boca: o cano mergulha no chão e tem a torneira grande.",
+    perguntas: ["O chafariz tomando o centro ficou do tamanho certo?", "O espelho d'água e a cortina parada ficaram com cara de tóxico?", "Quebrar a Kombi e ir até a oficina: castigo bom, ou pesado demais?", "A cratera rasa e o piso opaco: agora dá a noção certa?", "A torneira dos túneis: dá pra ver e entender que vai ser fechada no final?"],
     mais: [{ parte: "hyperlapse", nome: "no hyperlapse a névoa não pega (intangível)" }],
   },
+
   {
     parte: "deserto.solitario",
     nome: "O deserto solitário: cada construção sozinha no deserto",
