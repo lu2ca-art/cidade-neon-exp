@@ -285,9 +285,9 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     }
     let cx = fx + (rx - fx) * wr, cz = fz + (rz - fz) * wr
     const cl = Math.hypot(cx, cz) || 1; cx /= cl; cz /= cl
-    const longe = 6.2 + vc * 0.05 - wr * 1.4
+    const longe = 7.4 + vc * 0.05 - wr * 1.0 // (23/12, o dono: "o tubo achatado") mais atrás e mais alto: o tubo se lê redondo
     // (23/12, o half-pipe) "em cima" do piloto é a normal da superfície (na parede, no teto)
-    const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 2.4 + vc * 0.012 - wr * 0.9
+    const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 4.4 + vc * 0.012 - wr * 0.6
     tmp.alvo.set(x - cx * longe + camU.x * alto, y + camU.y * alto, z - cz * longe + camU.z * alto)
     prenderNoTubo(tmp.alvo, 1.4)
     tmp.olha.set(x + fx * 5 + camU.x * 1.3, y + camU.y * 1.3, z + fz * 5 + camU.z * 1.3)
@@ -311,7 +311,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
       if (gr.visible !== vis) gr.visible = vis
     }
     atualizarChao([mats.chao, mats.plantas], performance.now() / 1000, suave(BRISA.a))
-    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 66 + Math.min(16, vel * 0.4) * (1 - suave(BRISA.a)) // no sonho a lente acalma
+    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 62 + Math.min(12, vel * 0.3) * (1 - suave(BRISA.a)) // no sonho a lente acalma
     if (Math.abs(pc.fov - fov) > 0.05) { pc.fov += (fov - pc.fov) * kk; pc.updateProjectionMatrix() }
   })
 

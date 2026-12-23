@@ -515,6 +515,12 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
     L.concreto.push(casca(pts, nrm, lo, hi, -A_VIDRO, -A_CHAO, 12, PAREDE_COR), casca(pts, nrm, lo, hi, A_CHAO, A_VIDRO, 12, PAREDE_COR))
     const sol = (k: number) => { const v = 0.5 + 0.5 * Math.sin(k * 0.07 + av.i) * Math.sin(k * 0.023 + 1.3); return C("#ff9a3c").multiplyScalar(0.02 + v * 0.07 + h3(av.i, k, 11) * 0.015) }
     L.vidro.push(casca(pts, nrm, lo, hi, A_VIDRO, 2 * Math.PI - A_VIDRO, 16, sol))
+    // (23/12, o dono: "o tubo achatado") linhas de luz ao longo do tubo, a 30°, 60° e 90° do
+    // fundo dos dois lados: a curva da seção se lê de longe (o chão escuro escondia a volta)
+    for (const g of [30, 60, 90]) for (const sg of [-1, 1]) {
+      const a0 = sg * g * Math.PI / 180, w = 0.012
+      L.neon.push(casca(pts, nrm, lo, hi, a0 - w, a0 + w, 1, cor.clone().multiplyScalar(g === 90 ? 0.5 : 0.28), CURVA - 0.04))
+    }
     // o aro das duas bocas (só onde o trecho encosta no salão)
     // (23/12, a junta) sem aro: o tubo segue pelo salão
   }
