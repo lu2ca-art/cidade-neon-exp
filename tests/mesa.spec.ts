@@ -32,7 +32,8 @@ test("/teste mostra os cartões da mesa", async ({ page }) => {
   // a mesma parte aparece em mais de um cartão: cada cartão é achado pela parte + data + nome
   for (const c of MESA) {
     const card = page.locator(`.ms-cartao[data-parte="${c.parte}"]`)
-      .filter({ has: page.locator(`time[datetime="${c.data}"]`) })
+      // (23/12) o cartão com `hora` grava "AAAA-MM-DDTHH:MM" no datetime: vale o começo
+      .filter({ has: page.locator(`time[datetime^="${c.data}"]`) })
       .filter({ has: page.getByRole("heading", { name: c.nome, exact: true }) })
     await expect(card, `${c.data} ${c.nome}`).toHaveCount(1)
     await expect(card.getByRole("link", { name: "Abrir" })).toHaveAttribute("href", linkDa(c.parte))

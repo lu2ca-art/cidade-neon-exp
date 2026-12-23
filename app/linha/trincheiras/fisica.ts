@@ -64,7 +64,7 @@ export function estadoInicial(onde: "largada" | "descida" | number = "largada"):
   // de entrada, lá no fundo), virado pra rampa que leva à TORRE 1
   // (elevadores, 06/11) um número (1–3): desceu pelo elevador, na frente da TORRE N, de costas pra ela
   const el = typeof onde === "number" ? TORRES[onde - 1] : undefined
-  const desc = onde === "descida", t = el ? { x: el.torre.x - el.fora.x * 12, z: el.torre.z - el.fora.z * 12 } : desc ? SALAO_DESCIDA.c : SALAO_LARGADA.c
+  const desc = onde === "descida", t = el ? el.c : desc ? SALAO_DESCIDA.c : SALAO_LARGADA.c
   const rampa = AVENIDAS.find((a) => a.de === SALAO_DESCIDA.i)!
   const a = el ? el.c : desc ? rampa.pts[20] : AVENIDAS[0].pts[20]
   const yaw = Math.atan2(a.x - t.x, a.z - t.z)
@@ -162,6 +162,10 @@ function dirigir(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean,
   if (vel <= 0.3 || Math.sign(v) !== Math.sign(v0)) rumo = nariz
   else rumo += ang(nariz - rumo) * (1 - Math.exp(-(solta ? DRIFT.aderencia : V.aderencia) * dt))
   s.deriva = v > 0 ? ang(yaw - rumo) : 0
+  // (23/12, o dono: "quero conseguir atingir o hyperlapse") segurando a direção, o nariz
+  // não passa da faixa boa (nem a gravidade da parede curva vira o rumo pra fora dela):
+  // segurar um lado já é drift; trocar de lado emenda
+  if (solta && Math.abs(s.deriva) > DRIFT.angTeto) { s.deriva = Math.sign(s.deriva) * DRIFT.angTeto; yaw = rumo + s.deriva }
   let a = Math.abs(v)
   a *= Math.exp(-DRIFT.atritoLado * Math.sin(s.deriva) ** 2 * dt)
   // O DRIFT É A ONDA: na faixa boa, a velocidade cresce exponencialmente
@@ -178,6 +182,8 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
   // (23/12) o half-pipe: na parede curva e no ar o drift fica parado (não quebra a corrente)
   if (s.ar || s.muro) {
     if (s.ar) (s.arSec ? passoArSec : passoAr)(s, e, dt, agora); else passoParede(s, e, dt, V, travado, agora)
+    // (23/12, o dono: "quero conseguir atingir o hyperlapse") o pulo emenda o drift: no ar o tempo segue
+    if (s.ar && s.drift.t > 0 && !travado) s.drift.t += dt
     s.dist += Math.hypot(s.vx, s.vz, s.vy) * dt
     s.iVolta = acompanhar(s.iVolta, s.x, s.z)
     if (s.muro) entrarHyper(s, travado, agora) // (23/12, o tubo) no rio quase tudo é "parede"
@@ -207,10 +213,10 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
     o = ondeEsta(s.x, s.z)
   }
   if (bateu) {
-    const vv = Math.hypot(s.vx, s.vz), tinha = s.drift.t > 0.3 || vv > teto * 1.05
+    const vv = Math.hypot(s.vx, s.vz)
     const nv = batida(vv, teto, s.drift)
     if (vv > 0.01) { s.vx *= nv / vv; s.vz *= nv / vv }
-    if (tinha) avisar(s, "BATEU · perdeu o embalo", agora, 1)
+    
   }
   s.onde = o
   s.ar = false; s.y = 0; s.incl = 0; s.vy = 0
@@ -229,7 +235,6 @@ function entrarHyper(s: Estado, travado: boolean, agora: number) {
     if (Math.abs(lado) < MEIA) {
       s.hyper = true; s.hyperT = 0; s.hyperD = CUM[s.iVolta]; s.hyperLado = lado; s.hyperV = 0; s.loop = false
       if (s.muro) { if (noTubo(s.onde)) s.hyperLado = s.hp; s.muro = false } // (23/12, o tubo) entra de onde está na volta do tubo
-      avisar(s, "HYPERLAPSE", agora, 2.5)
     }
   }
 }
@@ -372,7 +377,7 @@ function pouso(s: Estado, agora: number): number {
   const n = s.truquesAr + (s.fila ? 1 : 0)
   if (s.fila) s.total.manobras++
   const f = 1 + HALFPIPE.bonusTruque * n
-  avisar(s, n === 0 ? "PULO LIMPO" : n === 1 ? "MANOBRA!" : `${n} MANOBRAS!`, agora, 1.2)
+  void agora // (23/12, o dono) sem texto de pulo/manobra na tela
   s.truque = null; s.fila = 0; s.truquesAr = 0
   return f
 }
@@ -396,7 +401,6 @@ export function passoParede(s: Estado, e: Entrada, dt: number, V: Fisica, travad
     const sobe = Math.max(s.hv, v * H.loopSubida)
     s.ht = Math.sign(s.ht || 1) * Math.sqrt(Math.max(0, v * v - sobe * sobe)); s.hv = sobe + H.impulsoLoop
     s.total.paredes++
-    avisar(s, "LOOP", agora, 1)
   }
   const grudado = s.loop && v >= H.vLoop && !praca
   const c = secao(LEITO + s.hp, SEC)
@@ -412,13 +416,15 @@ export function passoParede(s: Estado, e: Entrada, dt: number, V: Fisica, travad
   if (noTubo(s.onde)) {
     // (23/12, o tubo) a volta inteira é chão: o perímetro dá a volta (sem voltar pro "leito")
     if (s.hp > PH) s.hp -= 2 * PH; else if (s.hp < -PH) s.hp += 2 * PH
-    if (s.loop && s.loopD >= 2 * PH - BANDA && Math.abs(s.hp) <= BANDA) { s.loop = false; avisar(s, "LOOP!", agora, 1.4) }
+    if (s.loop && s.loopD >= 2 * PH - BANDA && Math.abs(s.hp) <= BANDA) { s.loop = false }
   } else {
     if (s.hp <= 0) { voltarAoChao(s, s.hp); return }
-    if (s.hp >= PLOOP) { voltarAoChao(s, -2 * LEITO + (s.hp - PLOOP)); avisar(s, "LOOP!", agora, 1.4); return }
+    if (s.hp >= PLOOP) { voltarAoChao(s, -2 * LEITO + (s.hp - PLOOP)); return }
   }
   // acima da beira: só grudado no loop (e, no salão, nem assim depois da parede em pé)
-  if (acimaDaBeira(LEITO + s.hp) && (!grudado || (praca && Math.abs(embrulha(LEITO + s.hp)) > A2))) { sairNoAr(s); return }
+  // (23/12, o dono: "os canos parem de quebrar, fluxo livre por toda a superfície") no tubo
+  // ninguém cai: a volta inteira é chão (a gravidade só freia subindo e devolve descendo)
+  if (!noTubo(s.onde) && acimaDaBeira(LEITO + s.hp) && (!grudado || (praca && Math.abs(embrulha(LEITO + s.hp)) > A2))) { sairNoAr(s); return }
   poseParede(s)
 }
 
@@ -493,11 +499,10 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
     const noLeito = Math.abs(p) <= BANDA // (23/12, o tubo) o fundo do tubo
     if (e.pulo && !noLeito && !s.loop) {
       s.loop = true; s.loopD = 0; s.hyperV = Math.sign(p) * H.loopHyper; s.total.paredes++
-      avisar(s, "LOOP", agora, 1)
     }
     if (s.loop) {
       s.loopD += Math.abs(s.hyperV) * dt
-      if (noLeito && s.loopD > 2 * (Math.PI * CURVA / 2)) { s.loop = false; avisar(s, "LOOP!", agora, 1.4) }
+      if (noLeito && s.loopD > 2 * (Math.PI * CURVA / 2)) { s.loop = false }
     } else if (virar) {
       const alvo = -virar * (noLeito ? DRIFT.ladoHyper : H.ladoParedeHyper)
       s.hyperV += (alvo - s.hyperV) * (1 - Math.exp(-4 * dt))
@@ -538,7 +543,6 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
     // saiu fora do leito (na parede, no teto, no ar): cai no mundo e o ar resolve
     if (s.ar || Math.abs(s.hyperLado) > BANDA) { s.ar = true; s.loop = false; s.vy = 0 }
     s.hyperLado = 0; s.hyperV = 0
-    avisar(s, "de volta", agora, 1.2)
   }
 }
 const POSE: Pose = { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 }

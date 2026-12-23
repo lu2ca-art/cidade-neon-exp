@@ -47,7 +47,7 @@ import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
 import { BANDA, HALFPIPE, anguloTruque } from "./halfpipe"
-import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
+import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, VOLTA, ondeEsta, perfil } from "./mapa"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
@@ -140,7 +140,6 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
   const sonhoMarca = useRef(0)
   const balanco = useRef({ a: 0, v: 0 })
   const luzes = useRef<THREE.Group>(null)
-  const faiscaDrift = useRef<THREE.Mesh>(null) // (23/12) o drift: o rastro de faíscas atrás das rodas
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), qy: new THREE.Quaternion(), n: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), alvo: new THREE.Vector3(), olha: new THREE.Vector3(), pose: { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } as Pose, fp: { x: 0, z: 0, y: 0, yaw: 0 }, m: new THREE.Matrix4(), f: new THREE.Vector3(), w: new THREE.Vector3(), r: new THREE.Vector3() }), [])
   const V = FISICA[veiculo]
   const emCorrida = corrida.current.fase !== "livre"
@@ -225,13 +224,6 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         const agacha = s.hyper ? BALANCO.agacha : 1
         if (Math.abs(g.scale.y - agacha) > 1e-3) g.scale.y += (agacha - g.scale.y) * (1 - Math.exp(-dtq * 3))
       }
-      // (23/12, o dono: "desliza liso sem drift") o drift se vê: faíscas atrás, do lado que escorrega
-      const fd = faiscaDrift.current
-      if (fd) {
-        const liga = s.drift.bom && !s.ar && !s.hyper
-        fd.visible = liga
-        if (liga) { const k = 0.7 + Math.random() * 0.7; fd.scale.set(k, 0.8 + Math.random() * 0.9, k); fd.position.x = -Math.sign(s.deriva) * 0.25; fd.rotation.z = Math.sign(s.deriva) * 0.6 }
-      }
       if (s.parede) {
         // T14: na parede, as rodas na parede e o nariz na direção em que anda (subindo ou descendo)
         tmp.f.set(Math.sin(yaw), 0, Math.cos(yaw))
@@ -293,9 +285,9 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     }
     let cx = fx + (rx - fx) * wr, cz = fz + (rz - fz) * wr
     const cl = Math.hypot(cx, cz) || 1; cx /= cl; cz /= cl
-    const longe = 6.2 + vc * 0.05 - wr * 1.4
+    const longe = 7.4 + vc * 0.05 - wr * 1.0 // (23/12, o dono: "o tubo achatado") mais atrás e mais alto: o tubo se lê redondo
     // (23/12, o half-pipe) "em cima" do piloto é a normal da superfície (na parede, no teto)
-    const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 2.4 + vc * 0.012 - wr * 0.9
+    const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 4.4 + vc * 0.012 - wr * 0.6
     tmp.alvo.set(x - cx * longe + camU.x * alto, y + camU.y * alto, z - cz * longe + camU.z * alto)
     prenderNoTubo(tmp.alvo, 1.4)
     tmp.olha.set(x + fx * 5 + camU.x * 1.3, y + camU.y * 1.3, z + fz * 5 + camU.z * 1.3)
@@ -319,7 +311,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
       if (gr.visible !== vis) gr.visible = vis
     }
     atualizarChao([mats.chao, mats.plantas], performance.now() / 1000, suave(BRISA.a))
-    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 66 + Math.min(16, vel * 0.4) * (1 - suave(BRISA.a)) // no sonho a lente acalma
+    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 62 + Math.min(12, vel * 0.3) * (1 - suave(BRISA.a)) // no sonho a lente acalma
     if (Math.abs(pc.fov - fov) > 0.05) { pc.fov += (fov - pc.fov) * kk; pc.updateProjectionMatrix() }
   })
 
@@ -379,10 +371,6 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         )}
         {veiculo === "bmx" && <Ciclista vel={vel} steer={steer} ar={noAr} manobra={manobra} />}
         {veiculo === "skate" && <Skatista vel={vel} steer={steer} ar={noAr} manobra={manobra} grind={() => false} empurra={() => st.current.empurrando} />}
-        <mesh ref={faiscaDrift} position={[0, 0.12, -0.75]} rotation-x={-Math.PI / 2 - 0.25} visible={false} renderOrder={5}>
-          <coneGeometry args={[0.22, 1.4, 8, 1, true]} />
-          <meshBasicMaterial color="#ffb347" transparent opacity={0.85} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-        </mesh>
         {veiculo === "moto" && <Motoqueiro vel={vel} steer={steer} ar={noAr} pitch={pitchMoto} empurra={() => entrada.current.frente || auto} />}
       </group>
     </>
@@ -533,6 +521,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         volta: c.volta, voltas: c.voltas, parede: s.parede, paredes: s.total.paredes, paredeMaxT: +s.paredeMaxT.toFixed(2), pousos: s.total.pousos, flips: s.total.flips, pitch: +s.pitch.toFixed(2),
         // (21/12) o drift e a brisa
         hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
+        // (23/12) pro teste do zigue-zague no teclado: pra que lado fica a volta à frente (rad, + = esquerda)
+        alvo: (() => { const q = VOLTA[(s.iVolta + 12) % VOLTA.length], a = Math.atan2(q.x - s.x, q.z - s.z) - s.yaw; return +Math.atan2(Math.sin(a), Math.cos(a)).toFixed(2) })(),
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez, ao descer
@@ -582,7 +572,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       if (ondeRef.current) ondeRef.current.textContent = nomeDe(s.onde)
       if (ponto.current) { ponto.current.setAttribute("cx", s.x.toFixed(0)); ponto.current.setAttribute("cy", s.z.toFixed(0)) }
       if (torreRef.current) {
-        const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.torre.x, s.z - t.torre.z) < 16) : undefined
+        const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.c.x, s.z - t.c.z) < 24) : undefined // (23/12, a junta) no tubo que passa pelo meio do salão
         const naPorta = c.fase === "livre" && PORTAS.some((p) => Math.hypot(s.x - p.c.x, s.z - p.c.z) < 18) // (21/12) qualquer boca
         // (elevadores) as torres viraram elevador: sobem pra torre da ponta (no jogo); fora dele, o texto de antes
         const n = perto && noJogo?.elevador ? TORRES.indexOf(perto) + 1 : 0
@@ -595,11 +585,12 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         // (23/12) o drift liga o TURBO (o mesmo aviso da Kombi: a vibração do turbo e o roxo do botão)
         if (d.bom && !turboAntes.current && !s.hyper) vib([15, 20, 40])
         turboAntes.current = d.bom
-        driftRef.current.textContent = s.hyper ? "HYPERLAPSE · freie pra voltar" : d.bom ? `TURBO · DRIFT +${Math.round(d.k * 100)}%/s` : d.t > 0 ? "troque de lado" : ""
+        // (23/12, o dono: "só a dinâmica: deu drift, o turbo aciona, como na Kombi") nada de texto
+        // de manobra nem de flow: o rótulo do velocímetro vira TURBO (roxo, como o botão da Kombi)
+        driftRef.current.textContent = s.hyper ? "HYPERLAPSE" : d.bom ? "TURBO" : ""
         driftRef.current.classList.toggle("is-on", s.hyper || d.bom)
         driftRef.current.classList.toggle("is-turbo", d.bom && !s.hyper)
-        // o FLOW: as trocas de lado emendadas (discreto, some sem flow)
-        if (flowRef.current) { const f = s.hyper ? 0 : d.flow; flowRef.current.textContent = f > 0 ? `flow ×${f}` : ""; flowRef.current.classList.toggle("is-on", f > 0) }
+        if (flowRef.current) flowRef.current.textContent = ""
       }
       if (jatoRef.current) jatoRef.current.style.transform = `scaleX(${Math.max(0, 1 - s.jatoT / 2.5)})`
       // a moto: o nariz (no ar, pra acertar o pouso: verde = alinhado com o chão embaixo)

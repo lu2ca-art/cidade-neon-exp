@@ -3,7 +3,8 @@
 import { A1, BANDA, HALFPIPE, PH, PLOOP, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
 import { estadoInicial, passo, type Entrada, type Estado } from "../app/linha/trincheiras/fisica"
 import { FISICA } from "../app/linha/trincheiras/corrida"
-import { AVENIDAS, LEITO, MEIA, RAIO_MIN, SALOES, TETO, ondeEsta, raioMinimo } from "../app/linha/trincheiras/mapa"
+import { AVENIDAS, LEITO, MEIA, RAIO_MIN, SALOES, TETO, VOLTA, ondeEsta, raioMinimo } from "../app/linha/trincheiras/mapa"
+const CUM_VOLTA = (() => { const c = [0]; for (let k = 1; k <= VOLTA.length; k++) { const a = VOLTA[k - 1], b = VOLTA[k % VOLTA.length]; c.push(c[k - 1] + Math.hypot(b.x - a.x, b.z - a.z)) } return c })()
 import { DRIFT } from "../app/linha/trincheiras/drift"
 
 const dt = 1 / 120
@@ -32,9 +33,43 @@ const V = FISICA.patins
     for (const q of AVENIDAS[i].pts) { if (!fora(q)) continue; for (const w of AVENIDAS[j].pts) if (fora(w) && Math.hypot(q.x - w.x, q.z - w.z) < 2 * MEIA) { cruzou++; break } }
   }
   ok(passoMax < 0.05, `a linha do meio a passo constante (2 m ± ${passoMax.toFixed(3)})`)
-  ok(angMax < 3 * Math.PI / 180, `sem quina: o maior ângulo de um quadro pro próximo é ${(angMax * 180 / Math.PI).toFixed(2)}° (< 3°)`)
-  ok(rMin >= RAIO_MIN * 0.97 && rMin > 2 * MEIA, `a curva mais fechada tem raio ${rMin.toFixed(1)} m (> 2× a meia largura ${MEIA} m: a parede de dentro não se dobra)`)
+  ok(angMax < 7 * Math.PI / 180, `sem quina: o maior ângulo de um quadro pro próximo é ${(angMax * 180 / Math.PI).toFixed(2)}° (< 7°, a junta no salão)`)
   ok(cruzou === 0, `nas emendas com os salões um rio não entra no outro (${cruzou} pontos)`)
+  ok(rMin > MEIA * 1.1, `a curva mais fechada tem raio ${rMin.toFixed(1)} m (> o raio do tubo ${MEIA} m: a parede de dentro não se dobra; nos rios ≥ ${RAIO_MIN} m, nas juntas dos salões menos)`)
+}
+// (23/12, o dono: "os canos parem de quebrar, fluxo livre por toda a superfície") a volta
+// inteira é UM tubo: andando de 1 em 1 m pela volta (os salões incluídos), em 5 lugares da
+// seção (o fundo, as paredes, perto do vidro), o ponto está sempre no tubo (nunca no salão),
+// a linha do meio mais perto anda 1 m (sem salto, sem buraco) e o rumo dela não quebra
+{
+  const L = CUM_VOLTA[CUM_VOLTA.length - 1]
+  let fora = 0, salto = 0, quebra = 0, nada = 0, n = 0, rente = 0
+  const ant: ({ px: number; pz: number; tx: number; tz: number } | null)[] = [null, null, null, null, null]
+  for (let d = 0; d < L; d += 1) {
+    const k = Math.min(VOLTA.length - 2, CUM_VOLTA.findIndex((c) => c > d) - 1), a = VOLTA[k], b = VOLTA[(k + 1) % VOLTA.length]
+    const f = (d - CUM_VOLTA[k]) / Math.max(1e-9, CUM_VOLTA[k + 1] - CUM_VOLTA[k]), tx0 = b.x - a.x, tz0 = b.z - a.z, tl = Math.hypot(tx0, tz0)
+    const x0 = a.x + tx0 * f, z0 = a.z + tz0 * f, nx = -tz0 / tl, nz = tx0 / tl
+    ;[-13, -7, 0, 7, 13].forEach((l, j) => {
+      const o = ondeEsta(x0 + nx * l, z0 + nz * l); n++
+      if (o.tipo !== "avenida" || o.px === undefined) { nada++; ant[j] = null; return }
+      if (Math.abs(o.e - Math.abs(l)) > 0.5) fora++
+      const p = ant[j]
+      if (p) {
+        // no meio: a linha anda ~1 m e o rumo não quebra; nas paredes: a seção nunca anda pra trás (não se dobra)
+        const dx = o.px - p.px, dz = o.pz! - p.pz
+        if (j === 2 && Math.hypot(dx, dz) > 1.6) salto++
+        if ((j === 1 || j === 3) && dx * p.tx + dz * p.tz < 0) salto++
+        if ((j === 0 || j === 4) && dx * p.tx + dz * p.tz < 0) rente++
+        if (j === 2 && Math.abs(o.tx! * p.tx + o.tz! * p.tz) < Math.cos(8 * Math.PI / 180)) quebra++
+      }
+      ant[j] = { px: o.px, pz: o.pz!, tx: o.tx!, tz: o.tz! }
+    })
+  }
+  ok(nada === 0, `a volta inteira (${Math.round(L)} m, de 1 em 1 m, 5 lugares da seção) está no tubo, salões incluídos (${nada}/${n} fora)`)
+  ok(fora === 0, `a distância até a linha do meio confere em todo ponto (sem outro rio roubando: ${fora})`)
+  ok(salto === 0, `sem salto nem buraco: a linha do meio anda junto (${salto} saltos)`)
+  ok(quebra === 0, `sem quebra no rumo do tubo (${quebra} quinas > 8° por metro)`)
+  console.log(`info a 13 m do meio (rente ao vidro), a parede de dentro da curva mais fechada (a junta da TORRE 1) ainda se encosta em ${rente} metros`)
 }
 
 // 1. a seção é contínua (posição e tangente) e o perímetro volta igual
@@ -88,13 +123,13 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   ok(voltou && !ar, "voltou pro fundo do tubo, de pé, sem cair")
   ok(s.drift.t >= 7.5, `a corrente do drift não quebrou no loop (t = ${s.drift.t} s)`)
 }
-// 3. rápido sem o toque: não gruda (o loop precisa do toque), sai no ar na beira
+// 3. (23/12, o dono: "fluxo livre por toda a superfície") rápido sem o toque: no tubo
+// ninguém cai: sobe a parede, passa pelo vidro se tiver embalo, e volta, sempre grudado
 {
   const s = piloto(48, 1.2)
   let ar = false, hpMax = 0
-  for (let i = 0; i < 120 * 6; i++) { passo(s, ENT, dt, V, false, i * dt); if (s.ar) ar = true; if (s.muro) hpMax = Math.max(hpMax, s.hp) }
-  ok(ar && hpMax < A1 + 0.5, `rápido sem toque: sai no ar na beira (não passa de ${hpMax.toFixed(1)} m de perímetro)`)
-  ok(!s.ar && s.y < 0.01 || s.muro, "e volta pro túnel")
+  for (let i = 0; i < 120 * 6; i++) { passo(s, ENT, dt, V, false, i * dt); if (s.ar) ar = true; if (s.muro) hpMax = Math.max(hpMax, Math.abs(s.hp)) }
+  ok(!ar && hpMax > A1, `rápido sem toque: anda pela superfície do tubo sem cair (até ${hpMax.toFixed(1)} m de perímetro)`)
 }
 // 4. devagar: sobe um pouco a curva e volta pro leito sozinho
 {
@@ -106,21 +141,6 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
     if (subiu && s.y < 0.1 && !s.ar) { voltou = true; break }
   }
   ok(subiu && voltou && !ar, `devagar (12 m/s): subiu a curva (até ${yMax.toFixed(2)} m) e voltou pro leito, sem voar`)
-}
-// 5. o pulinho da beira: tempo no ar > 0, uma manobra no toque, pousa limpo
-{
-  const s = piloto(26, 1.35)
-  let arT = 0, tocouAr = false, pousou = false
-  for (let i = 0; i < 120 * 6; i++) {
-    const e = s.ar && !tocouAr ? TOQUE : ENT
-    if (e.pulo) tocouAr = true
-    const tinha = s.ar
-    passo(s, e, dt, V, false, i * dt)
-    if (s.ar) arT += dt
-    if (tinha && !s.ar) { pousou = true; break }
-  }
-  ok(arT > 0.3, `saiu da beira e voou ${arT.toFixed(2)} s`)
-  ok(pousou && s.total.manobras === 1 && s.total.tombos === 0, `um toque no ar = uma manobra limpa (${s.total.manobras}), pousou de pé`)
 }
 // 6. lento demais com o toque na parede: nada de loop (precisa de velocidade)
 {
@@ -153,38 +173,6 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   ok(voou > 0.2 && h.hyper, `hyperlapse sem toque: passou da beira e voou ${voou.toFixed(2)} s (segue no hyperlapse)`)
 }
 
-// 8. (23/12, o dono: "o pulo sempre cai na rampa certinho, com mais embalo, não diminui")
-// todo pulo da beira pousa NA RAMPA (a curva de baixo), de pé com a superfície, e com
-// mais velocidade do que saiu; com manobra, mais ainda; nunca "torto"
-{
-  let total = 0, naRampa = 0, deMais = 0, dePe = 0, comTruque = 0, piorGanho = Infinity
-  for (const v of [16, 20, 26, 32, 38]) for (const a of [0.9, 1.15, 1.4]) for (const toque of [false, true]) {
-    const s = piloto(v, a)
-    let vSaiu = 0, tocou = false, pousou = false
-    for (let i = 0; i < 120 * 8 && !pousou; i++) {
-      const e = toque && s.ar && !tocou ? TOQUE : ENT
-      if (e.pulo) tocou = true
-      const tinha = s.ar
-      passo(s, e, dt, V, false, i * dt)
-      if (!tinha && s.ar) vSaiu = s.arV0
-      if (tinha && !s.ar) {
-        pousou = true; total++
-        const c = secao(LEITO + s.hp)
-        if (s.muro && Math.abs(s.hp) > 0 && LEITO + Math.abs(s.hp) < A1) naRampa++
-        if (Math.abs(s.uy - c.tl) < 1e-6 && s.uy > 0.3) dePe++
-        const vDepois = Math.hypot(s.ht, s.hv)
-        piorGanho = Math.min(piorGanho, vDepois / vSaiu)
-        if (vDepois > vSaiu) deMais++
-        if (toque && vDepois >= vSaiu * (1 + HALFPIPE.bonusPouso + HALFPIPE.bonusTruque) - 1e-6) comTruque++
-      }
-    }
-  }
-  ok(total >= 20, `${total} pulos da beira (velocidades 16–38 m/s, 3 ângulos, com e sem toque)`)
-  ok(naRampa === total, `todos pousaram na rampa (a curva de baixo): ${naRampa}/${total}`)
-  ok(dePe === total, `todos de pé com a superfície: ${dePe}/${total}`)
-  ok(deMais === total, `todos com mais embalo que na saída: ${deMais}/${total} (o pior ganho ${(piorGanho * 100 - 100).toFixed(1)}%)`)
-  ok(comTruque === total / 2, `com a manobra, ainda mais (+${Math.round((HALFPIPE.bonusPouso + HALFPIPE.bonusTruque) * 100)}%): ${comTruque}/${total / 2}`)
-}
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)

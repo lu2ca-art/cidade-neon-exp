@@ -27,6 +27,7 @@ export const DRIFT = {
   atritoLado: 0.35, // 1/s: um pouco do andar de lado vira atrito
   angMin: 12 * GRAU, // a faixa boa do ângulo do drift
   angMax: 50 * GRAU,
+  angTeto: 42 * GRAU, // segurando a direção, o nariz para aqui (dentro da faixa boa)
   tMeio: 10, // s de drift seguido até fatorMeio × a máxima
   fatorMeio: 1.5,
   tHyper: 20, // s de drift seguido: entra no hyperlapse, a fatorHyper × a máxima

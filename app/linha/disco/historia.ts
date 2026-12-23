@@ -568,7 +568,9 @@ export const CHAO_LUGARES = {
   // colados no bar (79 e 57 m): andaram pra fora, no rumo deles, até 200 m de qualquer lugar (antes -526, -837 e -541, -713)
   painel: { x: -653, z: -950, nome: "PAINEL", cor: "#4fc3ff" },
   lavadora: { x: -445, z: -1052, nome: "MÁQUINA DE LAVAR", cor: "#c9d3e6" },
-  ventilador: { x: -695, z: -615, nome: "VENTILADOR", cor: "#4fc3ff" },
+  // (23/12) sai de (-695, -615): estava a 7 m de onde a Kombi nasce na fase da oficina
+  // (SUBURBIO + 40, 60) e era catado sozinho antes de o jogador mexer (o CI pegou)
+  ventilador: { x: -575, z: -635, nome: "VENTILADOR", cor: "#4fc3ff" },
   radio: { x: -569, z: -426, nome: "RÁDIO", cor: "#ff6a35" },
   // (14/11, o dono: "a água bem escassa, mas presente em poucos lugares no deserto")
   // saiu a goteira: a água do motor se coleta no mundo, em três pontos do deserto
