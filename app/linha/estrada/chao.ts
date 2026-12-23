@@ -13,7 +13,7 @@ import * as THREE from "three"
 import { CASA, CHAO_LUGARES, CRATERA, ES_DISCO, ILHA, LAGO, QUEDA, SAIDA_CASA } from "../disco/historia"
 import { cresceuNoRumo } from "./raioCidade"
 import { pontosDoDeserto } from "./desertoSolitario"
-import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, naBocaDoLago } from "./lago"
+import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, yDaBoca } from "./lago"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
 export const CHAO = -12
@@ -252,16 +252,34 @@ function valaDoTunel(x: number, z: number) {
 }
 // está lá embaixo, na frente da porta (onde ela leva pras trincheiras)
 // (21/12) no patamar de uma das 3 bocas do lago seco, na frente do cano
-export function naBoca(x: number, z: number) {
-  if (!BOCA_SUBURBIO) return bocaDoLagoEm(x, z) !== null
+// y (opcional): a altura de quem chega. Sem y, só o lugar no plano (como antes)
+export function naBoca(x: number, z: number, y?: number) {
+  if (!BOCA_SUBURBIO) return bocaDoLagoEm(x, z, y) !== null
   const { s, v } = naBocaLocal(x, z)
   return s > -BOCA.plano - 6 && s < 1.5 && Math.abs(v) < BOCA.meia + 0.5
 }
-// em qual boca do lago (x, z) está, na frente do cano (null: em nenhuma)
-export function bocaDoLagoEm(x: number, z: number) {
-  for (const b of bocasDoLago()) {
-    const { s, v } = naBocaDoLago(b, x, z)
-    if (s > -16 && s < 4 && Math.abs(v) < LAGO.bocas.diametro / 2 - 3) return b
+// (23/12, o dono: "as entradas pelos canos não funcionam") ONDE A BOCA PEGA. Antes era só
+// uma faixa de 20 m na frente do cano e só com a Kombi no chão, mas a 140 km/h ela nunca
+// está no chão ali: subindo do fundo, a quina do patamar lança a Kombi (a crista das
+// dunas); descendo da beira, a parede cai mais rápido que o planar (10 m/s) e ela passa
+// voando por cima (scripts/tuneis-canos-sim.ts: 0 de 18 chegadas entravam). Agora vale
+// o patamar inteiro e o cano por dentro, no chão OU no ar, de dentro do lago (até a
+// altura da beira em cima do patamar): passou pela boca, entrou
+export const ENTRADA_CANO = {
+  frente: LAGO.bocas.patamar, // m pra fora da boca (o patamar inteiro)
+  dentro: LAGO.bocas.entra, // m pra dentro do cano
+  lado: LAGO.bocas.diametro / 2 + 4, // meia largura (o patamar plano)
+}
+// em qual boca do lago (x, z) está, no patamar ou dentro do cano (null: em nenhuma).
+// y: a altura de quem chega (no ar vale até a altura da beira em cima da boca). Sem alocar
+export function bocaDoLagoEm(x: number, z: number, y?: number) {
+  const bs = bocasDoLago()
+  for (let n = 0; n < bs.length; n++) {
+    const b = bs[n], dx = x - b.x, dz = z - b.z
+    const s = dx * b.ax + dz * b.az, v = -dx * b.az + dz * b.ax
+    if (s <= -ENTRADA_CANO.frente || s >= ENTRADA_CANO.dentro || Math.abs(v) >= ENTRADA_CANO.lado) continue
+    if (y !== undefined) { const h = y - yDaBoca(n); if (h < -3 || h > b.fundo) continue }
+    return b
   }
   return null
 }

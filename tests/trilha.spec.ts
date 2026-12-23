@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { expect, test } from "@playwright/test"
 import { MISSOES13, IDS13 } from "../app/linha/disco/portas"
-import { FASES_SEM_PISTA, RESTO_SINAL, SOM_MISSAO, radioPega, somDaMissao, somDoLugar, type MemoriaRadio } from "../app/linha/disco/sons"
+import { FASES_SEM_PISTA, SOM_MISSAO, radioPega, somDaMissao, somDoLugar, type MemoriaRadio } from "../app/linha/disco/sons"
 import { Trilha, aplicarFadeMinhoca, curvaMinhoca, type CtxLike, type NosFade, type ParamLike } from "../app/linha/disco/trilha"
 
 // (T40) o som do jogo, sem navegador: o som de cada missão, a troca ao entrar
@@ -58,15 +58,14 @@ test("cada uma das 13 missões tem o seu som, com arquivo que existe", () => {
     expect(s.vol).toBeGreaterThan(0)
     expect(s.vol).toBeLessThanOrEqual(1)
   }
-  expect(new Set(srcs).size).toBe(srcs.length) // nenhuma missão repete o som de outra
+  // 13 missões, 9 instrumentais do vol. 1 (03/11, o dono): algumas missões dividem a mesma faixa de propósito
+  expect(new Set(srcs).size).toBe(9)
   expect(somDaMissao("dbee").tipo).toBe("tambor") // a D-Bee: a batida do tambor
 })
 
 test("o som é o do lugar da cena", () => {
-  expect(somDoLugar("casa-dbee")).toBe(SOM_MISSAO.dbee) // a final divide a casa, mas a D-Bee vem antes
-  expect(somDoLugar("palco-nectar")).toBe(SOM_MISSAO.lu2ca)
-  expect(somDoLugar("casa-drewboy")).toBe(SOM_MISSAO.drew)
-  expect(somDoLugar("oficina")).toBe(SOM_MISSAO.oficina)
+  // (60ac49c) a casa da D-Bee é o lugar "casa" (a final divide a casa, mas a D-Bee vem antes)
+  expect(somDoLugar("casa")).toBe(SOM_MISSAO.dbee)
   expect(somDoLugar("bar")).not.toBeNull()
   expect(somDoLugar("posto")).toBeNull() // sem som próprio: fica a música abafada
   for (const id of IDS13) {
@@ -132,16 +131,11 @@ test("o fade da minhoca: sobe do zero, da distorção pro limpo, sem erro", () =
   expect((nos.molhado.gain as Param).value).toBe(0)
 })
 
-test("a rádio só pega perto das pistas; fora, fica o disco", () => {
+test("a rádio pega em todo lugar (04/11, o dono): túneis, deserto, cidade, salas", () => {
   const mem: MemoriaRadio = { resto: 0 }
-  // no deserto ninguém tem pista: nunca pega, nem em cima de uma
-  for (const fase of FASES_SEM_PISTA) expect(radioPega(mem, fase, true, 0.016)).toBe(false)
-  // na cidade: em cima da pista pega; saiu dela, o sinal some depois de uns segundos
-  expect(radioPega(mem, "carreira", true, 0.016)).toBe(true)
-  expect(radioPega(mem, "carreira", false, RESTO_SINAL - 1)).toBe(true)
-  expect(radioPega(mem, "carreira", false, 1.5)).toBe(false)
-  // sem nunca ter passado numa pista, não pega
-  expect(radioPega({ resto: 0 }, "carreira", false, 0.016)).toBe(false)
+  for (const fase of FASES_SEM_PISTA) expect(radioPega(mem, fase, false, 0.016)).toBe(true)
+  expect(radioPega(mem, "carreira", false, 0.016)).toBe(true)
+  expect(radioPega({ resto: 0 }, null, false, 0.016)).toBe(true)
 })
 
 test("fonteSom: pedir a rádio fora do alcance fica no disco e volta sozinha perto da pista", async () => {

@@ -208,7 +208,26 @@ const naCasa = (lx: number, lz: number) => ({
 const RUMO_CHEGADA = Math.atan2(Math.cos(ROT_CASA), -Math.sin(ROT_CASA))
 export const PARADA_CASA = { ...naCasa(1.4, 12.5), rumo: RUMO_CHEGADA }
 export const ENTRA_CHEGADA = { ...naCasa(1.4 - 900, 12.5), rumo: RUMO_CHEGADA }
-export const CAM_CHEGADA = { de: naCasa(-3, 31), ate: naCasa(3.5, 28.5) }
+// (23/12, o dono: "revise o ângulo da câmera, talvez um zoom out") OS NÚMEROS DA
+// CÂMERA DA CHEGADA (o designer ajusta aqui). Os pontos são no jeito da casa:
+// lx = de lado (ao longo da frente da casa), lz = pra frente da casa (a Kombi para
+// em lz 12,5; a casa é lz 0). Antes: de (-3, 31) a (3,5, 28,5), a 1,6 m do chão,
+// sem lente própria: perto e baixo demais, e o chão da câmera (1,8 m) brigava com ela
+const CAM_CHEGADA_CFG = {
+  de: [-9, 46] as const, // onde a cena começa (lx, lz)
+  ate: [5, 41] as const, // onde o travelling lento termina (lx, lz)
+  altura: 3.4, // m acima do chão no começo (acima do chão mínimo da câmera, 1,8)
+  sobe: 1.2, // m que ela sobe durante o travelling
+  segundos: 8, // quanto dura o travelling
+  fov: 52, // a lente fixa da cena (graus); sem a lente da velocidade, que fechava o quadro
+  puxaCasa: 0.3, // 0 = olha só a Kombi, 1 = só a casa (o meio-termo põe as duas no quadro)
+  olharAltura: 2, // m acima da Kombi pra onde ela olha (a casa entra por cima)
+}
+export const CAM_CHEGADA = {
+  ...CAM_CHEGADA_CFG,
+  de: naCasa(CAM_CHEGADA_CFG.de[0], CAM_CHEGADA_CFG.de[1]),
+  ate: naCasa(CAM_CHEGADA_CFG.ate[0], CAM_CHEGADA_CFG.ate[1]),
+}
 
 // quem já passou pela casa cai nela de novo neste login?
 export function casaNoLogin(h: HistoriaDisco): boolean {
@@ -464,7 +483,7 @@ export const LAGO = {
   centrais: { rumos: [166.1, -49.9, 94.1], cano: 9 /* m, o raio do cano */ },
   // AS 9 MISSÕES na margem, viradas pro lago, igualmente espaçadas pelo comprimento da beira
   // (na ordem do vol. 1, começando pelo bar): `fora` m pra fora da beira; desvia de pista/torre até `desvio` m
-  missoes: { rumo0: -142.5, fora: 70, desvio: 95 },
+  missoes: { rumo0: -142.5, fora: 30, desvio: 95 }, // (23/12) fora 70 → 30 (a margem, PIER.margem)
 }
 const GRAU = Math.PI / 180
 // a beira do lago seco no rumo `a` (radianos, atan2(dz, dx)): m do centro (CRATERA.x/z)
@@ -490,6 +509,10 @@ export function bocaDoLago(n: number) {
 const BOCA_PRINCIPAL = bocaDoLago(LAGO.bocas.principal)
 // os lugares do chão do subúrbio (longe das pistas e das torres)
 export const CHAO_LUGARES = {
+  // (23/12, o dono: "só a casa da D-Bee continua no deserto, as outras ficam na margem") todos os
+  // lugares do chão (menos a casa e os túneis, que entram pelo cano na parede do lago) a PIER.margem
+  // (30 m) pra fora da beira, no rumo de antes; os que caíam em pista ou a menos de 200 m de outro
+  // lugar giraram na beira (scripts/margem-cratera.ts). Os pontos de antes estão no commit do dia
   // (09/11, bíblia §13) o bar fica bem na porta: na beira do subúrbio do lado do
   // deserto, no caminho de quem vem da casa da D-Bee (GIRO_BAR, abaixo)
   // (19/11) os lugares do anel: os pontos do mapa ilustrado (abertos ×1.22 da cratera, como o
@@ -505,14 +528,15 @@ export const CHAO_LUGARES = {
   // (09/11, o dono) o último show é no centro do deserto: o trecho mais plano entre a
   // casa da D-Bee e a borda do mapa, longe das pistas e dos morros (disco/final.ts)
   // (19/11) a 3 km da cratera, dentro da ilha (antes a 3,4 km, que agora é o céu)
-  palcoDeserto: { x: -2539, z: -1017, nome: "PALCO", cor: "#e0ff4f" },
+  // (23/12) foi pra margem do lago, no lugar vago do ep. 9 (166,6°; antes -2539, -1017)
+  palcoDeserto: { x: -207, z: 30, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11) o destino do GPS depois do show, quando a pessoa dirige até as torres: o pé
   // da torre 1, a mais perto do deserto. Vale chegar em qualquer torre (estrada/FinalPovo.tsx)
   torresFinal: { x: -1341, z: 315, nome: "TORRE", cor: "#ff6a35" },
   // (T02) as missões do subúrbio: a quadra do Alohan e a entrada dos túneis (RASCUNHO de onde ficam)
   // (T57) a quadra é um lugar de verdade (o piso, as cestas, o alambrado) e os
   // túneis, uma boca no chão: o ponto é a porta, no fundo da rampa (estrada/chao.ts, BOCA)
-  quadra: { x: -330, z: -1520, nome: "QUADRA", cor: "#ff6a35" },
+  quadra: { x: -225, z: -1226, nome: "QUADRA", cor: "#ff6a35" },
   // (21/12, o dono: "a boca atual no subúrbio sai") os túneis entram pelos canos na parede do
   // lago seco (LAGO.bocas): o ponto é a frente da boca principal, no patamar
   tuneis: { x: BOCA_PRINCIPAL.x - BOCA_PRINCIPAL.ax * 8, z: BOCA_PRINCIPAL.z - BOCA_PRINCIPAL.az * 8, nome: "TÚNEIS", cor: "#9b8cff" },
@@ -567,7 +591,11 @@ export type LugarChao = keyof typeof CHAO_LUGARES
 export const GIRO_BAR = giroPraCratera(CHAO_LUGARES.bar.x, CHAO_LUGARES.bar.z)
 // onde a Kombi reaparece na fase do bar: na margem, de frente pra porta dele
 // (21/12: 40 m na frente, entre a porta e a beira do lago; antes 90 m, que agora cai no buraco)
-export const PONTO_BAR = { x: CHAO_LUGARES.bar.x + Math.sin(GIRO_BAR) * 40, z: CHAO_LUGARES.bar.z + Math.cos(GIRO_BAR) * 40, rumo: GIRO_BAR + Math.PI }
+// (23/12: o bar a 30 m da beira; 18 m na frente, ainda em terra)
+export const PONTO_BAR = { x: CHAO_LUGARES.bar.x + Math.sin(GIRO_BAR) * 18, z: CHAO_LUGARES.bar.z + Math.cos(GIRO_BAR) * 18, rumo: GIRO_BAR + Math.PI }
+// (23/12) o palco do deserto foi pra margem: vira de COSTAS pro lago (a plateia, o povo do final
+// e a Kombi do ?parte=final ficam em terra, na frente dele). Antes olhava pro centro do mapa (0, 0)
+export const GIRO_PALCO_DESERTO = giroPraCratera(CHAO_LUGARES.palcoDeserto.x, CHAO_LUGARES.palcoDeserto.z) + Math.PI
 // (T09) os que não são lugar (não têm fachada nem ponto fixo no mapa)
 // (lote D) a torre também: é só a porta (o gatilho), sem fachada
 export const CHAO_ACHADOS: readonly LugarChao[] = ["painel", "lavadora", "ventilador", "radio", "agua1", "agua2", "agua3", "torre", "casa", "torresFinal"]

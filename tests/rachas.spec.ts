@@ -85,7 +85,7 @@ const naPista = (page: Page, u = 120) => page.evaluate((u) => {
   return via
 }, u)
 const estado = (page: Page) => page.evaluate(() => (window as unknown as W).__rachas.estado())
-const neonDoSave = (page: Page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"); return { neon: s.agua ?? 0, pop: s.popularidade ?? 0, rachas: s.rachas ?? {} } })
+const neonDoSave = (page: Page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"); return { neon: s.agua ?? 0, pop: s.popularidade ?? 0, rachas: s.rachas ?? {} } })
 
 test("o racha: o carro aparece, o botão pisca, começa, termina e paga", async ({ page }) => {
   test.setTimeout(300_000)

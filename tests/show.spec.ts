@@ -16,9 +16,11 @@ async function abrir(page: Page, parte: string) {
   await entrar.click()
   return erros
 }
-const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222") ?? "{}"))
+const save = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}"))
 
-test("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async ({ page }) => {
+// RECURSO DESLIGADO DE PROPÓSITO (5eb3282 / portas.ts, 08/11): a arte do LU2CA (ep. 9) hoje é só "chegar no palco" até o dono escrever os
+// versos da CHUVA; o link ?parte=missao.lu2ca.letra não abre mais a tela da letra. Reativar este teste quando a letra voltar.
+test.fixme("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })
   const erros = await abrir(page, "missao.lu2ca.letra")
   // a arte: escrever a letra (4 versos; o 3º escrito à mão)
@@ -64,6 +66,8 @@ test("missao.lu2ca: a letra → o prelúdio → cantar, sem erro", async ({ page
 test("missao.lu2ca.show: pular o prelúdio, o baixo com o dedo na tela e ↑ ↓", async ({ page }) => {
   mkdirSync(PASTA, { recursive: true })
   const erros = await abrir(page, "missao.lu2ca.show")
+  // (o show final, page.tsx ~2898) antes do prelúdio a pessoa escolhe: tocar (sobe no palco) ou assistir da plateia
+  await page.getByRole("button", { name: /^tocar/ }).click({ timeout: 30_000 })
   const preludio = page.locator(".l-show.is-preludio")
   await expect(preludio).toBeVisible({ timeout: 30_000 })
   // um toque pula

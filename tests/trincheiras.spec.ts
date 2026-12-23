@@ -12,10 +12,10 @@ test("/teste/trincheiras abre e anda de patins sem erro", async ({ page }) => {
   await page.addInitScript(consentimento)
   const r = await page.goto("/teste/trincheiras?livre")
   expect(r?.status()).toBe(200)
-  await expect(page.getByText("AS TRINCHEIRAS")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "AS TRINCHEIRAS", exact: true })).toBeVisible()
   await page.waitForFunction(() => "__estado" in window, null, { timeout: 60_000 })
   const antes = await estado(page)
-  expect(antes.onde).toContain("TORRE 1")
+  expect(antes.onde).toContain("A DESCIDA") // (0e8e7cd, 05/11, túneis grandes) o teste começa em A DESCIDA, não mais na TORRE 1
   // acelera reto, vira um pouco e pula
   // (sem placa de vídeo o quadro é lento e a física anda devagar: espera pelo estado, não pelo relógio)
   await page.keyboard.down("ArrowUp")

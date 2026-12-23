@@ -16,6 +16,7 @@ import type { MundoDisco } from "../estrada/mundoDisco"
 import type { HistoriaDisco } from "./historia"
 import { CASA, CHAO_FIXOS, CHAO_LUGARES, CHAO_PONTAS, SUBURBIO } from "./historia"
 import { ruinasNoMundo } from "../estrada/ruinas"
+import { MAPA_SO_CRATERA } from "../estrada/mapaCratera"
 import { PECAS_RUINAS } from "../estrada/ruinasDados"
 import { CANTOS_RUA } from "./corridaRua"
 import { PORTA_DESERTO, portaDoDeserto } from "./elevadores"
@@ -182,7 +183,8 @@ function VistaSuburbio({ M, icones, estadoDe, eu, onIcone }: { M: MundoDisco; ic
   const d = useMemo(() => {
     // as quadras das ruínas (as mesmas do mundo): o que sobra entre elas é rua
     const quadras: { x: number; z: number; w: number; h: number; giro: number }[] = []
-    for (const p of ruinasNoMundo(M).postas) {
+    // (23/12) com MAPA_SO_CRATERA as ruínas não existem no mundo: no mapa também não
+    for (const p of MAPA_SO_CRATERA ? [] : ruinasNoMundo(M).postas) {
       const P = PECAS_RUINAS[p.peca], s = Math.sin(p.giro), c = Math.cos(p.giro)
       for (const [cx, cz, hx, hz] of P.caixas) {
         const [x, z] = lupa(p.x + cx * c + cz * s, p.z - cx * s + cz * c)

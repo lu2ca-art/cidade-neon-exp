@@ -48,6 +48,7 @@ test("de moto: escolhe, larga, sobe na parede e passa o 1º portão", async ({ p
   expect(e.kmh).toBeGreaterThan(30)
   for (const rv of e.rivais) expect(rv.d).toBeGreaterThan(50)
   await expect(page.locator(".tr-cp")).toContainText("volta 1/2")
-  await expect(page.locator(".tr-cp")).toContainText("1/3")
+  // (lote 1: 5 portões) o contador mostra o PRÓXIMO portão: passou o 1º, já diz "portão 2/5" (ou mais, se andou rápido)
+  await expect(page.locator(".tr-cp")).toContainText(/portão [2-5]\/5/)
   expect(erros).toEqual([])
 })

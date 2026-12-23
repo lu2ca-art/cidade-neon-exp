@@ -18,6 +18,14 @@ E2. **A oficina: 5 kits de melhorias** · gameplay + economia · (o dono, 14/11)
 E3. **O lado do subúrbio que quer queimar a cidade** · narrativa · (o dono, 14/11) gente do subúrbio que tenta te convencer a NÃO liberar a água, e sim botar fogo na cidade, tomar o subúrbio e manter tudo como é (o lifestyle do subúrbio). Uma escolha moral contra o caminho do Criador.
 E4. **Os apps na web em proporção áurea** · ui · (o dono, 14/11: "aterrorizante de ruim") os tamanhos e espaços seguem Fibonacci / razão áurea e se ajustam ao tamanho e formato de qualquer tela.
 
+P1. **O próximo passo e a viagem rápida no mapa novo** · ui · (o dono, 21/12) os dois moravam só no drone, que hoje aparece uma vez numa cena. Voltam no mapa ilustrado novo. Os 2 testes do GPS estão em `test.fixme` esperando isso.
+P2. **Aposentar o mapa velho e o mapa novo** · infra · (o dono, 21/12) fica só o mapa do disco. Entra na fila de descarte (TAREFAS.md).
+P3. **Revisitar com o dono `/kombi-editor`, `/vitrine`, `/cidade` e `/parque`** · diretor · (o dono, 21/12) o que for útil fica, o resto sai.
+N1. **A ligação como guia da missão e o chat como registro** · narrativa · (o dono, 21/12) a ligação passa o que precisa pra entender a história e fazer a missão; o chat guarda isso pra quem não faz na hora. É da narrativa nova (outro computador).
+N2. **O parque e o posto de gasolina desativado voltam** · narrativa + arte-3d · (o dono, 21/12) lugares místicos com passagens secretas, ainda sem revelar. Entram junto com a narrativa.
+
+M1. **As missões antigas encaixadas no jogo** · narrativa + gameplay · (o dono, 30/11) a Dança do Drew, a sinuca contra o Mubarak e a vinheta do Xeriff já existem no código (`app/linha/disco/pecas/`), mas nenhuma missão abre. Não apagar: trilhar um caminho pra elas voltarem. Ver MAPA.md, Parte 7, lote 3.
+
 ## Aguardando o dono (decisões de gosto/negócio)
 - **A missão do beat: logo depois da Nectar ou na linha do Alohan (Sabe Ontem?)?** · narrativa
 - **As vozes: as 10 decisões do plano** (quem grava a voz de verdade, o piloto, o N3XO fala?, o Núcleo fala?, idades, dizer que é IA, etc.) · narrativa

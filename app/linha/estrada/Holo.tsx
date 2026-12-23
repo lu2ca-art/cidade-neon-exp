@@ -69,7 +69,7 @@ export const INFO: Record<string, { t: string; d: string }> = {
   moto: { t: "moto", d: "a moto sai da Kombi: entra onde a Kombi não cabe. com cadeado, ainda não liberou." },
   entrar: { t: "voltar pro volante", d: "perto da Kombi (ou do veículo): sobe e segue dirigindo (tecla F)." },
   elevador: { t: "elevador", d: "desce pros túneis: sai da torre da ponta e chega no salão da mesma torre lá embaixo. a Kombi fica estacionada aqui. com cadeado, abre com a missão dos túneis." },
-  "entrar-lugar": { t: "entrar no lugar", d: "a porta aqui do lado: toca e o lugar abre por cima do jogo. com cadeado, dá pra ver, e diz o que libera." },
+  "entrar-lugar": { t: "entrar no lugar", d: "é só chegar perto: o lugar abre sozinho por cima do jogo, sem parar a Kombi. com cadeado, dá pra ver, e diz o que libera. fechou e ainda está na porta: toca aqui pra entrar de novo." },
   rua: { t: "corrida de rua", d: "toca pra correr contra os rivais nesta rua. desistir sai na hora." },
   "drone-centro": { t: "centrar", d: "volta o drone pro meio da cidade." },
   "drone-mover": { t: "mover o mapa", d: "ligado, arrastar move o drone pela cidade em vez de girar." },
