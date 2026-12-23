@@ -80,8 +80,10 @@ export default function Estudio() {
   const daMissao = useRef<{ clima: string } | null>(null)
   const [emMissao, setEmMissao] = useState(false)
   const prog = useRef({ tocou: false, mexeu: false })
+  // (24/12) aberto pra pagar uma melhoria da Kombi (?progresso=1, KombeatStudio.tsx): avisa igual
+  const avisaProgresso = useRef(false)
   const avisarMissao = useCallback(() => {
-    if (!daMissao.current || window.parent === window) return
+    if ((!daMissao.current && !avisaProgresso.current) || window.parent === window) return
     const x = mRef.current
     const faixas = x ? x.faixas.filter((f) => x.secoes.some((s) => (s.eventos[f.id]?.length ?? 0) > 0)).length : 0
     window.parent.postMessage({ cn: "batida-missao", tocou: prog.current.tocou, mexeu: prog.current.mexeu, faixas }, window.location.origin)
@@ -136,6 +138,7 @@ export default function Estudio() {
     let vivo = true
     ;(async () => {
       const q = new URLSearchParams(window.location.search)
+      if (q.get("progresso")) avisaProgresso.current = true
       // (bíblia §13, 09/11) o que ele sampleou na casa da D-Bee vira som no catálogo; aberto
       // de lá (?sample=udu), o som entra numa faixa da música "samples da D-Bee" (a dele fica intacta)
       const sample = q.get("sample")

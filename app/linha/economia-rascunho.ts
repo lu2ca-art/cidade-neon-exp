@@ -44,17 +44,27 @@ export const POSTO = { tanque: 25, galao: 10 }
 // da casa da D-Bee ao subúrbio, o resto espalhado (estrada/GotasDeserto.tsx)
 export const AGUA_DESERTO = { pontos: 18, noCaminho: 4, porPonto: 3, espaco: 9 }
 
-// ── a oficina: o mecânico ── RASCUNHO
+// ── as melhorias da Kombi ── RASCUNHO
 // Só desempenho. A Kombi não compra nada estético (decidido 27/10).
-// (§15) com uma moeda só, os preços subiram (eram 30, 20, 25): a melhoria que
-// muda o jogo não pode custar menos que um boné
-export type MelhoriaId = "mangueira" | "tanque" | "turbo2"
-export const MELHORIAS: { id: MelhoriaId; nome: string; agua: number; faz: string }[] = [
+// (24/12, o dono: "cada modificação se faz uma música em troca, dentro da kombi")
+// o preço de cada melhoria é UMA MÚSICA: abrir o KOMBEAT STUDIO (o estúdio dentro da
+// Kombi), tocar, mexer e salvar o beat. Salvou, instalou. Não custa mais água.
+// A ordem é a da evolução: o HYPERLAPSE é uma melhoria e o VOO LIVRE é a última
+// (só aparece depois de todas as outras: "a kombi evolui pra voar sem limites")
+export type MelhoriaId = "mangueira" | "tanque" | "turbo2" | "hyperlapse" | "voo"
+export const MELHORIAS: { id: MelhoriaId; nome: string; faz: string }[] = [
   // (LU2CA 19/10) "a mangueira de bombeiro, uma modificação comprada na oficina, acelera muito o crescimento"
-  { id: "mangueira", nome: "mangueira de bombeiro", agua: 120, faz: "rega da Kombi, sem descer: as flores perto da pista bebem sozinhas" },
-  { id: "tanque", nome: "tanque de ar maior", agua: 80, faz: "o propulsor dura mais no ar" },
-  { id: "turbo2", nome: "turbo duplo", agua: 100, faz: "o drift e o voo enchem o turbo mais rápido" },
+  { id: "mangueira", nome: "mangueira de bombeiro", faz: "rega da Kombi, sem descer: as flores perto da pista bebem sozinhas" },
+  { id: "tanque", nome: "tanque de ar maior", faz: "o propulsor dura mais no ar" },
+  { id: "turbo2", nome: "turbo duplo", faz: "o drift e o voo enchem o turbo mais rápido" },
+  { id: "hyperlapse", nome: "o hyperlapse", faz: "na cidade, passou de 4× a velocidade da pista, entra no hyperlapse" },
+  { id: "voo", nome: "o voo livre", faz: "a última: a Kombi e os patins voam sem fim, sem pagar a subida, e sobem muito mais rápido" },
 ]
+// a última só abre com todas as outras instaladas
+export function melhoriaAberta(id: MelhoriaId, mods: readonly string[] | undefined): boolean {
+  if (id !== "voo") return true
+  return MELHORIAS.every((m) => m.id === "voo" || !!mods?.includes(m.id))
+}
 
 // ── a loja (Água$) ── RASCUNHO
 // os discos: todos pelo mesmo preço (quais discos vendem mora em discos.json)

@@ -21,11 +21,19 @@ export type ModoEstudio = "menu" | "instrumento" | "beat"
 export const OLHAR_ESTUDIO: { ativo: boolean; pedido: { yaw: number; pitch: number } | null } = { ativo: false, pedido: null }
 const VAZIO: readonly InstrumentoId[] = []
 
-export function KombeatStudio({ modo, onModo, onDiscos, onSair }: {
+// (24/12, o dono: "cada modificação se faz uma música em troca, dentro da kombi")
+// `melhoria` = a melhoria que este beat paga (escolhida na oficina ou aqui no menu);
+// `proxima` = a próxima que dá pra pagar (o botão do menu). Salvou o beat, instalou
+export type MelhoriaEstudio = { id: string; nome: string }
+export function KombeatStudio({ modo, onModo, onDiscos, onSair, melhoria = null, proxima = null, onMelhoria, onInstalar }: {
   modo: ModoEstudio
   onModo: (m: ModoEstudio) => void
   onDiscos: () => void
   onSair: () => void
+  melhoria?: MelhoriaEstudio | null
+  proxima?: MelhoriaEstudio | null
+  onMelhoria?: (id: string) => void
+  onInstalar?: (id: string) => void
 }) {
   const ids = useSyncExternalStore(ouvirNaKombi, naKombiAgora, () => VAZIO)
   const parar = (e: React.PointerEvent | React.KeyboardEvent) => e.stopPropagation()
@@ -43,11 +51,12 @@ export function KombeatStudio({ modo, onModo, onDiscos, onSair }: {
             <button type="button" onClick={() => onModo("beat")}><IconeBeat /><span>um beat</span></button>
             <button type="button" onClick={() => onModo("instrumento")} disabled={!ids.length} title={ids.length ? undefined : "ache um instrumento pelo mundo"}><IconeInstrumento /><span>um instrumento</span></button>
           </div>
+          {proxima && <p className="l-kombeat-kombi"><button type="button" onClick={() => onMelhoria?.(proxima.id)}>faça uma música pra instalar: {proxima.nome}</button></p>}
           <p className="l-kombeat-kombi">{ids.length ? `na Kombi (${ids.length}/${KOMBI_CABE}): ${ids.map((i) => INSTRUMENTOS_ANCESTRAIS[i].nome).join(" · ")}` : `cabem ${KOMBI_CABE} instrumentos aqui. nenhum ainda`}</p>
         </section>
       )}
       {modo === "instrumento" && <Instrumentos ids={ids} onVoltar={() => onModo("menu")} />}
-      {modo === "beat" && <Beat ids={ids} onVoltar={() => onModo("menu")} />}
+      {modo === "beat" && <Beat ids={ids} melhoria={melhoria} onInstalar={onInstalar} onVoltar={() => onModo("menu")} />}
     </>
   )
 }
@@ -101,8 +110,21 @@ function Instrumentos({ ids, onVoltar }: { ids: readonly InstrumentoId[]; onVolt
 }
 
 // ── o beat: o B4TIDA embaixo (a rua continua em cima), com os instrumentos da Kombi como som ──
-function Beat({ ids, onVoltar }: { ids: readonly InstrumentoId[]; onVoltar: () => void }) {
+function Beat({ ids, melhoria, onInstalar, onVoltar }: { ids: readonly InstrumentoId[]; melhoria: MelhoriaEstudio | null; onInstalar?: (id: string) => void; onVoltar: () => void }) {
   const [carregou, setCarregou] = useState(false)
+  // (24/12) pagando uma melhoria: o estúdio avisa (postMessage, Estudio.tsx ?progresso=1)
+  // quando já tocou e já mexeu; aí "salvar e instalar" acende (o B4TIDA salva sozinho)
+  const [p, setP] = useState({ tocou: false, mexeu: false })
+  useEffect(() => {
+    if (!melhoria) return
+    const ouvir = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.cn !== "batida-missao") return
+      setP({ tocou: !!e.data.tocou, mexeu: !!e.data.mexeu })
+    }
+    window.addEventListener("message", ouvir)
+    return () => window.removeEventListener("message", ouvir)
+  }, [melhoria])
+  const pronto = p.tocou && p.mexeu
   useEffect(() => {
     fazerMusica(true)
     return () => fazerMusica(false)
@@ -114,12 +136,14 @@ function Beat({ ids, onVoltar }: { ids: readonly InstrumentoId[]; onVoltar: () =
         <div>
           <small>KOMBEAT STUDIO · o beat</small>
           <b>no piloto, lá atrás</b>
+          {melhoria && <span><i className={p.tocou ? "is-ok" : ""}>{p.tocou ? "✓" : "1"} toca a música</i><i className={p.mexeu ? "is-ok" : ""}>{p.mexeu ? "✓" : "2"} mexe nela</i><i>a música paga: {melhoria.nome}</i></span>}
           <span><i>{ids.length ? `os instrumentos da Kombi estão nos sons (anc): ${ids.map((i) => INSTRUMENTOS_ANCESTRAIS[i].nome).join(", ")}` : "ache instrumentos pelo mundo: eles viram som aqui"}</i></span>
         </div>
+        {melhoria && <button type="button" disabled={!pronto} onClick={() => onInstalar?.(melhoria.id)} data-instalar>{pronto ? "salvar a música e instalar →" : "faça uma música pra instalar"}</button>}
         <button type="button" onClick={onVoltar} data-voltar>voltar</button>
       </header>
       {!carregou && <p className="l-batida-carrega">abrindo o B4TIDA…</p>}
-      <iframe src={`/batida?embedded=1${kombi ? `&kombi=${encodeURIComponent(kombi)}` : ""}`} title="B4TIDA" allow="autoplay; microphone" onLoad={() => setCarregou(true)} />
+      <iframe src={`/batida?embedded=1${melhoria ? "&progresso=1" : ""}${kombi ? `&kombi=${encodeURIComponent(kombi)}` : ""}`} title="B4TIDA" allow="autoplay; microphone" onLoad={() => setCarregou(true)} />
     </section>
   )
 }

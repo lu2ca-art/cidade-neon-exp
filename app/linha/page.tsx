@@ -57,7 +57,7 @@ import type { Categoria } from "./economia-rascunho"
 import type { AppDef } from "./os"
 import { PostoDentro } from "./posto"
 import { ACERVO } from "./discos"
-import { cacheDoShow, comprar, comprarMelhoria, ganhar, gastar, podePagar } from "./economia"
+import { cacheDoShow, comprar, instalarMelhoria, ganhar, gastar, podePagar } from "./economia"
 import { PAGA, POSTO } from "./economia-rascunho"
 import { EVENTO_CADERNO } from "./Caderno"
 import type { Onde } from "./parte"
@@ -2641,7 +2641,8 @@ export default function LinhaPage() {
 
   // (leveza B) as props do <Corrida>: funções fixas e objetos que só mudam quando o conteúdo muda
   const cOnHistoria = useFixo(onHistoria)
-  const cOnComprar = useFixo((id: Parameters<typeof comprarMelhoria>[1]) => setSave((s) => { const r = comprarMelhoria(s, id); return r.ok ? r.save : s }))
+  // (24/12) a melhoria da Kombi se paga com uma música: o KOMBEAT STUDIO chama isto quando o beat é salvo
+  const cOnComprar = useFixo((id: string) => setSave((s) => { const r = instalarMelhoria(s, id); return r.ok ? r.save : s }))
   const cOnAbertura = useFixo(() => { setCinema("lugar"); setCena({ lugar: "casa-dbee", missao: "ojala", pegar: false, inicio: true }) })
   const cOnArea = useFixo((id: string) => { if (id === "circuito:linha" && emTutorial(saveRef.current)) marcarTut("tanque") })
   const cOnDica = useFixo((d: string) => setSave((s) => (s.dicas.includes(d) ? s : { ...s, dicas: [...s.dicas, d] })))
