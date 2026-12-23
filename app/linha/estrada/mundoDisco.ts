@@ -1024,11 +1024,15 @@ export const geoChaoDisco = geoChao
 // do lugar (22 m de lado da pista) fica a 18–34 m fora da beira (scripts/margem-cratera.ts).
 // (23/12, o dono) a casa do Drewboy saiu daqui (estava na DopaminA, rumo 49°): mora no chão
 // da margem (disco/historia.ts, CHAO_LUGARES["casa-drewboy"])
+// (23/12, a beira nova redonda) só a Nectar e a Ojalá passam a 30 m da beira nova (as outras
+// pistas ficam a 130 m ou mais dela): os 4 lugares de pista vão pros cruzamentos delas com a
+// linha dos 30 m (scripts/margem-cratera.ts --propor). Antes: topo DopaminA 0,39171; escondido
+// CHUVA volta 0,49453; plataforma Nectar ida 0,1885; palco da Rollercoaster na dela 0,48004
 export const NA_MARGEM: Record<string, [string, "ida" | "volta", number]> = {
-  "lugar:topo": ["DopaminA", "ida", 0.39171], // rumo 93° (o lugar vago do ep. 7), y 35; antes -104°, colado na oficina
-  "lugar:escondido": ["CHUVA", "volta", 0.49453], // rumo -85°, y 28 (a pista da Ella mesmo); antes 25°
-  "lugar:plataforma": ["Nectar", "ida", 0.1885], // rumo -158°, y 44 (a pista dela mesmo); antes -85°
-  "lugar:palco-rollercoaster": ["Rollercoaster", "ida", 0.48004], // rumo 122° (o lugar vago do ep. 8), y 17 (a pista dela); antes -164°
+  "lugar:plataforma": ["Nectar", "volta", 0.63657], // rumo -82°, y 18 (a pista dela mesmo)
+  "lugar:escondido": ["Ojalá", "ida", 0.45728], // rumo -37°, y 48
+  "lugar:topo": ["Nectar", "volta", 0.46049], // rumo 1°, y 36
+  "lugar:palco-rollercoaster": ["Nectar", "ida", 0.57938], // rumo 20°, y 27
 }
 export const ESPALHA_DE = 0.3
 export const ESPALHA_ATE = 0.92

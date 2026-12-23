@@ -513,6 +513,11 @@ export const CHAO_LUGARES = {
   // lugares do chão (menos a casa e os túneis, que entram pelo cano na parede do lago) a PIER.margem
   // (30 m) pra fora da beira, no rumo de antes; os que caíam em pista ou a menos de 200 m de outro
   // lugar giraram na beira (scripts/margem-cratera.ts). Os pontos de antes estão no commit do dia
+  // (23/12, a beira nova redonda, beiraLago) refeito: os 13 lugares do chão e os 4 de pista
+  // (NA_MARGEM, mundoDisco.ts) a 30 m da beira NOVA, 200 m ou mais entre si (e da boca dos
+  // túneis), na ordem de antes em volta do lago, fora de pista/torre, da rua da corrida e das
+  // centrais. A beira nova tem ~4 km de volta: 17 lugares cabem com ~205 m entre vizinhos
+  // (scripts/margem-cratera.ts --propor acha os pontos). Os de antes (beira velha) no commit anterior
   // (09/11, bíblia §13) o bar fica bem na porta: na beira do subúrbio do lado do
   // deserto, no caminho de quem vem da casa da D-Bee (GIRO_BAR, abaixo)
   // (19/11) os lugares do anel: os pontos do mapa ilustrado (abertos ×1.22 da cratera, como o
@@ -520,23 +525,23 @@ export const CHAO_LUGARES = {
   // (a peças do lixão abriram junto; o pé da torre 1, o destino do final, foi com a torre)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 1: o ponto da margem (scripts/lago-missoes.ts; antes -640, -826)
   // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes -561, -766)
-  bar: { x: -224, z: -523, nome: "O COPO", cor: "#ff6a35" },
+  bar: { x: -217, z: -446, nome: "O COPO", cor: "#ff6a35" },
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 2: o ponto da margem (scripts/lago-missoes.ts; antes 215, 1393)
   // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 80, -1267)
-  oficina: { x: 170, z: -791, nome: "OFICINA", cor: "#ff9000" },
-  palco: { x: 1067, z: -1157, nome: "PALCO", cor: "#e0ff4f" },
+  oficina: { x: 152, z: -747, nome: "OFICINA", cor: "#ff9000" },
+  palco: { x: -285, z: 167, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11, o dono) o último show é no centro do deserto: o trecho mais plano entre a
   // casa da D-Bee e a borda do mapa, longe das pistas e dos morros (disco/final.ts)
   // (19/11) a 3 km da cratera, dentro da ilha (antes a 3,4 km, que agora é o céu)
   // (23/12) foi pra margem do lago, no lugar vago do ep. 9 (166,6°; antes -2539, -1017)
-  palcoDeserto: { x: -207, z: 30, nome: "PALCO", cor: "#e0ff4f" },
+  palcoDeserto: { x: -262, z: -38, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11) o destino do GPS depois do show, quando a pessoa dirige até as torres: o pé
   // da torre 1, a mais perto do deserto. Vale chegar em qualquer torre (estrada/FinalPovo.tsx)
   torresFinal: { x: -1341, z: 315, nome: "TORRE", cor: "#ff6a35" },
   // (T02) as missões do subúrbio: a quadra do Alohan e a entrada dos túneis (RASCUNHO de onde ficam)
   // (T57) a quadra é um lugar de verdade (o piso, as cestas, o alambrado) e os
   // túneis, uma boca no chão: o ponto é a porta, no fundo da rampa (estrada/chao.ts, BOCA)
-  quadra: { x: -225, z: -1226, nome: "QUADRA", cor: "#ff6a35" },
+  quadra: { x: -237, z: -242, nome: "QUADRA", cor: "#ff6a35" },
   // (21/12, o dono: "a boca atual no subúrbio sai") os túneis entram pelos canos na parede do
   // lago seco (LAGO.bocas): o ponto é a frente da boca principal, no patamar
   tuneis: { x: BOCA_PRINCIPAL.x - BOCA_PRINCIPAL.ax * 8, z: BOCA_PRINCIPAL.z - BOCA_PRINCIPAL.az * 8, nome: "TÚNEIS", cor: "#9b8cff" },
@@ -572,23 +577,23 @@ export const CHAO_LUGARES = {
   // corrida (40 m ou mais) e das pistas (conferido com M.livre). docs/suburbio-lugares.md
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 3 (a quadra do Alohan): o ponto da margem (scripts/lago-missoes.ts; antes 413, -1309)
   // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 949, -1012)
-  ginasio: { x: 604, z: -687, nome: "GINÁSIO", cor: "#ff9000" },
-  galeria: { x: 1586, z: 32, nome: "GALERIA", cor: "#3d7bff" },
+  ginasio: { x: 584, z: -657, nome: "GINÁSIO", cor: "#ff9000" },
+  galeria: { x: 432, z: 482, nome: "GALERIA", cor: "#3d7bff" },
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 4 (o Mubarak): o ponto da margem (scripts/lago-missoes.ts; antes -386, 223)
   // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 1252, -140)
-  discos: { x: 923, z: -332, nome: "DISCOS", cor: "#ffc857" },
-  batida: { x: -383, z: 899, nome: "BATIDA", cor: "#ff6b6b" },
-  flores: { x: 1370, z: -572, nome: "FLORES", cor: "#5dffa0" },
-  brecho: { x: 1005, z: 418, nome: "BRECHÓ", cor: "#ff3fb0" },
+  discos: { x: 908, z: -287, nome: "DISCOS", cor: "#ffc857" },
+  batida: { x: -65, z: 491, nome: "BATIDA", cor: "#ff6b6b" },
+  flores: { x: -236, z: 368, nome: "FLORES", cor: "#5dffa0" },
+  brecho: { x: 140, z: 462, nome: "BRECHÓ", cor: "#ff3fb0" },
   // (09/11, ep. 5) a feira do Tony Gordo: a rua das barracas, entre o bar e a oficina (disco/FeiraRua.tsx)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 5 (o Tony Gordo): o ponto da margem (scripts/lago-missoes.ts; antes 882, 1230)
   // (22/12) a beira nova do lago (redonda, raio 600): o ponto da margem de novo (scripts/lago-missoes.ts; antes 658, 23)
-  feira: { x: 1012, z: 103, nome: "FEIRA", cor: "#ff3fb0" },
+  feira: { x: 800, z: 313, nome: "FEIRA", cor: "#ff3fb0" },
   // (23/12, o dono: "a casa do Drewboy vai pro chão, na margem da cratera") saiu da pista
   // (DopaminA, rumo 49°, y 38) pro chão a 30 m da beira, no rumo 55° (o mais perto dos 49° com
   // chão livre de pista e a 200 m ou mais dos outros lugares; scripts/margem-cratera.ts). O id é
   // o mesmo do lugar das cenas (lugares.ts, soChao), como a oficina. A porta vira pra cratera
-  "casa-drewboy": { x: 941, z: 800, nome: "CASA DO DREW", cor: "#ff3fb0" },
+  "casa-drewboy": { x: 635, z: 438, nome: "CASA DO DREW", cor: "#ff3fb0" },
 } as const
 export type LugarChao = keyof typeof CHAO_LUGARES
 // (09/11) a porta do bar vira pro deserto (quem chega vem de lá), e não pro centro da cidade

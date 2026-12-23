@@ -6,7 +6,7 @@
 // O gatilho é o da Corrida (de 150 em 150 ms): pertoDoChao("tuneis", x, z, y) (= naBoca).
 //   bun scripts/tuneis-canos-sim.ts           (sai 1 se alguma chegada falha)
 //   bun scripts/tuneis-canos-sim.ts --antigo  (o gatilho de antes: 20 m na frente, só no chão)
-import { CRATERA, LAGO, beiraCratera, bocaDoLago } from "../app/linha/disco/historia"
+import { CRATERA, LAGO, beiraLago, bocaDoLago } from "../app/linha/disco/historia"
 import { chaoEm, naBoca } from "../app/linha/estrada/chao"
 import { bocasDoLago, naBocaDoLago, yDaBoca } from "../app/linha/estrada/lago"
 import { G_DISCO } from "../app/linha/estrada/atropelo"
@@ -49,13 +49,13 @@ function dirigir(c: Caminho, alvo: { x: number; z: number }, maxT = 60) {
 let falhas = 0
 for (let n = 0; n < LAGO.bocas.rumos.length; n++) {
   const b = bocaDoLago(n), frente = { x: b.x - b.ax * 8, z: b.z - b.az * 8 }
-  const B = beiraCratera(b.a)
+  const B = beiraLago(b.a)
   const rumoPara = (x: number, z: number) => Math.atan2(frente.x - x, frente.z - z)
   const caminhos: Caminho[] = []
   // da beira, descendo a parede no rumo da boca (por trás do cano)
   { const x = CRATERA.x + b.ax * (B + 30), z = CRATERA.z + b.az * (B + 30); caminhos.push({ nome: "da beira, reto pro cano", x0: x, z0: z, rumo: rumoPara(x, z) }) }
   // da beira, de lado (40° e -40° do rumo da boca)
-  for (const g of [-12, 12]) { const a = b.a + (g * Math.PI) / 180, Ba = beiraCratera(a), x = CRATERA.x + Math.cos(a) * (Ba + 30), z = CRATERA.z + Math.sin(a) * (Ba + 30); caminhos.push({ nome: `da beira, ${g > 0 ? "+" : ""}${g}° de lado`, x0: x, z0: z, rumo: rumoPara(x, z) }) }
+  for (const g of [-12, 12]) { const a = b.a + (g * Math.PI) / 180, Ba = beiraLago(a), x = CRATERA.x + Math.cos(a) * (Ba + 30), z = CRATERA.z + Math.sin(a) * (Ba + 30); caminhos.push({ nome: `da beira, ${g > 0 ? "+" : ""}${g}° de lado`, x0: x, z0: z, rumo: rumoPara(x, z) }) }
   // do fundo do lago subindo pro patamar
   { const x = CRATERA.x, z = CRATERA.z; caminhos.push({ nome: "do fundo, subindo", x0: x, z0: z, rumo: rumoPara(x, z) }) }
   // pela parede, na altura da boca (de lado, 250 m)

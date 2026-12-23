@@ -1,3 +1,4 @@
+// (23/12) SUBSTITUÍDO por scripts/margem-cratera.ts --propor (todos os lugares a 30 m da beira, 200 m entre si); fica pra consulta
 // (21/12) calcula os lugares das 9 missões na margem do lago seco (historia.ts, LAGO.missoes):
 // igualmente espaçados pelo comprimento da beira, começando no rumo0, `fora` m pra fora,
 // desviando de pista/torre (M.livre), da rua da corrida e dos outros lugares até `desvio` m.

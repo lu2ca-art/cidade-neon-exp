@@ -10,7 +10,7 @@
 
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import { CHAO_LUGARES, CRATERA, beiraCratera, type LugarChao } from "../disco/historia"
+import { CHAO_LUGARES, CRATERA, beiraLago, type LugarChao } from "../disco/historia"
 import { MISSOES13 } from "../disco/portas"
 import { LUGARES, type LugarId } from "../lugares"
 import { poseLugar } from "./Lugares"
@@ -63,8 +63,8 @@ export function pieresDoMundo(M: MundoPier): Pier[] {
     const a0 = Math.atan2(CRATERA.z - l.z, CRATERA.x - l.x) // do lugar pro centro
     // (os túneis: a "porta" é a boca do cano, lá embaixo na parede do lago; o píer deles fica
     // em cima, na beira do mesmo rumo, PIER.porta m pra fora dela)
-    const ra = Math.atan2(l.z - CRATERA.z, l.x - CRATERA.x), dentro = Math.hypot(l.x - CRATERA.x, l.z - CRATERA.z) < beiraCratera(ra)
-    const bb = beiraCratera(ra) + PIER.porta
+    const ra = Math.atan2(l.z - CRATERA.z, l.x - CRATERA.x), dentro = Math.hypot(l.x - CRATERA.x, l.z - CRATERA.z) < beiraLago(ra)
+    const bb = beiraLago(ra) + PIER.porta
     const sx = dentro ? CRATERA.x + Math.cos(ra) * bb : l.x + Math.cos(a0) * PIER.porta
     const sz = dentro ? CRATERA.z + Math.sin(ra) * bb : l.z + Math.sin(a0) * PIER.porta
     // monta o píer no rumo `a` (pra dentro): o comprimento, a altura do deck e a folga
@@ -74,7 +74,7 @@ export function pieresDoMundo(M: MundoPier): Pier[] {
       let terra = 0
       for (let u = 0; u < 400; u += 1) {
         const x = sx + dx * u, z = sz + dz * u
-        if (Math.hypot(x - CRATERA.x, z - CRATERA.z) <= beiraCratera(Math.atan2(z - CRATERA.z, x - CRATERA.x))) { terra = u; break }
+        if (Math.hypot(x - CRATERA.x, z - CRATERA.z) <= beiraLago(Math.atan2(z - CRATERA.z, x - CRATERA.x))) { terra = u; break }
       }
       const comp = terra + PIER.comprimento
       // o deck fica PIER.altura acima do chão mais alto da parte em terra (e da beira)
