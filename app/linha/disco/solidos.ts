@@ -26,7 +26,7 @@ export const SOLIDOS = {
   ligado: true,
   cupula: true, // a casca da cúpula (false = volta só a barreira do chão, cupula.ts)
   degrau: 0.9, // m: quem está até isto abaixo do topo de um sólido sobe nele (pousa), não bate
-  altKombi: 2.2, // m: a altura de quem anda (bate no que estiver entre o pé e a cabeça)
+  altKombi: 2.0, // m: a altura de quem anda (bate no que estiver entre o pé e a cabeça; passa embaixo do deck do píer, 2,1 m)
   // as localidades do chão: a caixa do prédio [meia largura, meio fundo, altura] (m), centrada
   // no ponto do lugar e virada como o modelo (a porta pra cratera). A chegada é por raio
   // (RAIO_CHAO, 22 m): a frente da caixa fica a ~4,5 m do ponto, a porta segue alcançável
