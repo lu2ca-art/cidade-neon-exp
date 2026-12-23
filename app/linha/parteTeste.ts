@@ -163,6 +163,8 @@ function discoDa(parte: string): Record<string, unknown> | null {
   if (parte === "grafite") return { fase: "carreira", holo: true, missao: "tuneis", feitas13: ["dbee", "oficina"] }
   // (T64, 06/11) o grafite livre: a missão dos túneis feita (os 3 assinados), desce
   // livre; nas paredes da "LU2CA" (1 em cada 4) o botão "pintar a sua tag"
+  // (23/12) a brisa: o mesmo save do grafite livre (túneis feitos), senão começava do zero na casa
+  if (parte === "hyperlapse") return { ...MEIO, feitas13: [...MEIO.feitas13, "tuneis"] }
   if (parte === "grafite.livre") return { ...MEIO, feitas13: [...MEIO.feitas13, "tuneis"], grafites: GRAFITES.slice(0, 3).map((g) => g.id) }
   // (T64, 06/11) o metrô de novo: a fuga de quando te pegam já feita (violão perdido,
   // os 3 veículos), desce nos túneis; o trem parado no salão do metrô abre a fuga
