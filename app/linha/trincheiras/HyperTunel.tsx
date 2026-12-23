@@ -11,6 +11,9 @@
 //   volta): as raízes, os neons das bordas e as lâmpadas da parede viram riscos
 //   de luz esticados pra trás pela velocidade (o rastro cresce com ela), então
 //   tudo passa pra trás exatamente junto com a pista.
+// - (23/12, o dono: "quero ver mandalas nas paredes vindo pra trás") mandalas
+//   de luz pintadas na parede em pé (no mesmo desenho da casca, sem textura),
+//   presas no mundo e esticadas pela velocidade.
 // Um desenho só (uma malha de HT.n × perfil refeita na CPU a cada quadro, ~2.500
 // vértices, sem luz nova). A brisa (BRISA.a) passa aqui: 0 = o túnel normal.
 import { useFrame, useThree } from "@react-three/fiber"
@@ -27,6 +30,8 @@ export const HT = {
   folga: 0.45, // m pra dentro da parede/vidro (a casca não briga com o concreto)
   nevoaPerto: 6, nevoaLonge: 230, // a névoa do túnel no hyperlapse (o túnel aparece escuro)
   escurece: 0.82, // o quanto a cor da névoa/fundo vai pro preto
+  mandalaCada: 64, // m da volta entre uma mandala possível e a próxima
+  mandalaRaio: 6.2, // m (a parede em pé tem 15 m de altura)
 } as const
 
 // o perfil do túnel (de uma borda do leito, pela parede curva, a parede em pé e
@@ -92,11 +97,40 @@ void main() {
   float lado = step(0.0, S);
   float lamp = exp(-pow((aS - S_LAMPADA) * 2.2, 2.0)) * risco(D + lado * 8.0, 0.0, 16.0, max(2.4, Ls * 0.5));
   c += vec3(1.0, 0.8, 0.54) * lamp * 1.4;
+  // AS MANDALAS pintadas na parede em pé (a cada MAND_P m, alternando os
+  // lados, algumas faltam): presas no mundo, vêm pra trás e esticam ao longo
+  // da volta com a velocidade; giram devagar; algumas variantes (pétalas, anéis, raios)
+  {
+    float P = MAND_P, cel = floor(D / P), hm = h(vec2(cel, 11.0));
+    float ladoM = h(vec2(cel, 5.0)) < 0.5 ? -1.0 : 1.0;
+    if (hm < 0.75 && S * ladoM > 0.0) {
+      float st = 1.0 + uV * 0.004;
+      float R = MAND_R * (0.8 + 0.3 * h(vec2(cel, 2.0)));
+      vec2 q = vec2((D - (cel + 0.5) * P) / st, aS - MAND_S) / R;
+      float r = length(q);
+      if (r < 1.1) {
+        float gira = (h(vec2(cel, 9.0)) - 0.5) * uT * 0.6;
+        float th = atan(q.y, q.x) + gira;
+        float n = 6.0 + 2.0 * floor(h(vec2(cel, 4.0)) * 4.0); // 6, 8, 10 ou 12 pétalas
+        float pet = abs(cos(th * n * 0.5));
+        float var = h(vec2(cel, 8.0));
+        float aneis = exp(-pow((r - 0.32) * 28.0, 2.0)) + exp(-pow((r - 0.98) * 26.0, 2.0)) + step(0.5, var) * exp(-pow((r - 0.66) * 30.0, 2.0));
+        float petala = smoothstep(0.045, 0.0, abs(r - (0.4 + 0.5 * pow(pet, 1.0 + var * 3.0))));
+        float raio = smoothstep(0.06, 0.0, abs(fract(th * n / 6.2831853) - 0.5) - 0.44) * step(r, 0.32) * step(0.08, r);
+        float pontos = smoothstep(0.05, 0.0, length(vec2(fract(th * n / 6.2831853) - 0.5, (r - 0.82) * 3.0))) ;
+        float centro = exp(-r * r * 60.0);
+        float mm = (aneis * 0.8 + petala + raio * 0.6 + pontos * 0.9 + centro) * smoothstep(1.1, 1.0, r);
+        vec3 cm = pal(hm * 4.0 + r * 0.55 + uT * 0.02);
+        c += cm * mm * (0.9 + 0.3 * sin(uT * 2.0 + cel));
+      }
+    }
+  }
   // longe some no escuro; perto do piloto e atrás, também
   float fade = smoothstep(-25.0, 5.0, rel) * smoothstep(${HT.frente.toFixed(1)}, 140.0, rel);
   gl_FragColor = vec4(c * uA * fade * vel, 1.0);
 }
 `
+  .replace(/MAND_P/g, HT.mandalaCada.toFixed(1)).replace(/MAND_R/g, HT.mandalaRaio.toFixed(2)).replace(/MAND_S/g, ((S_QUINA + S_CURVA) / 2).toFixed(3))
   .replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
 
 /** distancia: o metro da volta do piloto; velocidade: m/s */
