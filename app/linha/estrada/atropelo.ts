@@ -7,8 +7,14 @@
 // fora. A Kombi treme, pisca e quase não freia. Os números ficam aqui pra
 // afinar sem mexer no código.
 
-// a gravidade do mapa-disco (a mesma da Kombi lá)
+// a gravidade do mapa-disco (os robôs e os carros arremessados caem com ela)
 export const G_DISCO = 12.5
+// (23/12, o dono: "a gravidade fica mais forte agora") a gravidade da Kombi (e dos
+// patins e da moto) no ar no mapa-disco: 1,6× a G_DISCO. Antes: 12,5 m/s²; agora: 20.
+// O pulo continua com 2,5 m de altura (fica mais curto: ~1,26 s → ~1,0 s no ar); o
+// propulsor segurado sobe igual (o empuxo compensa esta gravidade); solto, cai mais
+// rápido até o planeio (10 m/s). A constante pra girar o gosto
+export const G_KOMBI = G_DISCO * 1.6
 
 export const ATROPELO = {
   fora: 7, // s: quanto tempo o que foi pego fica voando/caído antes de voltar

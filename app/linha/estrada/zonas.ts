@@ -66,6 +66,15 @@ export function zonaDoJogo(voo: boolean | undefined, wx: number | undefined, wz:
 export const PRECO_SUBIDA_AGUA = 20 // Água$ (RASCUNHO do preço)
 export const TETO_SEM_AGUA = 10 // m acima do chão
 export const propulsorCobra = (fase: string | null | undefined) => fase === "carreira" || fase === "livre"
+// (23/12, o dono: "vamos fazer a Kombi voar o quanto quiser, sem limite de altura nem
+// tempo") O VOO LIVRE DA KOMBI: segurou, voa. A energia do propulsor não acaba, subir
+// do chão até a cidade não cobra água e não tem o teto de quem está sem água. Os patins
+// (o jato das costas) seguem como antes: a energia gasta e a subida paga.
+// tetoSeguranca: m acima do chão. Só pra o mundo não quebrar: a névoa da cratera some
+// em 2.600 m (mapaCratera.ts, NEVOA_CRATERA), o céu é uma esfera de 2.800 m em volta da
+// câmera e a câmera não enxerga além de 3.200 m. Acima de ~2.000 m o chão embaixo vira
+// só névoa e a Kombi ficaria perdida no nada
+export const VOO_KOMBI = { energiaInfinita: true, cobraSubida: false, tetoSeguranca: 2000 }
 
 // a frase do Nexo quando a zona troca o veículo
 export const FALA_ZONA = {
