@@ -32,6 +32,20 @@ export const CHEGADA_MISSAO = {
   avisar: 160,
 }
 
+// (23/12, o dono: "quando entra na missão, a Kombi não fica mais controlável, assim
+// como no filme da missão 0") A CHEGADA CONDUZIDA: a Kombi no chão entra neste raio do
+// lugar da missão de agora, o volante sai da pessoa e ela vai sozinha até a porta (o
+// mesmo piloto da chegada na casa, estrada/Corrida.tsx), freia, um respiro, e a missão
+// começa. Os outros lugares seguem com a entrada automática sem tirar o volante
+export const CONDUZ_MISSAO = {
+  raio: 85, // m do ponto do lugar: aqui o volante sai da pessoa
+  paraAntes: 12, // m antes do ponto do lugar (a porta, não o meio da fachada)
+  freio: 12, // m/s² mínimo; chegando rápido, freia o que precisar pra parar no ponto
+  vMin: 7, // m/s: chegando devagar, ela anda pelo menos isso
+  vira: 2.4, // rad/s: quanto ela vira pra mirar a porta (sem tranco no volante)
+  respiro: 0.8, // s parada antes de a missão começar
+}
+
 // o ponto de uma via (o mesmo cálculo do noMundo do mapa)
 export function pontoVia(M: Mundo, via: number, u: number): PontoAlvo | null {
   const v = M.vias[via]

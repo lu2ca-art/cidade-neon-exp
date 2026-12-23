@@ -66,7 +66,7 @@ import { RAIO2_ENTRADA, ehAberto } from "../disco/abertos"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
 import { CAM_FEIRA } from "../disco/feira"
-import { CHEGADA_MISSAO, chegouNoAlvo, escreverGuia, escreverPiloto, INTRO_ADIADA, pontoDoAlvo, type LugarMissao } from "./alvoMissao"
+import { CHEGADA_MISSAO, CONDUZ_MISSAO, chegouNoAlvo, escreverGuia, escreverPiloto, INTRO_ADIADA, pontoDoAlvo, type LugarMissao } from "./alvoMissao"
 import { NAV, ladoDaFaixa, pistaPerto } from "./nav"
 import { temJetpack } from "../disco/metro"
 import { falaMetroQuebra } from "../disco/quebra"
@@ -451,6 +451,9 @@ type Jogo = {
   // (T37) a chegada: quando começou a cena de lado (o tempo do jogo), se é a
   // chegada de um login (quem já conhece a D-Bee) e se a poeira da saída já subiu
   chegadaCut?: number; chegadaLogin?: boolean; chegadaPoeira?: boolean
+  // (23/12) a chegada conduzida na missão (estrada/alvoMissao.ts, CONDUZ_MISSAO): o
+  // ponto de parada, o freio desta chegada e quando ela parou (o tempo do jogo)
+  conduz?: boolean; conduzX?: number; conduzZ?: number; conduzA?: number; conduzParou?: number
   // (21/10) há quanto tempo o propulsor está empurrando (o empuxo cresce em ~0,4 s);
   // quique = a última batida de pinball (não quica duas vezes no mesmo encosto)
   tProp?: number; rampaProp?: number; quique?: number
@@ -1801,6 +1804,35 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       const ids = alvoChao ? [alvoChao, ...chaoAtivos().filter((x) => x !== alvoChao)] : chaoAtivos()
       for (const id of ids) {
         const l = CHAO_LUGARES[id], r2 = RAIO2_ENTRADA[id]
+        // (23/12, o dono) A CHEGADA CONDUZIDA na missão de agora (CONDUZ_MISSAO): no raio,
+        // o volante sai da pessoa e o piloto da chegada leva a Kombi até a porta; parou,
+        // um respiro, e só então a missão começa (o mesmo "chao:<id>" de antes).
+        // Só de Kombi, no chão; o túnel tem a parada dele (pararNaBoca)
+        if (alvoPt && id === alvoChao && id !== "tuneis") {
+          if (j.conduz) {
+            if (Math.abs(j.v) > 0.3) { j.conduzParou = undefined; continue }
+            if (j.conduzParou === undefined) { j.conduzParou = j.tempo; continue }
+            if (j.tempo - j.conduzParou < CONDUZ_MISSAO.respiro) continue
+            j.conduz = false; j.chegadaV = undefined; j.v = 0
+            dentro.add(id)
+            onHistoriaRef.current?.(`chao:${id}`)
+            continue
+          }
+          const cb = combRef.current
+          if (!dentro.has(id) && noChao && !j.ar && !j.chegadaCasa && !cb.patins && !cb.moto && !cb.semKombi) {
+            const dx = alvoPt.x - j.wx!, dz = alvoPt.z - j.wz!, d2 = dx * dx + dz * dz
+            if (d2 < CONDUZ_MISSAO.raio * CONDUZ_MISSAO.raio) {
+              const d = Math.sqrt(d2), falta = Math.max(0, d - CONDUZ_MISSAO.paraAntes), k = d > 0.01 ? falta / d : 0
+              const v = Math.abs(j.v)
+              j.conduzX = j.wx! + dx * k; j.conduzZ = j.wz! + dz * k
+              // chegando rápido, freia o que precisar pra parar no ponto (sem tranco)
+              j.conduzA = Math.max(CONDUZ_MISSAO.freio, (v * v) / (2 * Math.max(1, falta)))
+              j.chegadaV = Math.max(v, CONDUZ_MISSAO.vMin)
+              j.conduzParou = undefined; j.steer = 0; j.conduz = true
+              continue
+            }
+          }
+        }
         let perto: boolean, longe: boolean
         if (alvoPt && id === alvoChao && a) {
           perto = chegouNoAlvo({ chao: id }, alvoPt, a.x, a.y, a.z) === "sim" || (noChao && (id === "tuneis" ? pertoDoChao(id, j.wx!, j.wz!, j.y) : !j.ar && pertoDoChao(id, j.wx!, j.wz!)))
@@ -1828,7 +1860,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         }
       }
     }, 150)
-    return () => { clearInterval(iv); dentro.clear() }
+    // (23/12) pausou ou trocou a missão no meio da chegada conduzida: o volante volta
+    return () => { clearInterval(iv); dentro.clear(); const j = jogo.current; if (j.conduz) { j.conduz = false; j.chegadaV = undefined } }
   }, [alvoChao, pausado, M])
   // (bíblia §13, 09/11) OS INSTRUMENTOS NO CHÃO: passou perto de um que falta, achou
   // (disco/instrumentosMundo.ts). De 250 em 250 ms, só umas contas de distância;
@@ -5836,7 +5869,7 @@ function CenaBase({
       // (LU2CA 19/10) de patins, o propulsor é o jato de ar das costas: sobe
       // mais seco, gasta mais rápido e recarrega mais rápido (é leve)
       const pat = !!combRef.current.patins
-      const quer = inp.propulsor && !cine && !j.desligada
+      const quer = inp.propulsor && !cine && !j.desligada && !j.conduz
       // (09/11, o dono) o voo é solar; subir do chão até a pista custa água (estrada/zonas.ts)
       if (!j.ar) { j.propChao = !!j.voo; j.pagaSubida = false }
       const cobra = !!j.propChao && propulsorCobra(faseHistoria)
@@ -5886,6 +5919,21 @@ function CenaBase({
           j.steer = 0
           const vc = j.chegadaV ?? CHEGADA_V0
           j.v = j.chegadaV = resto > 0.5 ? Math.min(vc, Math.max(2.2, resto * 1.15)) : Math.max(0, Math.min(vc, j.v) - 7 * dt)
+        } else if (j.conduz && j.wx !== undefined) {
+          // (23/12) o mesmo piloto, na chegada da missão (CONDUZ_MISSAO): mira o ponto
+          // na frente da porta virando sem tranco e freia pela distância que falta
+          // (a velocidade nunca sobe: chegadaV só desce). Passou do ponto = freia
+          const dx = j.conduzX! - j.wx, dz = j.conduzZ! - j.wz!, d = Math.hypot(dx, dz)
+          const resto = dx * Math.sin(j.rumo) + dz * Math.cos(j.rumo) > 0 || d > 6 ? d : 0
+          if (d > 1.5) {
+            let da = Math.atan2(dx, dz) - j.rumo
+            da -= Math.PI * 2 * Math.round(da / (Math.PI * 2))
+            const lim = CONDUZ_MISSAO.vira * dt
+            j.rumo += da > lim ? lim : da < -lim ? -lim : da
+          }
+          j.steer = 0
+          const vc = j.chegadaV ?? CONDUZ_MISSAO.vMin
+          j.v = j.chegadaV = resto > 0.5 ? Math.min(vc, Math.max(2.2, Math.sqrt(2 * (j.conduzA ?? CONDUZ_MISSAO.freio) * resto))) : Math.max(0, Math.min(vc, j.v) - 7 * dt)
         }
         j.wx = j.wx! + Math.sin(j.rumo) * j.v * dt
         j.wz = j.wz! + Math.cos(j.rumo) * j.v * dt
@@ -5930,7 +5978,7 @@ function CenaBase({
     const coyote = j.ar && !j.pulou && j.tAr < 0.1 && j.vy > -2
     if (inp.pulo && (!j.ar || coyote)) {
       inp.pulo = false
-      if (!cine && !(aberturaRef.current.ativa && !("disco" in M)) && !j.chegando && j.tPulo <= 0 && !j.desligada) { // (no disco a abertura velha não trava o pulo)
+      if (!cine && !(aberturaRef.current.ativa && !("disco" in M)) && !j.chegando && !j.conduz && j.tPulo <= 0 && !j.desligada) { // (no disco a abertura velha não trava o pulo)
         j.ar = true; j.tAr = 0; j.pulou = true
         j.vy = Math.max(0, coyote ? j.vy : 0) + (MD ? V_PULO_TERRA : 14.3)
         j.y = Math.max(j.y, yPista) + 0.05
@@ -6937,17 +6985,26 @@ function CenaBase({
     // da varanda a câmera corta pra um ponto fixo do outro lado, baixo: a Kombi
     // entra de lado, freia e para na frente da casa acesa. A câmera só gira
     // seguindo a Kombi e anda um pouquinho (um travelling lento)
+    let camChegada = false
     if (j.chegadaCasa && j.wx !== undefined && "disco" in M) {
       const resto = Math.hypot(PARADA_CASA.x - j.wx, PARADA_CASA.z - j.wz!)
       if (j.chegadaCut === undefined && resto < CHEGADA.corte) j.chegadaCut = j.tempo
       if (j.chegadaCut !== undefined) {
-        const k = Math.min(1, (j.tempo - j.chegadaCut) / 8), e = k * k * (3 - 2 * k)
+        // (23/12) os números moram em disco/historia.ts (CAM_CHEGADA). O BUG de antes: a
+        // câmera ficava a 1,6 m do chão e o chão mínimo da câmera (mais abaixo, 1,8 m)
+        // levantava ela e trocava o olhar por "a Kombi no meio" até a metade da cena;
+        // aí o olhar pulava pra porta. E a lente da velocidade (~83° a 220 m/s) ia
+        // fechando até 60° enquanto ela freava: um zoom in no meio do plano
+        camChegada = true
+        const k = Math.min(1, (j.tempo - j.chegadaCut) / CAM_CHEGADA.segundos), e = k * k * (3 - 2 * k)
         const cx = CAM_CHEGADA.de.x + (CAM_CHEGADA.ate.x - CAM_CHEGADA.de.x) * e
         const cz = CAM_CHEGADA.de.z + (CAM_CHEGADA.ate.z - CAM_CHEGADA.de.z) * e
-        camera.position.set(cx, (M as MundoDisco).chaoEm(cx, cz) + 1.6 + e * 0.5, cz)
-        // olha a Kombi, puxado um pouco pra porta (a casa entra no quadro quando ela chega)
-        tmp.olhar.set(car.position.x * 0.78 + CASA.x * 0.22, car.position.y + 1.3, car.position.z * 0.78 + CASA.z * 0.22)
-        if (j.chegadaCut === j.tempo) tmp.camOlhar.copy(tmp.olhar)
+        camera.position.set(cx, (M as MundoDisco).chaoEm(cx, cz) + CAM_CHEGADA.altura + e * CAM_CHEGADA.sobe, cz)
+        // olha a Kombi, puxado pra porta (a Kombi e a casa no mesmo quadro)
+        const pk = CAM_CHEGADA.puxaCasa
+        tmp.olhar.set(car.position.x * (1 - pk) + CASA.x * pk, car.position.y + CAM_CHEGADA.olharAltura, car.position.z * (1 - pk) + CASA.z * pk)
+        // no corte a lente já é a da cena (sem deslizar de ~83° pra ela)
+        if (j.chegadaCut === j.tempo) { tmp.camOlhar.copy(tmp.olhar); (camera as THREE.PerspectiveCamera).fov = CAM_CHEGADA.fov }
         else tmp.camOlhar.lerp(tmp.olhar, 1 - Math.exp(-dt * 6))
         camera.up.set(0, 1, 0)
         tmp.camUp.set(0, 1, 0)
@@ -6983,7 +7040,8 @@ function CenaBase({
     // vazado: ela nunca desce do chão
     if ("disco" in M && !ce) {
       const chC = (M as MundoDisco).chaoEm(camera.position.x, camera.position.z) + 1.8
-      if (camera.position.y < chC) { camera.position.y = chC; camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
+      // (23/12) na cena da chegada o olhar é o da cena (não troca pra "a Kombi no meio")
+      if (camera.position.y < chC) { camera.position.y = chC; if (camChegada) camera.lookAt(tmp.camOlhar); else camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
     }
     // (27/10) o drone GPS: sobe pra ~81° atrás do carro, ao vivo (cenas, montanha-russa e portas mandam na câmera)
     const eDr = ce || pq.andando || apeCam || cine ? DRONE.e : cameraDrone(camera as THREE.PerspectiveCamera, car.position, tmp.f, tmp.camOlhar, dt)
@@ -7046,9 +7104,9 @@ function CenaBase({
     }
     const cam = camera as THREE.PerspectiveCamera
     if (j.soco) { cam.fov += reduz ? 0 : 16; j.soco = false }
-    const fovAlvo = pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
+    const fovAlvo = camChegada ? CAM_CHEGADA.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
     const fovMix = eDr > 0 ? fovAlvo + (DRONE_CFG.fov - fovAlvo) * eDr : fovAlvo
-    cam.fov += (fovMix + ("disco" in M ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
+    cam.fov += (fovMix + ("disco" in M && !camChegada ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
     cam.updateProjectionMatrix()
     j.shake = Math.max(0, j.shake - dt * 2)
     j.flash = Math.max(0, j.flash - dt * 1.6)
