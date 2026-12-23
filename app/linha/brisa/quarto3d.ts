@@ -41,15 +41,18 @@ function halo() {
 export type Quarto = { destruir(): void }
 
 /** monta o quarto dentro de `caixa` (um canvas próprio, do tamanho dela) */
-export function montarQuarto(caixa: HTMLElement): Quarto {
+export function montarQuarto(caixa: HTMLElement, pronto?: () => void): Quarto {
   const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false })
   R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.outputColorSpace = THREE.LinearSRGBColorSpace
   const cv = R.domElement
   cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none"
   caixa.prepend(cv)
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera()
+  let vivo = true
   const quieto = matchMedia("(prefers-reduced-motion:reduce)").matches
-  const loader = new THREE.TextureLoader()
+  // as camadas da foto: avisa quando todas chegaram (a entrada espera por elas)
+  const gerente = new THREE.LoadingManager(() => { if (vivo) pronto?.() }, undefined, () => { if (vivo) pronto?.() })
+  const loader = new THREE.TextureLoader(gerente)
   const texturas: THREE.Texture[] = []
   function mat(nome: string, rect: Ret) {
     const t = loader.load(BASE + "3d/" + nome); texturas.push(t)
@@ -143,7 +146,7 @@ export function montarQuarto(caixa: HTMLElement): Quarto {
     }
   }
   const fotos = new Map<string, HTMLImageElement>()
-  let vezCapa = 0, proxima = 0, vivo = true
+  let vezCapa = 0, proxima = 0
   function pinta(img: HTMLImageElement) {
     const W2 = tc.width, H2 = tc.height; tg.fillStyle = "#07050d"; tg.fillRect(0, 0, W2, H2)
     const enche = Math.max(W2 / img.width, H2 / img.height), cabe = Math.min(W2 / img.width, H2 / img.height)

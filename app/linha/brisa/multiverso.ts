@@ -40,9 +40,9 @@ export const PORTAIS_CFG = {
   durMin: 1.5, durMax: 3.4, // s que um flash fica
   vaoMin: 0.7, vaoMax: 3.6, // s de escuro entre um e outro
   juntos: 0.25, // chance de o próximo já aparecer antes do outro sumir
-  longe: 34, perto: 27, // m à frente da câmera (chega um pouquinho enquanto está)
-  afastaMin: 3, afastaMax: 8, // m pro lado
-  altoMin: -0.5, altoMax: 3.8, // m acima da linha dos olhos
+  longe: 24, perto: 19, // m à frente da câmera (chega um pouquinho enquanto está)
+  afastaMin: 3, afastaMax: 6.5, // m pro lado
+  altoMin: 0, altoMax: 3.2, // m acima da linha dos olhos
   largura: 7, altura: 9.5, // m (a moldura oval)
   escalaMin: 0.8, escalaMax: 1.2,
   entraS: 0.45, saiS: 0.4, // s do piscar de entrada e de saída
@@ -155,7 +155,7 @@ function naTela(m: THREE.Object3D, w: number, h: number): Origem | undefined {
 /** o portal `id` agora na tela (px), se estiver aparecendo */
 export function portalNaTela(id: string, w: number, h: number): Origem | undefined {
   const al = ALVOS.find((a) => a.id === id)
-  return al && al.malha.visible ? naTela(al.malha, w, h) : undefined
+  return al && al.a > 0 && al.malha.visible ? naTela(al.malha, w, h) : undefined
 }
 /** o toque na tela (px) acertou um portal visível? abre e devolve true */
 export function tocarPortal(px: number, py: number, w: number, h: number): boolean {

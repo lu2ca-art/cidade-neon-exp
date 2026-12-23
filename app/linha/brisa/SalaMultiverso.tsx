@@ -7,10 +7,11 @@
 // quarto encolhe de volta pro portal e a corrida segue de onde parou. Sem texto
 // de dica. Sair devolve tudo da GPU.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
-import { MULTIVERSO, abrirMultiverso, faseMultiverso, fecharMultiverso, ouvirMultiverso, portalNaTela, versaoMultiverso, type Origem } from "./multiverso"
+import { createPortal } from "react-dom"
+import { MULTIVERSO, PORTAIS_FLASHBACK, abrirMultiverso, faseMultiverso, fecharMultiverso, ouvirMultiverso, portalNaTela, versaoMultiverso, type Origem } from "./multiverso"
 import { montarQuarto } from "./quarto3d"
 
-const ENTRA_MS = 800, SAI_MS = 700
+const ENTRA_MS = 800, SAI_MS = 700, ESPERA_MS = 1500
 
 /** a moldura cheia: o mesmo oval, grande o bastante pra cobrir a tela toda */
 function cheio(o: Origem, w: number, h: number): Origem {
@@ -28,32 +29,41 @@ export function SalaMultiverso() {
   const caixa = useRef<HTMLDivElement>(null)
   const [moldura, setMoldura] = useState<Origem | null>(null)
   const [cresceu, setCresceu] = useState(false)
+  const [carregou, setCarregou] = useState(false)
 
   // dev: abrir pelo console (window.__multiverso("tv"))
   useEffect(() => {
     if (process.env.NODE_ENV === "production") return
     const w = window as unknown as Record<string, unknown>
     w.__multiverso = (id = "tv") => abrirMultiverso(id)
-    return () => { delete w.__multiverso }
+    w.__portaisNaTela = () => PORTAIS_FLASHBACK.map((p) => ({ id: p.id, o: portalNaTela(p.id, innerWidth, innerHeight) })).filter((p) => p.o)
+    w.__multiversoFase = () => MULTIVERSO.fase
+    return () => { delete w.__multiverso; delete w.__portaisNaTela; delete w.__multiversoFase }
   }, [])
 
   // o quarto: monta quando abre, desmonta (e devolve a GPU) quando fecha
   useEffect(() => {
     if (!aberto || !caixa.current) return
-    const q = montarQuarto(caixa.current)
+    setCarregou(false)
+    const q = montarQuarto(caixa.current, () => setCarregou(true))
     return () => q.destruir()
   }, [aberto])
 
-  // entrando: o oval do portal cresce até cobrir a tela
+  // entrando: o portal fica aceso onde estava até o quarto carregar (no máximo
+  // ESPERA_MS) e aí o oval cresce até cobrir a tela
   useEffect(() => {
     if (fase !== "entrando") return
-    const w = innerWidth, h = innerHeight
-    setMoldura(MULTIVERSO.origem ?? centro(w, h)); setCresceu(false)
+    setMoldura(MULTIVERSO.origem ?? centro(innerWidth, innerHeight)); setCresceu(false)
+    const t = setTimeout(() => setCarregou(true), ESPERA_MS)
+    return () => clearTimeout(t)
+  }, [fase])
+  useEffect(() => {
+    if (fase !== "entrando" || !carregou) return
     let r2 = 0
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setCresceu(true)) })
-    const fim = setTimeout(() => faseMultiverso("dentro"), ENTRA_MS + 40)
+    const fim = setTimeout(() => faseMultiverso("dentro"), ENTRA_MS + 80)
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); clearTimeout(fim) }
-  }, [fase])
+  }, [fase, carregou])
 
   // saindo: encolhe de volta pro portal (que ficou parado onde estava) e a corrida segue
   useEffect(() => {
@@ -80,9 +90,10 @@ export function SalaMultiverso() {
   const ms = fase === "saindo" ? SAI_MS : ENTRA_MS
   const curva = "cubic-bezier(.7,0,.25,1)"
   const anda = `${ms}ms ${curva}`
-  return (
+  // no body (fora do empilhamento dos túneis): por cima de tudo, até dos avisos da página
+  return createPortal(
     <div
-      style={{ position: "fixed", inset: 0, zIndex: 1000, pointerEvents: fase === "saindo" ? "none" : "auto", touchAction: "none" }}
+      style={{ position: "fixed", inset: 0, zIndex: 2147483000, pointerEvents: fase === "saindo" ? "none" : "auto", touchAction: "none" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* o quarto, recortado pelo oval que cresce */}
@@ -111,6 +122,7 @@ export function SalaMultiverso() {
           }}
         />
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }

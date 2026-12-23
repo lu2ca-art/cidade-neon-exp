@@ -46,11 +46,11 @@ void main() {
     img = mix(img, vec3(0.85, 0.25, 0.3), smoothstep(0.004, 0.0, abs(s.x - 0.17)) * 0.7);
   }
   float n = az(floor(vUv * vec2(160.0, 220.0)) + fract(h * 7.0) * 97.0);
-  img = mix(img, vec3(n) * vec3(0.7, 0.9, 1.1), 0.05 + 0.2 * uCrt);
-  img *= 1.0 - (0.08 + 0.14 * uCrt) * (0.5 - 0.5 * sin(u.y * 110.0 * 6.2831));
-  img += vec3(0.05, 0.09, 0.13) * smoothstep(0.12, 0.0, abs(fract(u.y * 0.8 + h * 0.22) - 0.5)) * (0.3 + uCrt);
+  img = mix(img, vec3(n) * vec3(0.7, 0.9, 1.1), 0.02 + 0.12 * uCrt);
+  img *= 1.0 - (0.05 + 0.12 * uCrt) * (0.5 - 0.5 * sin(u.y * 110.0 * 6.2831));
+  img += vec3(0.05, 0.09, 0.13) * smoothstep(0.12, 0.0, abs(fract(u.y * 0.8 + h * 0.22) - 0.5)) * uCrt;
   float dentro = smoothstep(0.9, 0.7, r);
-  vec3 cor = mix(img * 1.2, uCor, 0.1) * dentro;
+  vec3 cor = mix(img * 1.25, uCor, 0.06) * dentro;
   // a moldura: um anel de luz que treme com o brilho, mais um halo fraco
   float anel = exp(-pow((r - 0.91) * 24.0, 2.0)) * (0.85 + 0.15 * sin(uT * 9.0 + uSem));
   float halo = exp(-pow((r - 0.91) * 7.0, 2.0)) * 0.35;
@@ -107,6 +107,7 @@ export function Portais() {
     cima.set(0, 1, 0)
     PORTAIS_FLASHBACK.forEach((_, i) => {
       const m = malhas.current[i]; if (!m) return
+      alvos[i].malha = m
       const { a, env, prog, ap } = dentro ? brilhoPortal(i, t.current) : { a: 0, env: 0, prog: 0, ap: null }
       const vis = !!ap && env > 0.001 && !!mats[i].uniforms.uMapa.value
       m.visible = vis
@@ -119,7 +120,6 @@ export function Portais() {
       mats[i].uniforms.uA.value = a * ac
       mats[i].uniforms.uT.value = t.current
       m.updateMatrixWorld()
-      alvos[i].malha = m
     })
     registrarPortais(camera, alvos)
   })
