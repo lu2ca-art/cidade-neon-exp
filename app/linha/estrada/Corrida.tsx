@@ -63,7 +63,7 @@ import { IDS_NO_MUNDO, INSTRUMENTOS_MUNDO, NO_MUNDO, PONTOS_NO_MUNDO, temAgora }
 import { InstrumentosNoMundo } from "../disco/InstrumentosNoMundo"
 import type { InstrumentoId } from "../disco/instrumentos"
 import { RAIO2_ENTRADA, ehAberto } from "../disco/abertos"
-import { ANIM_CHEGADA, camChegadaLugar, conferirDestaque, entrarPorta, marcarChegada, mostrarDestaque, revelarPorta, cancelarPorta, PORTA } from "../disco/chegadaLugar"
+import { ANIM_CHEGADA, camChegadaLugar, conferirDestaque, entrarPorta, marcarChegada, mostrarDestaque, revelarPorta, cancelarPorta, iniciarCorte, PORTA } from "../disco/chegadaLugar"
 import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
@@ -1853,6 +1853,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
               j.conduzA = Math.max(CONDUZ_MISSAO.freio, (v * v) / (2 * Math.max(1, falta)))
               j.chegadaV = Math.max(v, CONDUZ_MISSAO.vMin)
               j.conduzParou = undefined; j.steer = 0; j.conduz = true
+              // (23/12) o plano que mostra o lugar inteiro (disco/chegadaLugar.ts, ANIM_CHEGADA.corte)
+              { const Md = M as MundoDisco; iniciarCorte(alvoPt.x, alvoPt.y, alvoPt.z, j.wx!, j.wz!, Md.chaoEm.bind(Md)) }
               continue
             }
           }
