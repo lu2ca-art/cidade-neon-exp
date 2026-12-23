@@ -4,8 +4,8 @@
 //   - cidade (lá em cima, as pistas): tudo. Anda pelas vias como quiser
 //   - deserto (o chão fora do subúrbio): só motorizado, a Kombi ou a moto.
 //     No deserto não se sai da Kombi
-//   - subúrbio e túneis (lá embaixo): só a pé / patins (e bmx, skate nas
-//     trincheiras), mais a moto. A Kombi para na entrada
+//   - subúrbio (23/12: a Kombi também, nada tira ela sozinho) e túneis (lá embaixo):
+//     a pé / patins (e bmx, skate nas trincheiras), mais a moto
 // A moto anda no deserto, no subúrbio, nos túneis e na cidade. Ela vem guardada
 // na Kombi e libera na missão dos túneis (motoLiberada, abaixo); antes disso o
 // botão aparece com o cadeado e o aviso (TRANCA_MOTO). Ver docs/moto.md
@@ -20,7 +20,11 @@ export type Modo = "kombi" | "carro" | "moto" | "pe" | "patins" | "bmx" | "skate
 export const ZONA_VEICULOS: Record<Zona, readonly Modo[]> = {
   cidade: ["kombi", "carro", "moto", "pe", "patins", "bmx", "skate"],
   deserto: ["kombi", "carro", "moto"],
-  suburbio: ["moto", "pe", "patins", "bmx", "skate"],
+  // (23/12, o dono: "tem que parar de sair da Kombi sozinho. isso não pode acontecer do
+  // nada") a Kombi (e o carro) também andam no anel do subúrbio: no mapa só da cratera ele
+  // não tem casa nenhuma, e cruzar a beira tirava o jogador da Kombi sem nada à vista. Sair
+  // agora é só no botão (ou numa missão que pede). Os túneis seguem a pé (o gabarito da rampa)
+  suburbio: ["kombi", "carro", "moto", "pe", "patins", "bmx", "skate"],
   tuneis: ["moto", "pe", "patins", "bmx", "skate"],
 }
 

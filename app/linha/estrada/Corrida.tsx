@@ -1549,6 +1549,11 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const fadeCam = useRef<HTMLDivElement>(null)
   const trocando = useRef(false)
   const [usouCam, setUsouCam] = useState(() => { try { return localStorage.getItem("cn-linha-cam") !== null } catch { return true } })
+  // (23/12, o dono: "não pode sair da Kombi do nada") o botão de sair fica no canto
+  // esquerdo, que também é o lado esquerdo do volante: segurando os dois lados (o freio),
+  // um dedo caía nele e tirava da Kombi. Com outro dedo na direção, o toque no botão não vale
+  // (toques: os dedos na direção, declarado lá embaixo com o volante; aqui só lido no clique)
+  const saidaPorToque = (fn: () => void) => () => { if (toques.current.size > 0 || input.current.ambos) return; fn() }
   const irDePatins = () => {
     fadeCam.current?.classList.add("is-on")
     setTimeout(() => {
@@ -2179,9 +2184,10 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         return
       }
       espera = agora + 1500
+      // (23/12, o dono: "tem que parar de sair da Kombi sozinho") a zona só SOBE na Kombi
+      // (de patins no deserto); nunca tira da Kombi (cruzar a beira da cratera tirava, do nada).
+      // A Kombi anda em toda zona do mundo aberto (zonas.ts); sair é só no botão
       if (c.patins) { notch(FALA_ZONA.subir, "#ffc857"); trocaZona.current.kombiAqui() }
-      else if (mz.ok && !veiculo) { notch(FALA_ZONA.descerMoto, "#ff3fb0"); trocaZona.current.irDeMoto() }
-      else { notch(FALA_ZONA.descer, "#ffc857"); trocaZona.current.irDePatins() }
     }, 250)
     return () => clearInterval(iv)
   }, [discoM, pausado, veiculo])
@@ -3343,11 +3349,11 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {discoM && ajustes && oculos && <HoloAjustes qual={qualHolo} onQual={(n) => guardarQualidade(n)} onFechar={fecharAjustes} />}
       {/* sair a qualquer hora / voltar pra Kombi */}
       {!dePatins && !seco && !entrando && !regando && !andandoAlgo && !naBomba && (!discoM || permitido(zona, "patins")) && (
-        <button type="button" data-info="sair" className="l-sair-kombi" onPointerDown={(e) => e.stopPropagation()} onClick={irDePatins}>{veiculo ? "descer" : "sair da kombi"}</button>
+        <button type="button" data-info="sair" className="l-sair-kombi" onPointerDown={(e) => e.stopPropagation()} onClick={saidaPorToque(irDePatins)}>{veiculo ? "descer" : "sair da kombi"}</button>
       )}
       {/* (05/11) no deserto e no subúrbio, o lugar do botão é da moto (trancada até T14) */}
       {motoOk && !dePatins && !veiculo && !seco && !entrando && !regando && !naBomba && !andandoAlgo && (
-        <button type="button" data-info="moto" className={`l-sair-kombi is-moto${permitido(zona, "patins") ? " is-segundo" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={irDeMoto}>moto</button>
+        <button type="button" data-info="moto" className={`l-sair-kombi is-moto${permitido(zona, "patins") ? " is-segundo" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={saidaPorToque(irDeMoto)}>moto</button>
       )}
       {discoM && !motoOk && !dePatins && !veiculo && !seco && !entrando && !regando && !naBomba && !andandoAlgo && (
         <button type="button" data-info="moto" className={`l-sair-kombi is-trancado${permitido(zona, "patins") ? " is-segundo" : ""}`} aria-label={`moto · trancada: ${TRANCA_MOTO}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => setMotoAviso(true)}><Cadeado /> moto</button>

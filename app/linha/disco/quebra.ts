@@ -20,7 +20,10 @@ import { metroFeito, quebraVale } from "./perseguicao"
 
 export const CONFIG_QUEBRA = {
   // liga/desliga (false = a Kombi nunca quebra sozinha)
-  ligada: true,
+  // (23/12, o dono: "tem que parar de sair da Kombi sozinho. isso não pode acontecer do
+  // nada") desligada: a quebra sorteada tirava o jogador da Kombi (de patins até a oficina)
+  // sem ele pedir. A quebra das missões (a Nectar, o Drew) continua: a missão pede
+  ligada: false,
   // a chance de cada sorteio (rara)
   chance: 0.12,
   // um sorteio a cada tantos ms rodando de verdade (jogo andando, nada aberto)
