@@ -177,6 +177,8 @@ import { definirAlvoChuva, lancarChuva, passoChuva } from "../chuva/chuva"
 import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
+// (LU2CA 23/12) o drone da D-Bee não sobe mais sozinho nas dunas (true volta como era)
+const DRONE_SOZINHO: boolean = false
 
 // (16/10, LU2CA: "aumentar a velocidade como um todo") 46 → 55,6 m/s; (17/10,
 // REA do Horizon Drive: "a Kombi está muito lenta") 69,4 m/s = 250 km/h de verdade
@@ -1728,7 +1730,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       if (t > 2) diz("inicio")
       // (27/10, RASCUNHO) depois do "a cidade é pra lá", a D-Bee solta o drone: a câmera
       // sai da Kombi, sobe e mostra o trajeto até o subúrbio; depois volta (o jogo não para)
-      if (fase === "dunas" && t > 18 && !droneDado.current && !ditas.has("drone")) {
+      // (LU2CA 23/12) o drone não sobe mais sozinho: a câmera saindo da Kombi no meio da direção atrapalhava
+      if (DRONE_SOZINHO && fase === "dunas" && t > 18 && !droneDado.current && !ditas.has("drone")) {
         ditas.add("drone"); droneDado.current = true
         falar("D-Bee", "toma. um drone. ele vê tudo de cima. toca no mapa e ele sobe", 5200)
         setTimeout(() => { mostrarDrone(); onHistoriaRef.current?.("drone") }, 1200)
