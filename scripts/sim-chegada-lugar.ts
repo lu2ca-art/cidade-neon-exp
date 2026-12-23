@@ -4,7 +4,7 @@
 // bun scripts/sim-chegada-lugar.ts → código 0 se tudo bate
 import { IDS13 } from "../app/linha/disco/portas"
 import { introDe } from "../app/linha/disco/introMissoes"
-import { anelLigado, chegadaNoLugar, confirmacaoDaMissao, LUGARES_DA_MISSAO, trocarMissao } from "../app/linha/disco/aneis"
+import { anelLigado, chegadaNoLugar, confirmacaoDaMissao, sairDaMissaoH, LUGARES_DA_MISSAO, trocarMissao } from "../app/linha/disco/aneis"
 import { ANIM_CHEGADA, CORTE, DESTAQUE, PORTA, camChegadaLugar, conferirDestaque, entrarPorta, iniciarCorte, kCorte, kDestaque, kPorta, mostrarDestaque, ouvirPorta, revelarPorta, sairPorta, zerarDestaques, type AvisoPorta } from "../app/linha/disco/chegadaLugar"
 
 let falhas = 0
@@ -79,6 +79,13 @@ ok(h2.missao === "quadra" && h2.passos13.includes("quadra:arte"), "voltou pra qu
 const semConfirmar = IDS13.filter((id) => { const c = confirmacaoDaMissao(id, introDe(id, true)); return !c.quem || !c.texto })
 ok(semConfirmar.length === 0, `toda missão tem a confirmação (${IDS13.length}); sem: ${semConfirmar.join(", ") || "nenhuma"}`)
 ok(confirmacaoDaMissao("xeriff", null).texto.endsWith("começar agora?"), "sem fala escrita: a confirmação usa o que a missão apresenta")
+
+// 6) (23/12) o botão de sair no meio da missão: fecha a peça e o show da missão, guarda o feito
+const hm = { missao: "lu2ca", aberta13: "tony:arte", show: "missao:lu2ca", passos13: ["lu2ca:arte", "tony:jogo"], conta13: { "nizzy:jogo": 1 }, feitas13: ["oficina"] }
+const hs = sairDaMissaoH(hm)
+ok(!hs.aberta13 && !hs.show, "sair: a peça aberta e o show da missão fecham")
+ok(hs.missao === "lu2ca" && hs.passos13 === hm.passos13 && hs.conta13 === hm.conta13 && hs.feitas13 === hm.feitas13, "sair: a missão segue ativa e o que foi feito fica")
+ok(sairDaMissaoH({ show: "rua:nectar" }).show === "rua:nectar", "sair não mexe no show da rua (fora da missão)")
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)

@@ -80,3 +80,12 @@ export function confirmacaoDaMissao(id: MissaoId, fala: { quem: string; texto: s
   const m = MISSOES13[id]
   return { quem: m.quem, texto: `${m.apresenta}. começar agora?` }
 }
+
+/**
+ * (23/12, o dono) SAIR DA MISSÃO no meio (o botão "sair da missão", sempre à vista durante a
+ * peça, o show ou a cena): fecha a peça aberta (aberta13) e o show da missão ("missao:<id>")
+ * e volta pro mundo. O que já foi feito fica (passos13, conta13, feitas13, a missão ativa);
+ * a peça que estava aberta e não acabou volta do começo na próxima chegada
+ */
+export const sairDaMissaoH = <H extends { aberta13?: string; show?: string }>(h: H): H =>
+  !h.aberta13 && !h.show?.startsWith("missao:") ? h : { ...h, aberta13: undefined, show: h.show?.startsWith("missao:") ? undefined : h.show }

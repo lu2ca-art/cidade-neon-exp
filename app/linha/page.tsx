@@ -49,7 +49,7 @@ import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
 import { Loja } from "./loja"
 import { ENTRADAS, IDS_ABERTOS, ehAberto, type LugarAberto } from "./disco/abertos"
-import { chegadaNoLugar, confirmacaoDaMissao, trocarMissao } from "./disco/aneis"
+import { chegadaNoLugar, confirmacaoDaMissao, sairDaMissaoH, trocarMissao } from "./disco/aneis"
 import { CHEGOU, PORTA, agora as agoraPorta, entrarPorta, revelarPorta, sairPorta } from "./disco/chegadaLugar"
 import { PortaLuz } from "./disco/PortaLuz"
 import { Cadeado, PARAM_TRANCA } from "./Trancado"
@@ -1444,6 +1444,20 @@ export default function LinhaPage() {
     track("mission_step", { mission_id: "disco-tuneis", step: `grafite:${id}`, perfil: saveRef.current.perfil ?? "?", fio_pos: -1 })
   }
   // chegou no lugar da missão: abre a peça de agora; sem peça (feitas ou "em breve"), a porta
+  // (23/12, o dono) O BOTÃO DE SAIR em toda missão: à vista o tempo todo durante a peça, o show
+  // ou a cena da missão; volta pro mundo sem perder o que já foi feito (disco/aneis.ts, sairDaMissaoH).
+  // Os túneis sobem pela saída deles (subirDasTrincheiras); o final tem a sequência dele (fora)
+  const missaoNoMeio = !!HIST && !finalAgora && !recompensa && (pingpong || !!provaMissao || !!batidaMissao || (!!basquete && !basquete.livre) || !!esporteEscolha || !!esporteJogo || !!letraAgora || !!cenaAgora || !!feiraAgora || !!showAgora?.startsWith("missao:") || !!trincheiras?.missao || cena?.especial === "ella-galeria")
+  const sairDaMissao = () => {
+    const m = missaoDoSave(saveRef.current)
+    setPingpong(false); setProvaMissao(null); setBatidaMissao(null); setBasquete(null); setEsporteEscolha(null); setEsporteJogo(null)
+    if (trincheiras?.missao) subirDasTrincheiras(false)
+    if (cena?.especial === "ella-galeria") { setCena(null); setCinema(null) }
+    pecaAberta.current = null
+    barFechou.current = Date.now()
+    if (m) visitaAbriu.current = m
+    setSave((s) => comHistoria(s, sairDaMissaoH))
+  }
   const chegouNaMissao = (id: MissaoId, semIntro = false) => {
     if (recompensa || pingpong || provaMissao || showAgora || letraAgora || batidaMissao || basquete || esporteEscolha || esporteJogo || cenaAgora || feiraAgora || cena || trincheiras || (finalAgora && !(id === "lu2ca" && modoShowFinal === "ver")) || (introMissao && !semIntro)) return
     // (começo novo) abriu (o balão ou a peça): o "toca pra começar" do notch sai
@@ -3065,6 +3079,8 @@ export default function LinhaPage() {
           onAchou={(id) => setSave((s) => recuperar(s, [id]))}
           onControle={() => { if (FINAL_VIVO.momento === "incubadoras") seguirFinal() }}
           onFim={entregaAgora.final ? fimCaptura : () => setEntregaAgora(null)} />}
+        {missaoNoMeio && <button type="button" data-info="sair-missao" onPointerDown={(e) => e.stopPropagation()} onClick={sairDaMissao} aria-label="sair da missão: volta pro mundo, o que foi feito fica"
+          style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 10px)", left: 10, zIndex: 9999, pointerEvents: "auto", background: "rgba(8, 8, 16, 0.78)", color: "#f2f2f7", border: "1px solid #ffffff55", borderRadius: 999, padding: "7px 14px", fontSize: 13, cursor: "pointer" }}>✕ sair da missão</button>}
         {introMissao && <IntroMissao quem={introMissao.quem} texto={introMissao.texto} cor={MISSOES13[introMissao.id].cor}
           onBora={() => { const id = introMissao.id; introVista.current.add(id); setIntroMissao(null); setTimeout(() => chegouSemIntro.current(id), 0) }}
           onDepois={() => {
