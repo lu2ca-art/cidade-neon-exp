@@ -47,6 +47,15 @@ export const MESA: Cartao[] = [
     perguntas: ["Escorregar no vidro da cúpula ficou bom, ou devia grudar/parar?", "Quem entra pelo furo fica preso lá dentro (só sai voando pelo furo): está certo?", "Faltou alguma coisa que ainda dá pra atravessar?"],
   },
   {
+    parte: "voo.livre",
+    nome: "A última evolução da Kombi: voar sem limite (Kombi e patins), o bico no ar, o embalo da rampa e o impulso eletromagnético",
+    data: "2026-12-23",
+    hora: "23:30",
+    tarefa: "voo-evolucao",
+    olhar: "Esta parte já vem com todas as melhorias, até a última (o voo livre). Segure o propulsor: a Kombi sobe bem mais rápido (60 m/s, até 2 km) e embaixo dela saem anéis azuis de energia descendo até o chão. No ar, seta pra cima levanta o bico e seta pra baixo abaixa (no celular, o botão do freio abaixa): mergulhar acelera, subir freia. Mergulhe na parede da cratera: pousando no declive, a queda vira velocidade (aparece \"embalo +X km/h\"). Troque pros patins: eles também voam sem fim. Pra ver o preço em música, abra a parte voo.pagar: no estúdio da Kombi (o widget da batida) aparece \"faça uma música pra instalar: o voo livre\"; toque e mexa no beat e aperte \"salvar a música e instalar\".",
+    perguntas: ["Subir rápido e alto ficou gostoso ou rápido demais?", "Mirar o bico com as setas no ar ficou natural (cima levanta, baixo mergulha) ou quer ao contrário?", "Os anéis de energia embaixo mostram a força que levita, ou quer mais forte/outra cor?"],
+  },
+  {
     parte: "lago.seco",
     nome: "A Kombi voa o quanto quiser, e a gravidade ficou mais forte",
     data: "2026-12-23",

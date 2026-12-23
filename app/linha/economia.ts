@@ -15,7 +15,7 @@
 import type { Save } from "./estado"
 import { DISCOS } from "./discos"
 import { comHistoria, historiaDe } from "./disco/historia"
-import { CARROS, INSTRUMENTOS, MELHORIAS, PAGA, PRECO_DISCO, ROUPAS, naLoja, type Categoria, type ItemRascunho, type MelhoriaId } from "./economia-rascunho"
+import { CARROS, INSTRUMENTOS, MELHORIAS, PAGA, melhoriaAberta, PRECO_DISCO, ROUPAS, naLoja, type Categoria, type ItemRascunho, type MelhoriaId } from "./economia-rascunho"
 
 export type Moeda = "agua" // (§15) uma moeda só; o neon$ de save antigo soma na migração
 
@@ -78,15 +78,17 @@ export function comprar(s: Save, id: string): Compra {
   return { ok: true, save: { ...pago, compras: [...(pago.compras ?? []), id], ...(id === ID_VIOLAO ? { violao: true } : {}) } }
 }
 
-// ── a oficina (água): só desempenho ──
+// ── a oficina: só desempenho. (24/12) o preço é uma música feita no KOMBEAT STUDIO:
+// quem chama isto é o estúdio, quando o beat é salvo (estrada/KombeatStudio.tsx) ──
 export const melhoriaPorId = (id: string) => MELHORIAS.find((m) => m.id === id) ?? null
-export function comprarMelhoria(s: Save, id: string): Compra {
+export type Instalacao = { ok: true; save: Save } | { ok: false; motivo: "nao-existe" | "ja-tem" | "fechada" }
+export function instalarMelhoria(s: Save, id: string): Instalacao {
   const m = melhoriaPorId(id)
   if (!m) return { ok: false, motivo: "nao-existe" }
-  if ((historiaDe(s).mods ?? []).includes(id)) return { ok: false, motivo: "ja-tem" }
-  const pago = gastar(s, m.agua, "agua")
-  if (!pago) return { ok: false, motivo: "sem-grana" }
-  return { ok: true, save: comHistoria(pago, (h) => ({ ...h, mods: [...new Set([...(h.mods ?? []), m.id as MelhoriaId])] })) }
+  const mods = historiaDe(s).mods ?? []
+  if (mods.includes(id)) return { ok: false, motivo: "ja-tem" }
+  if (!melhoriaAberta(m.id, mods)) return { ok: false, motivo: "fechada" }
+  return { ok: true, save: comHistoria(s, (h) => ({ ...h, mods: [...new Set([...(h.mods ?? []), m.id as MelhoriaId])] })) }
 }
 
 // ── o que entra ──

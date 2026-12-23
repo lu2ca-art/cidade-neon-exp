@@ -74,7 +74,14 @@ export const propulsorCobra = (fase: string | null | undefined) => fase === "car
 // em 2.600 m (mapaCratera.ts, NEVOA_CRATERA), o céu é uma esfera de 2.800 m em volta da
 // câmera e a câmera não enxerga além de 3.200 m. Acima de ~2.000 m o chão embaixo vira
 // só névoa e a Kombi ficaria perdida no nada
-export const VOO_KOMBI = { energiaInfinita: true, cobraSubida: false, tetoSeguranca: 2000 }
+// (24/12, o dono: "a kombi na verdade evolui para voar sem limites, é a última fase")
+// o voo livre agora é a ÚLTIMA melhoria (economia-rascunho.ts, MELHORIAS: "voo"). Sem
+// ela, a energia acaba e a subida paga, como antes. Com ela, a Kombi E os patins voam
+// sem fim e sobem bem mais rápido: vSubida (m/s, era 16 na Kombi e 13 nos patins) e o
+// empuxo cheio = a gravidade + empuxoExtra (era +16 e +30). Do chão aos 2.000 m: ~35 s
+export const VOO_KOMBI = { energiaInfinita: true, cobraSubida: false, tetoSeguranca: 2000, vSubida: 60, empuxoExtra: 55 }
+export const MOD_VOO = "voo"
+export const temVooLivre = (mods: readonly string[] | undefined) => !!mods?.includes(MOD_VOO)
 
 // a frase do Nexo quando a zona troca o veículo
 export const FALA_ZONA = {
