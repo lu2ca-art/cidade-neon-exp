@@ -25,6 +25,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "lago.seco",
+    nome: "O mapa só da cratera: lugares na margem, píeres e a chegada automática",
+    data: "2026-12-23",
+    tarefa: "pacote 23/12",
+    olhar: "A cidade sem prédios, ruínas, casinhas nem lixo: só deserto, cratera, torres e pistas (pilares 3x mais espaçados). Os 17 lugares em volta da beira, cada um com o píer saindo pro lago seco e a lanterna na cor dele; dá pra ver o outro lado. Passe perto de um lugar: feixe e nome no notch, a câmera vai até a porta e ele abre sozinho. No lugar da missão o volante sai de você, a câmera mostra o lugar do alto e a Kombi para na porta. Desça a parede do lago até a boca de um cano: entra nos túneis mesmo voando.",
+    perguntas: ["Dá pra ver o outro lado da cratera e reconhecer os lugares?", "A cidade sem prédios ficou como você queria, ou vazia demais?", "A chegada automática (raio de 45 m) abre na hora certa, nem cedo nem tarde?", "O destaque e a entrada pela porta: bonitos e rápidos o bastante?", "Na missão, perder o volante e ver o lugar do alto ficou bom?", "Os píeres: tamanho e cara de madeira velha estão certos?", "Entrar pelo cano voando (às vezes bem alto): fica bom ou limita a altura?"],
+    mais: [{ parte: "casa", nome: "a cena 0 com a câmera nova (mais aberta, sem pulo)" }],
+  },
+  {
     parte: "chuva",
     nome: "A névoa química: furta-cor, empurra você pra missão e enferruja a Kombi",
     data: "2026-12-21",
