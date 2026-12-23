@@ -146,7 +146,7 @@ import type { Ir as IrAtalho } from "../../teste/atalhos"
 import { Mapa, type IconeMapa, type Marca } from "./Mapa"
 import { PARQUE_CONF, Parque, areaDoParque, novoPasseio, pertoDoParque, type PasseioParque } from "./Parque"
 import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./Linha9"
-import { GRIND, esperarGrind, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
+import { GRIND, HASTE_GEO, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
 import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
 import dynamic from "next/dynamic"
@@ -498,6 +498,8 @@ type Jogo = {
   // controle sai da mão (só vai, na via onde está); hyperT = há quanto tempo.
   // tresT = há quanto tempo acima de 3× (8 s despista o helicóptero)
   hyper?: boolean; hyperT?: number; tresT?: number; fugaGrande?: boolean
+  // (24/12) saiu do grind pro ar no hyperlapse (o salto não tira do hyperlapse)
+  grindAr?: boolean
   // (21/10) a Kombi indo sozinha pra missão pegada (ninguém tocou faz 6 s)
   piloto?: boolean
   // (piloto, 05/11) o piloto do botão: o último destino visto (segue nele com o
@@ -4594,14 +4596,27 @@ function CenaBase({
 
     // pilares embaixo de todas as vias (pistaQuadras.ts), em quadras
     const Q = quadraDo(M)
-    const pil = pilaresDoMundo(M)
-    const pilares = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial({ color: "#10122a", roughness: 0.8 }), Math.max(1, pil.length))
+    // (24/12, o dono: "as hastes de toda a cidade tipo uma curva, pra que também tenham
+    // física e sirvam de grind") no disco os pilares retos viraram HASTES CURVAS: uma raiz
+    // que sai deitada do chão, à frente na pista, e chega deitada na beira do asfalto
+    // (grind.ts, formaHaste). Uma malha só, instanciada (escala = a altura); cada uma é
+    // um trilho de grind (trilhosDe). Fora do disco seguem os pilares retos
+    const hastes = "disco" in M ? trilhosDe(M as MundoDisco).hastes : null
+    const pil: [number, number, number][] = hastes ? hastes.map((h) => [h.x, h.y, h.z]) : pilaresDoMundo(M)
+    const pilares = new THREE.InstancedMesh(hastes ? geoHaste() : new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial({ color: "#10122a", roughness: 0.8, emissive: hastes ? "#241a4a" : "#000000", emissiveIntensity: 0.5 }), Math.max(1, pil.length))
     pil.forEach(([x, y, z], i) => {
-      const f = fundoLago(x, z), b = f > 0 ? -18 - f : -12 // (21/12) no lago seco, o pilar desce até o chão do lago (e entra nele)
-      const h = y - b
-      d.position.set(x, b + h / 2 - 1.8, z)
-      d.rotation.set(0, 0, 0)
-      d.scale.set(1, h, 1)
+      if (hastes) {
+        const hs = hastes[i]
+        d.position.set(x, y, z)
+        d.rotation.set(0, hs.rumo, 0)
+        d.scale.setScalar(hs.h)
+      } else {
+        const f = fundoLago(x, z), b = f > 0 ? -18 - f : -12 // (21/12) no lago seco, o pilar desce até o chão do lago (e entra nele)
+        const h = y - b
+        d.position.set(x, b + h / 2 - 1.8, z)
+        d.rotation.set(0, 0, 0)
+        d.scale.set(1, h, 1)
+      }
       d.updateMatrix()
       pilares.setMatrixAt(i, d.matrix)
     })
@@ -5492,7 +5507,9 @@ function CenaBase({
       // (20/10) quanto mais rápido (múltiplos da pista), menos o volante segura;
       // no hyperlapse o controle sai da mão: ela só vai, na via onde está
       const multV = "disco" in M && j.vBase ? Math.max(1, j.v / j.vBase) : 1
-      if (j.hyper) alvoSteer = 0
+      // (24/12, o dono: "no hyperlapse fazer drift, e grind nos obstáculos") o volante
+      // volta mais fraco (grind.ts, GRIND.hyperVolante): dá pra fintar e ir pra beira
+      if (j.hyper) alvoSteer *= GRIND.hyperVolante
       else if (multV > 1.2) alvoSteer /= Math.sqrt(multV)
       j.steer += (alvoSteer - j.steer) * Math.min(1, dt * 7)
       // nos viadutos entre lugares a pista é expressa
@@ -5562,7 +5579,9 @@ function CenaBase({
           j.v *= 1 + 0.06 * dt
           emb = j.v - vmax
           j.vx = 0
-          if (inp.freio || j.ar || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
+          // (24/12) saltou do trilho no hyperlapse: segue no sonho até pousar
+          if (!j.ar) j.grindAr = false
+          if (inp.freio || (j.ar && !j.grindAr) || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
         }
       }
       j.embalo = emb
@@ -5701,7 +5720,8 @@ function CenaBase({
       }
       const segura = 1 - Math.min(0.75, Math.abs(a.bank) * 2.4)
       // (no hyperlapse ela fica travada na faixa: sem centrífuga, sem muro)
-      if (j.hyper) j.vx = 0
+      // (24/12) com o drift no hyperlapse ela anda de lado, mas devagar (GRIND.hyperLateral)
+      if (j.hyper) { j.vx = Math.max(-GRIND.hyperLateral, Math.min(GRIND.hyperLateral, j.vx)); j.x += j.vx * dt }
       else if (!j.ar) j.x += (j.vx - a.curv * j.v * Math.abs(j.v) * 0.035 * segura) * dt
       else j.x += j.vx * 0.5 * dt
     }
@@ -6042,6 +6062,7 @@ function CenaBase({
             j.v = Math.abs(j.v)
           } else if (saiu === "pulo" || j.y - MD.chaoEm(j.wx, j.wz) > 0.8) {
             j.ar = true; j.tAr = 0; j.propulsou = true; j.y += 0.05
+            if (j.hyper) j.grindAr = true
           } else j.y = MD.chaoEm(j.wx, j.wz)
           motor?.whoosh(); vib(saiu === "pulo" ? [14, 10, 30] : 20)
         } else {
@@ -7955,6 +7976,36 @@ const FALAS = [
   { de: "Alohan", texto: "repara nas luzes. elas batem junto com a música." },
   { de: "Drew", texto: "sobe a rampa com tudo" },
 ]
+
+// (24/12) a haste curva em unidades da altura (grind.ts, formaHaste): um tubo afinando
+// do pé (a raiz) até a ponta; o centro fica um raio abaixo do topo (o trilho)
+function geoHaste() {
+  const { anel, ao } = HASTE_GEO, f = { x: 0, y: 0, z: 0, r: 0 }
+  const pos: number[] = [], idx: number[] = []
+  const t0 = new THREE.Vector3(), t1 = new THREE.Vector3(), tan = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3(), up = new THREE.Vector3(1, 0, 0)
+  for (let k = 0; k <= ao; k++) {
+    const t = k / ao
+    formaHaste(Math.max(0, t - 0.01), f); t0.set(f.x, f.y - f.r, f.z)
+    formaHaste(Math.min(1, t + 0.01), f); t1.set(f.x, f.y - f.r, f.z)
+    tan.subVectors(t1, t0).normalize()
+    n1.crossVectors(tan, up).normalize(); n2.crossVectors(tan, n1).normalize()
+    formaHaste(t, f)
+    const cy = f.y - f.r
+    for (let r = 0; r < anel; r++) {
+      const a = (r / anel) * Math.PI * 2, c = Math.cos(a) * f.r, sn = Math.sin(a) * f.r
+      pos.push(f.x + n1.x * c + n2.x * sn, cy + n1.y * c + n2.y * sn, f.z + n1.z * c + n2.z * sn)
+    }
+  }
+  for (let k = 0; k < ao; k++) for (let r = 0; r < anel; r++) {
+    const a = k * anel + r, b = k * anel + ((r + 1) % anel), c = a + anel, e = b + anel
+    idx.push(a, c, b, b, c, e)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
 
 // (leveza A, problema 10) o vetor do lado é reaproveitado e os buffers são
 // escritos direto (antes: um new Vector3 e dois arrays por chamada, no quadro)

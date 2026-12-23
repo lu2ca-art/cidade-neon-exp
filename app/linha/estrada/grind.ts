@@ -19,8 +19,8 @@ export const GRIND = {
   cosEncaixe: 0.55, // o rumo e o trilho têm que estar a menos de ~57° (os dois sentidos valem)
   vMin: 4, // m/s: mais devagar que isso não encaixa (parada encostada não vira grind)
   gravidade: G_KOMBI, // m/s²: a mesma da Kombi; na descida acelera, na subida freia
-  atrito: 0.9, // m/s²: o atrito do trilho (conserva quase tudo)
-  arrasto: 0.0004, // 1/m: o ar (v² × isto); quase nada
+  atrito: 0.5, // m/s²: o atrito do trilho (conserva quase tudo)
+  arrasto: 0.0003, // 1/m: o ar (v² × isto); quase nada
   atritoHyper: 0, // no hyperlapse o trilho não freia (o sonho)
   freio: 14, // m/s² segurando o freio no trilho
   puloSaida: 9, // m/s pra cima ao pular do trilho
@@ -40,6 +40,9 @@ export const GRIND = {
   hyperVolante: 0.6, // no hyperlapse o volante volta, mais fraco (pro drift)
   hyperLateral: 9, // m/s: no hyperlapse a Kombi anda de lado no máximo isto (drift sem voar da pista)
 }
+
+/** O desenho instanciado da haste: lados do tubo e anéis ao longo (triângulos = 2 × anel × ao). */
+export const HASTE_GEO = { anel: 6, ao: 12 }
 
 export type TipoTrilho = "metro" | "haste"
 /** Um trilho: amostras uniformes do TOPO (onde a Kombi encosta). */
