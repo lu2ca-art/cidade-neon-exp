@@ -103,7 +103,6 @@ import { DPR, ResolucaoDinamica } from "./resolucao"
 import { NIVEIS, QUALIDADE, guardarQualidade, ouvirQualidade } from "./qualidade"
 import { MedirAparelho } from "./MedirAparelho"
 import { qualMapa } from "./qualMapa"
-import { OculosMapa } from "./Oculos"
 import { avisarRadio, notch, HoloAjuda, HoloAjustes, HoloAnel, type AnelApi, HoloApps, HoloClima, HoloDestaque, HoloFeira, HoloIcones, HoloIlha, HoloLetreiro, HoloSom, INFO, useNexoTutorial, type ChecklistHolo, type Clima, type NexoAgora } from "./Holo"
 import type { AppId } from "../os"
 import { faixaContinua } from "../disco/pistasLiberadas"
@@ -3298,8 +3297,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         </div>
       )}
       {/* (disco) O HOLO (Holo.tsx): ligado, tudo nas bordas e o centro livre;
-          desligado, nada. O mapa holográfico aparece subindo, no voo */}
-      {discoM && oculos && <OculosMapa M={discoM} apagada={viaApagada} jogo={jogo as unknown as React.RefObject<{ via: number; u: number; x: number; y: number; voo?: boolean; wx?: number; wz?: number; rumo?: number }>} />}
+          desligado, nada. */}
+      {/* (LU2CA 23/12) o mapa do holo no voo saiu: atrapalhava e não dava a noção certa. O OculosMapa fica no código. */}
       {discoM && oculos && (
         <>
           {holoCelular ? (
