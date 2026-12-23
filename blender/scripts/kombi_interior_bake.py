@@ -102,11 +102,14 @@ tri_obj = {}
 for o in novos:
     me = o.data
     g = o["grupo"]
+    if o["estampa"]:
+        marca_costura_de_cor(me, me.color_attributes["Base"])
+    col = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    # pegar Base/AO só depois de criar Col: criar um atributo invalida as
+    # referências antigas (Blender 4.5 → AO com tamanho 0)
     base = me.color_attributes["Base"]
     ao = me.color_attributes["AO"]
-    if o["estampa"]:
-        marca_costura_de_cor(me, base)
-    col = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    col = me.color_attributes["Col"]
     for i in range(len(col.data)):
         a = ao.data[i].color[0]
         b = base.data[i].color
