@@ -39,13 +39,13 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "chuva",
-    nome: "A cúpula central: a chuva tóxica caindo da torre, o chão da cratera opaco",
+    nome: "A cúpula central: a chuva tóxica até a borda da cúpula, e ninguém entra",
     data: "2026-12-23",
-    hora: "20:30",
+    hora: "21:50",
     tarefa: "cúpula",
-    olhar: "No centro da cratera, uma cúpula de vidro com treliça de triângulos acesa envolve a torre. Do furo no topo despenca a chuva tóxica furta-cor, num funil, até um lago raso em volta da base (200 m). Entrar no lago quebra a Kombi (GPS pra oficina). O chão e a parede da cratera agora são barro escuro opaco: não dá mais pra ver através. Nas bocas dos túneis, a torneira grande.",
-    perguntas: ["A cúpula parece a de Singapura? Tamanho e brilho certos?", "A chuva caindo do furo ficou com cara de chuva tóxica?", "O chão da cratera ficou opaco de verdade em todo lugar?", "Quebrar a Kombi no lago e ir pra oficina: castigo bom?"],
-    mais: [{ parte: "hyperlapse", nome: "no hyperlapse a névoa não pega (intangível)" }],
+    olhar: "No centro da cratera, a cúpula de vidro com a treliça acesa envolve a torre. A chuva tóxica furta-cor cai do furo no topo e agora vai até a base da cúpula (300 m). A cúpula é uma barreira: Kombi, moto e patins batem e deslizam, como nos prédios; voando alto ou no hyperlapse dá pra passar. A rotatória passa por cima. Aproveite e rode pela beira: a Kombi não te tira mais dela sozinha (nem na beira da cratera, nem por quebra sorteada, nem segurando os dois lados pra frear).",
+    perguntas: ["A chuva indo até a borda da cúpula ficou bonita?", "Bater na cúpula e deslizar está certo, ou quer que empurre mais forte?", "Rodando um tempo, a Kombi te tirou dela alguma vez sem você pedir?"],
+    mais: [{ parte: "lago.seco", nome: "uma missão aberta: o botão \"✕ sair\" pequeno no canto" }],
   },
 
 
@@ -60,11 +60,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "hyperlapse",
-    nome: "A brisa: drift nos túneis e o hyperlapse",
-    data: "2026-12-21",
+    nome: "O hyperlapse: drift nos túneis, o túnel de luz e os portais pro quarto do LU2CA",
+    data: "2026-12-23",
+    hora: "21:50",
     tarefa: "hyperlapse",
-    olhar: "Abre nos túneis, na largada, e a corrida começa normal: o hyperlapse só vem pelo drift. Acelerar é sozinho, um lado vira, os dois freiam; vire de um lado e de outro em drift (o zigue-zague emendado conta como seguido): com 10 s de drift a velocidade está 50% acima da máxima e com 20 s você entra no hyperlapse. Lá dentro é um fluxo constante: você continua dentro do túnel escuro, as raízes, os neons e as lâmpadas viram riscos de luz pra trás, mandalas de luz passam nas paredes; dá pra continuar virando e driftando (vai pro lado do túnel). Freie (os dois lados ou ↓) pra voltar pro mundo. São 100 voltas.",
-    perguntas: ["Os riscos de luz e as mandalas nas paredes passam a sensação de velocidade, dentro do túnel?", "10 s pra 1,5× e 20 s pro hyperlapse está bom, ou quer mais fácil/difícil?", "Virar e driftar lá dentro está gostoso?", "A entrada e a saída (uns 3–4 s) estão suaves?"],
+    olhar: "Abre nos túneis, na largada; a corrida começa normal e o hyperlapse só vem pelo drift. Acelerar é sozinho, um lado vira, os dois freiam. Faça drift de um lado e do outro sem parar: com 10 s a velocidade fica 50% acima da máxima, com 20 s você entra no hyperlapse e fica nele até frear. Lá dentro você continua no túnel escuro: as raízes, os neons e as lâmpadas viram riscos de luz pra trás, mandalas acesas passam nas paredes e não tem mais a linha guia. Nas paredes aparecem adesivos ovais com pedaços do quarto do LU2CA (a TV, o mural, o caderno, os ingressos...): toque num e a corrida para e você entra no quarto. O ovalzinho no canto (ou Esc) volta pro túnel de onde parou.",
+    perguntas: ["Chegar no hyperlapse com 20 s de drift está bom, ou quer mais fácil/difícil?", "Os riscos de luz e as mandalas dão a sensação de velocidade dentro do túnel?", "Os adesivos ovais aparecem devagar o bastante pra dar tempo de tocar?", "Entrar e sair do quarto do LU2CA ficou bonito e fácil de voltar?"],
     mais: [{ parte: "missao.tuneis.trincheiras", nome: "a corrida de verdade (100 voltas, com drift)" }],
   },
   {
