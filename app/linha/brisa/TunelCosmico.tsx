@@ -16,7 +16,6 @@ import { useFrame, useThree } from "@react-three/fiber"
 import { useMemo, useRef } from "react"
 import * as THREE from "three"
 import { BRISA, BRISA_CFG, ESCURO, SONHO, acendeu, apagou, passoBrisa, soSonho, suave } from "./brisa"
-import { Portais } from "./Portais"
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -198,7 +197,6 @@ export function TunelCosmico({ apagaMundo = false }: { apagaMundo?: boolean } = 
     <>
       <mesh ref={malha} geometry={geo} material={mat} renderOrder={apagaMundo ? -1000 : 50} frustumCulled={false} visible={false} layers={camadaSonho} />
       <points ref={pontos} geometry={geoP} material={matP} renderOrder={60} frustumCulled={false} visible={false} layers={camadaSonho} />
-      {apagaMundo && <Portais />}
     </>
   )
 }
