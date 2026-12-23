@@ -61,7 +61,7 @@ import { chaoAtivos, chaoDentro, ehPassando, pertoDoChao } from "../disco/achado
 import { IDS_NO_MUNDO, INSTRUMENTOS_MUNDO, NO_MUNDO, PONTOS_NO_MUNDO, temAgora } from "../disco/instrumentosMundo"
 import { InstrumentosNoMundo } from "../disco/InstrumentosNoMundo"
 import type { InstrumentoId } from "../disco/instrumentos"
-import { ehAberto } from "../disco/abertos"
+import { RAIO2_ENTRADA, ehAberto } from "../disco/abertos"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
 import { CAM_FEIRA } from "../disco/feira"
@@ -1769,6 +1769,17 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     // cena tem que voltar (senão fica parado em cima do alvo, "aqui", e nada acontece).
     // O túnel segue protegido (descer de novo sozinho é o que a proteção evita)
     if (nasceuEm) for (const id of Object.keys(CHAO_LUGARES) as LugarChao[]) if ((id !== alvoChao || id === "tuneis") && (pertoDoChao(id, nasceuEm.x, nasceuEm.z) || Math.hypot(nasceuEm.x - CHAO_LUGARES[id].x, nasceuEm.z - CHAO_LUGARES[id].z) < CHEGADA_MISSAO.chao)) dentro.add(id)
+    // (23/12, entrada automática) voltou de um lugar (a janela, a loja, a cena: o jogo
+    // pausou e este efeito recomeça) ainda dentro do raio dele: não abre de novo. Só
+    // depois de sair do raio de saída e voltar (disco/abertos.ts, ENTRADA_AUTO)
+    {
+      const j0 = jogo.current, px = j0.wx ?? nasceuEm?.x, pz = j0.wz ?? nasceuEm?.z
+      if (px !== undefined && pz !== undefined) for (const id of Object.keys(RAIO2_ENTRADA) as LugarChao[]) {
+        if (id === alvoChao) continue
+        const l = CHAO_LUGARES[id], dx = px - l.x, dz = pz - l.z
+        if (dx * dx + dz * dz < RAIO2_ENTRADA[id]!.sai) dentro.add(id)
+      }
+    }
     // (missões claras, 02/11) o lugar da MISSÃO (o alvo) vale de Kombi, de patins
     // ou voando baixo, num raio maior (estrada/alvoMissao.ts, o mesmo ponto do
     // mapa); o túnel da missão vale já na rampa. Os outros (as peças, a boca do
@@ -1780,11 +1791,17 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       if (!noChao) for (const id of [...dentro]) if (id !== alvoChao) dentro.delete(id)
       const ids = alvoChao ? [alvoChao, ...chaoAtivos().filter((x) => x !== alvoChao)] : chaoAtivos()
       for (const id of ids) {
-        const l = CHAO_LUGARES[id]
+        const l = CHAO_LUGARES[id], r2 = RAIO2_ENTRADA[id]
         let perto: boolean, longe: boolean
         if (alvoPt && id === alvoChao && a) {
           perto = chegouNoAlvo({ chao: id }, alvoPt, a.x, a.y, a.z) === "sim" || (noChao && !j.ar && pertoDoChao(id, j.wx!, j.wz!))
           longe = Math.hypot(a.x - alvoPt.x, a.z - alvoPt.z) > CHEGADA_MISSAO.chao * 2.5
+        } else if (r2 && id !== alvoChao) {
+          // (23/12) a entrada automática: o raio generoso, ao quadrado, e a saída a 1,5x
+          if (!noChao) continue
+          const dx = j.wx! - l.x, dz = j.wz! - l.z, d2 = dx * dx + dz * dz
+          perto = d2 < r2.entra && !j.ar
+          longe = d2 > r2.sai
         } else {
           if (!noChao) continue
           perto = pertoDoChao(id, j.wx!, j.wz!) && !j.ar
