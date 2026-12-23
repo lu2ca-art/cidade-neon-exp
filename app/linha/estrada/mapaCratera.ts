@@ -14,8 +14,13 @@ export const PASSO_PILAR_M = 120
  * (B) O MAPA SÓ DA CRATERA. Ligada: a cidade não monta os prédios procedurais (nem as
  * placas do Núcleo e as luzes de aviação, que moram neles), as ruínas do subúrbio (e a
  * gente andando nelas), as casas do anel e o bairro antigo (Suburbio, os 101 prédios).
- * Ficam: deserto, cratera, torres, pistas, os lugares das missões (chão e pista), os
- * portões, a Linha 9, a corrida de rua. `false` volta tudo como era (nada foi apagado).
+ * (23/12, junto com o deserto espalhado de 21/12, 7ef152e) também as 1300 casinhas, os 101
+ * prédios do bloco (PrediosDeserto) e as 1468 peças do lixo (carros e pneus) que voltaram
+ * espalhados pela ilha: nem o desenho nem a colisão (Corrida.tsx). A grade deles
+ * (desertoSolitario.ts) continua sendo conta: deserto-conferir mede igual.
+ * Ficam: deserto, cratera, torres, pistas, os lugares das missões (chão e pista), a casa da
+ * D-Bee e o caminho até ela, os portões, a Linha 9, a corrida de rua. `false` volta tudo como
+ * era (nada foi apagado).
  */
 export const MAPA_SO_CRATERA = true
 

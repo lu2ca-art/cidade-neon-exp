@@ -16,8 +16,12 @@ console.log(`ruínas (peças postas): ${ru.postas.length}, colisores: ${ru.colis
 console.log(`casas do anel: ${ca.casas.length}`)
 
 import { MAPA_SO_CRATERA } from "../app/linha/estrada/mapaCratera"
+import { prediosNoDeserto } from "../app/linha/estrada/prediosNoDeserto"
+import { lixoNoChao } from "../app/linha/estrada/chao"
+const pd = prediosNoDeserto(M), lx = lixoNoChao(M)
+console.log(`o deserto espalhado (21/12): prédios ${pd.postos.length}, lixo ${lx.carros.length} carros + ${lx.pneus.length} pneus`)
 import { CHAO_LUGARES } from "../app/linha/disco/historia"
-console.log(`MAPA_SO_CRATERA = ${MAPA_SO_CRATERA}: montados no jogo → ruínas ${MAPA_SO_CRATERA ? 0 : ru.postas.length}, casas do anel ${MAPA_SO_CRATERA ? 0 : ca.casas.length}, prédios procedurais ${MAPA_SO_CRATERA ? "0" : "todos"}, bairro antigo (Suburbio) ${MAPA_SO_CRATERA ? "fora" : "dentro"}`)
+console.log(`MAPA_SO_CRATERA = ${MAPA_SO_CRATERA}: montados no jogo → ruínas ${MAPA_SO_CRATERA ? 0 : ru.postas.length}, casas do anel ${MAPA_SO_CRATERA ? 0 : ca.casas.length}, prédios procedurais ${MAPA_SO_CRATERA ? "0" : "todos"}, bairro antigo (Suburbio) ${MAPA_SO_CRATERA ? "fora" : "dentro"}, prédios do deserto ${MAPA_SO_CRATERA ? 0 : pd.postos.length}, lixo ${MAPA_SO_CRATERA ? 0 : lx.carros.length + lx.pneus.length}`)
 console.log(`lugares do chão (ficam): ${Object.keys(CHAO_LUGARES).length}, torres: ${M.torres.length}, pistas: ${M.pistas.length}`)
 
 import { geoPieres, pieresDoMundo } from "../app/linha/estrada/pier"
