@@ -2641,7 +2641,7 @@ export default function LinhaPage() {
 
   // (leveza B) as props do <Corrida>: funções fixas e objetos que só mudam quando o conteúdo muda
   const cOnHistoria = useFixo(onHistoria)
-  // (24/12) a melhoria da Kombi se paga com uma música: o KOMBEAT STUDIO chama isto quando o beat é salvo
+  // (24/12, o dono: "não tem pagamento") a melhoria da Kombi instala de graça, na oficina
   const cOnComprar = useFixo((id: string) => setSave((s) => { const r = instalarMelhoria(s, id); return r.ok ? r.save : s }))
   const cOnAbertura = useFixo(() => { setCinema("lugar"); setCena({ lugar: "casa-dbee", missao: "ojala", pegar: false, inicio: true }) })
   const cOnArea = useFixo((id: string) => { if (id === "circuito:linha" && emTutorial(saveRef.current)) marcarTut("tanque") })

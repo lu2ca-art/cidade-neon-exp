@@ -48,12 +48,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "voo.livre",
-    nome: "A última evolução da Kombi: voar sem limite (Kombi e patins), o bico no ar, o embalo da rampa e o impulso eletromagnético",
+    nome: "A Kombi virou foguete: o paredão de som embaixo, a subida a 160 m/s e o jato supersônico (com o estrondo da barreira do som)",
     data: "2026-12-23",
-    hora: "23:30",
+    hora: "23:55",
     tarefa: "voo-evolucao",
-    olhar: "Esta parte já vem com todas as melhorias, até a última (o voo livre). Segure o propulsor: a Kombi sobe bem mais rápido (60 m/s, até 2 km) e embaixo dela saem anéis azuis de energia descendo até o chão. No ar, seta pra cima levanta o bico e seta pra baixo abaixa (no celular, o botão do freio abaixa): mergulhar acelera, subir freia. Mergulhe na parede da cratera: pousando no declive, a queda vira velocidade (aparece \"embalo +X km/h\"). Troque pros patins: eles também voam sem fim. Pra ver o preço em música, abra a parte voo.pagar: no estúdio da Kombi (o widget da batida) aparece \"faça uma música pra instalar: o voo livre\"; toque e mexa no beat e aperte \"salvar a música e instalar\".",
-    perguntas: ["Subir rápido e alto ficou gostoso ou rápido demais?", "Mirar o bico com as setas no ar ficou natural (cima levanta, baixo mergulha) ou quer ao contrário?", "Os anéis de energia embaixo mostram a força que levita, ou quer mais forte/outra cor?"],
+    olhar: "Esta parte já vem com todas as melhorias (as melhorias agora são de graça: na oficina é só apertar \"instalar\"). Segure o propulsor: no primeiro instante a Kombi leva um chute (a câmera soca e treme) e dispara pra cima, até 160 m/s (antes 60). Embaixo dela abre um paredão de 6 caixas de som que bombeiam no grave, com ondas grossas descendo, batendo no chão e espalhando, e um cone de pressão. Voando, segure o propulsor: o jato empurra pra frente até 380 m/s (~1370 km/h); aos 340 m/s passa a barreira do som, com um estrondo (um anel branco de pé que abre) e um soco na câmera. O bico no ar continua (seta pra cima levanta, pra baixo mergulha) e o embalo na rampa da cratera também. Troque pros patins: eles têm as ondas, sem as caixas.",
+    perguntas: ["O chute e a subida têm cara de foguetada, ou quer ainda mais forte?", "O paredão de som embaixo (as caixas e as ondas no chão) ficou absurdo o bastante, ou quer maior/outra cor?", "O jato supersônico e o estrondo aos 340 m/s ficaram bons, ou rápido demais pra controlar?"],
   },
   {
     parte: "lago.seco",

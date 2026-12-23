@@ -78,8 +78,8 @@ export function comprar(s: Save, id: string): Compra {
   return { ok: true, save: { ...pago, compras: [...(pago.compras ?? []), id], ...(id === ID_VIOLAO ? { violao: true } : {}) } }
 }
 
-// ── a oficina: só desempenho. (24/12) o preço é uma música feita no KOMBEAT STUDIO:
-// quem chama isto é o estúdio, quando o beat é salvo (estrada/KombeatStudio.tsx) ──
+// ── a oficina: só desempenho. (24/12, o dono: "não tem pagamento") de graça: o botão
+// da oficina instala na hora (disco/Perfil.tsx, OficinaLoja) ──
 export const melhoriaPorId = (id: string) => MELHORIAS.find((m) => m.id === id) ?? null
 export type Instalacao = { ok: true; save: Save } | { ok: false; motivo: "nao-existe" | "ja-tem" | "fechada" }
 export function instalarMelhoria(s: Save, id: string): Instalacao {
