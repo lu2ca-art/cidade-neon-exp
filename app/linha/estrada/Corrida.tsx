@@ -6960,17 +6960,26 @@ function CenaBase({
     // da varanda a câmera corta pra um ponto fixo do outro lado, baixo: a Kombi
     // entra de lado, freia e para na frente da casa acesa. A câmera só gira
     // seguindo a Kombi e anda um pouquinho (um travelling lento)
+    let camChegada = false
     if (j.chegadaCasa && j.wx !== undefined && "disco" in M) {
       const resto = Math.hypot(PARADA_CASA.x - j.wx, PARADA_CASA.z - j.wz!)
       if (j.chegadaCut === undefined && resto < CHEGADA.corte) j.chegadaCut = j.tempo
       if (j.chegadaCut !== undefined) {
-        const k = Math.min(1, (j.tempo - j.chegadaCut) / 8), e = k * k * (3 - 2 * k)
+        // (23/12) os números moram em disco/historia.ts (CAM_CHEGADA). O BUG de antes: a
+        // câmera ficava a 1,6 m do chão e o chão mínimo da câmera (mais abaixo, 1,8 m)
+        // levantava ela e trocava o olhar por "a Kombi no meio" até a metade da cena;
+        // aí o olhar pulava pra porta. E a lente da velocidade (~83° a 220 m/s) ia
+        // fechando até 60° enquanto ela freava: um zoom in no meio do plano
+        camChegada = true
+        const k = Math.min(1, (j.tempo - j.chegadaCut) / CAM_CHEGADA.segundos), e = k * k * (3 - 2 * k)
         const cx = CAM_CHEGADA.de.x + (CAM_CHEGADA.ate.x - CAM_CHEGADA.de.x) * e
         const cz = CAM_CHEGADA.de.z + (CAM_CHEGADA.ate.z - CAM_CHEGADA.de.z) * e
-        camera.position.set(cx, (M as MundoDisco).chaoEm(cx, cz) + 1.6 + e * 0.5, cz)
-        // olha a Kombi, puxado um pouco pra porta (a casa entra no quadro quando ela chega)
-        tmp.olhar.set(car.position.x * 0.78 + CASA.x * 0.22, car.position.y + 1.3, car.position.z * 0.78 + CASA.z * 0.22)
-        if (j.chegadaCut === j.tempo) tmp.camOlhar.copy(tmp.olhar)
+        camera.position.set(cx, (M as MundoDisco).chaoEm(cx, cz) + CAM_CHEGADA.altura + e * CAM_CHEGADA.sobe, cz)
+        // olha a Kombi, puxado pra porta (a Kombi e a casa no mesmo quadro)
+        const pk = CAM_CHEGADA.puxaCasa
+        tmp.olhar.set(car.position.x * (1 - pk) + CASA.x * pk, car.position.y + CAM_CHEGADA.olharAltura, car.position.z * (1 - pk) + CASA.z * pk)
+        // no corte a lente já é a da cena (sem deslizar de ~83° pra ela)
+        if (j.chegadaCut === j.tempo) { tmp.camOlhar.copy(tmp.olhar); (camera as THREE.PerspectiveCamera).fov = CAM_CHEGADA.fov }
         else tmp.camOlhar.lerp(tmp.olhar, 1 - Math.exp(-dt * 6))
         camera.up.set(0, 1, 0)
         tmp.camUp.set(0, 1, 0)
@@ -7006,7 +7015,8 @@ function CenaBase({
     // vazado: ela nunca desce do chão
     if ("disco" in M && !ce) {
       const chC = (M as MundoDisco).chaoEm(camera.position.x, camera.position.z) + 1.8
-      if (camera.position.y < chC) { camera.position.y = chC; camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
+      // (23/12) na cena da chegada o olhar é o da cena (não troca pra "a Kombi no meio")
+      if (camera.position.y < chC) { camera.position.y = chC; if (camChegada) camera.lookAt(tmp.camOlhar); else camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
     }
     // (27/10) o drone GPS: sobe pra ~81° atrás do carro, ao vivo (cenas, montanha-russa e portas mandam na câmera)
     const eDr = ce || pq.andando || apeCam || cine ? DRONE.e : cameraDrone(camera as THREE.PerspectiveCamera, car.position, tmp.f, tmp.camOlhar, dt)
@@ -7069,9 +7079,9 @@ function CenaBase({
     }
     const cam = camera as THREE.PerspectiveCamera
     if (j.soco) { cam.fov += reduz ? 0 : 16; j.soco = false }
-    const fovAlvo = pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
+    const fovAlvo = camChegada ? CAM_CHEGADA.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
     const fovMix = eDr > 0 ? fovAlvo + (DRONE_CFG.fov - fovAlvo) * eDr : fovAlvo
-    cam.fov += (fovMix + ("disco" in M ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
+    cam.fov += (fovMix + ("disco" in M && !camChegada ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
     cam.updateProjectionMatrix()
     j.shake = Math.max(0, j.shake - dt * 2)
     j.flash = Math.max(0, j.flash - dt * 1.6)

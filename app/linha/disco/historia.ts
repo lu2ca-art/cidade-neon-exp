@@ -208,7 +208,26 @@ const naCasa = (lx: number, lz: number) => ({
 const RUMO_CHEGADA = Math.atan2(Math.cos(ROT_CASA), -Math.sin(ROT_CASA))
 export const PARADA_CASA = { ...naCasa(1.4, 12.5), rumo: RUMO_CHEGADA }
 export const ENTRA_CHEGADA = { ...naCasa(1.4 - 900, 12.5), rumo: RUMO_CHEGADA }
-export const CAM_CHEGADA = { de: naCasa(-3, 31), ate: naCasa(3.5, 28.5) }
+// (23/12, o dono: "revise o ângulo da câmera, talvez um zoom out") OS NÚMEROS DA
+// CÂMERA DA CHEGADA (o designer ajusta aqui). Os pontos são no jeito da casa:
+// lx = de lado (ao longo da frente da casa), lz = pra frente da casa (a Kombi para
+// em lz 12,5; a casa é lz 0). Antes: de (-3, 31) a (3,5, 28,5), a 1,6 m do chão,
+// sem lente própria: perto e baixo demais, e o chão da câmera (1,8 m) brigava com ela
+const CAM_CHEGADA_CFG = {
+  de: [-9, 46] as const, // onde a cena começa (lx, lz)
+  ate: [5, 41] as const, // onde o travelling lento termina (lx, lz)
+  altura: 3.4, // m acima do chão no começo (acima do chão mínimo da câmera, 1,8)
+  sobe: 1.2, // m que ela sobe durante o travelling
+  segundos: 8, // quanto dura o travelling
+  fov: 52, // a lente fixa da cena (graus); sem a lente da velocidade, que fechava o quadro
+  puxaCasa: 0.3, // 0 = olha só a Kombi, 1 = só a casa (o meio-termo põe as duas no quadro)
+  olharAltura: 2, // m acima da Kombi pra onde ela olha (a casa entra por cima)
+}
+export const CAM_CHEGADA = {
+  ...CAM_CHEGADA_CFG,
+  de: naCasa(CAM_CHEGADA_CFG.de[0], CAM_CHEGADA_CFG.de[1]),
+  ate: naCasa(CAM_CHEGADA_CFG.ate[0], CAM_CHEGADA_CFG.ate[1]),
+}
 
 // quem já passou pela casa cai nela de novo neste login?
 export function casaNoLogin(h: HistoriaDisco): boolean {
