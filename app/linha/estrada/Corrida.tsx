@@ -174,7 +174,7 @@ import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
 import { BRISA, brisaEm, suave as suaveBrisa } from "../brisa/brisa"
 import { TunelCosmico } from "../brisa/TunelCosmico"
 // (21/12) a chuva tóxica: a zona (chuva/chuva.ts), a tela e o som (ChuvaTela), a cortina no mundo (ChuvaToxica)
-import { definirAlvoChuva, lancarChuva, passoChuva } from "../chuva/chuva"
+import { passoChuva } from "../chuva/chuva"
 import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
@@ -1226,7 +1226,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     return () => { clearInterval(iv); window.removeEventListener("pagehide", guardar); document.removeEventListener("visibilitychange", escondeu); guardar() }
   }, [M, historia?.fase])
   const cinemaRef = useRef<Cinema>(cinema)
-  const chuvaDoTeste = useRef(typeof window !== "undefined" && atalhosLiberados() && new URLSearchParams(location.search).get("chuva") === "1")
   useEffect(() => { cinemaRef.current = cinema }, [cinema])
   // respirar com o Núcleo na cola (Respirar.tsx): a Cena diz quando pode
   const respiroRef = useRef({ pode: false, feito: false })
@@ -1955,16 +1954,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // do ponto da missão (o mesmo do mapa: estrada/alvoMissao.ts), em qualquer
   // jeito de chegar, começa. E escreve o guia do Nexo: a distância e, perto sem
   // ter começado, o que fazer ali
-  // (21/12) a chuva tóxica: o refúgio é o alvo da missão ativa; sem missão, a primeira
-  // sugerida no mapa (sem nenhuma, o bar: chuva/chuva.ts). ?chuva=1 (a mesa) já larga lançada
-  useEffect(() => {
-    if (!("disco" in M)) return
-    const alvoL: LugarMissao | null = lugarDaMissao ? { lugar: lugarDaMissao } : alvoChao ? { chao: alvoChao } : null
-    const sug = (mapaMissoes ?? []).find((m) => !m.feita && m.lugar)
-    const pt = alvoL ? pontoDoAlvo(M, alvoL) : sug ? pontoDoAlvo(M, sug.lugar) : null
-    definirAlvoChuva(pt)
-    if (pt && chuvaDoTeste.current) { chuvaDoTeste.current = false; lancarChuva(pt) }
-  }, [M, lugarDaMissao, alvoChao, mapaMissoes])
+  // (23/12) a chuva tóxica virou o chafariz fixo em volta da torre central (chuva/chuva.ts):
+  // não tem mais alvo nem lançamento (saiu o refúgio da missão e o ?chuva=1)
   useEffect(() => {
     if (!("disco" in M)) return
     const alvoL: LugarMissao | null = lugarDaMissao ? { lugar: lugarDaMissao } : alvoChao ? { chao: alvoChao } : null

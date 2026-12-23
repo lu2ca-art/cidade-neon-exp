@@ -1,87 +1,86 @@
-// (21/12) confere a chuva tóxica no bun, sem navegador: bun scripts/chuva-conferir.ts
-// simula a zona fechando no passo fixo (1/120 s) e confere: começa longe do alvo,
-// termina com o alvo fora da névoa, empurra quem fica parado, passa sempre em
-// ~duracaoTotalS, e a ferrugem da Kombi sobe dentro e volta a 0 depois
-import { CHUVA_ESTADO, CHUVA_TOXICA, TORRE_CHUVA, dentroDaChuva, definirAlvoChuva, intensidadeNaZona, lancarChuva, passoChuva, zerarChuva, zonaNoTempo } from "../app/linha/chuva/chuva"
-import { CHAO_LUGARES } from "../app/linha/disco/historia"
+// (23/12) confere o chafariz tóxico no bun, sem navegador: bun scripts/chuva-conferir.ts
+// A chuva tóxica é fixa em volta da torre central (chuva/chuva.ts): chove dentro do
+// chafariz, não chove nas bocas dos túneis (nem no patamar, nem no caminho até a boca),
+// nem nos lugares da margem, nem longe. Quem entra enferruja e QUEBRA a Kombi (ferrugem
+// presa em 1 até o conserto); quem só passa na beirada não quebra.
+import { BOCAS_SECAS, CHAFARIZ, CHUVA_ESTADO, TORRE_CHUVA, definirKombiPresa, dentroDaChuva, passoChuva, zerarChuva } from "../app/linha/chuva/chuva"
+import { CHAO_LUGARES, CRATERA, bocaDoLago, LAGO } from "../app/linha/disco/historia"
+import { ENTRADA_CANO } from "../app/linha/estrada/chao"
+import { SEM_PILAR_TORRE_M } from "../app/linha/estrada/mapaCratera"
 
 let falhas = 0
 const ok = (cond: boolean, msg: string) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if (!cond) falhas++ }
 const H = 1 / 120
-const C = CHUVA_TOXICA, E = CHUVA_ESTADO
+const C = CHAFARIZ, E = CHUVA_ESTADO
 
-// o alvo: o palco do subúrbio; o jogador do outro lado do lago, perto do bar
-const alvo = { x: CHAO_LUGARES.palco.x, z: CHAO_LUGARES.palco.z }
-const p = { x: CHAO_LUGARES.bar.x, z: CHAO_LUGARES.bar.z }
-const dT = Math.hypot(alvo.x - TORRE_CHUVA.x, alvo.z - TORRE_CHUVA.z)
-console.log(`torre→alvo ${dT.toFixed(0)} m; jogador→alvo ${Math.hypot(p.x - alvo.x, p.z - alvo.z).toFixed(0)} m`)
+// 1) chove dentro do chafariz, cheio, em toda volta
+let menor = 1
+for (let g = 0; g < 360; g += 3) {
+  const a = (g * Math.PI) / 180
+  for (const r of [0, 60, 150, C.raio * 0.6, C.raio - 5]) {
+    const x = TORRE_CHUVA.x + Math.cos(a) * r, z = TORRE_CHUVA.z + Math.sin(a) * r
+    // (perto de uma boca a chuva para antes: a bolha seca + a borda dela)
+    if (BOCAS_SECAS.some((b) => Math.hypot(x - b.x, z - b.z) < C.secoBoca + C.borda)) continue
+    menor = Math.min(menor, dentroDaChuva(x, z))
+  }
+}
+ok(menor > 0.99, `dentro do chafariz (até ${C.raio - 5} m da torre, fora da bolha das bocas) chove cheio em toda volta (mínimo ${menor.toFixed(2)})`)
+// fora da borda não chove
+let maior = 0
+for (let g = 0; g < 360; g += 3) {
+  const a = (g * Math.PI) / 180, r = C.raio + C.borda + 1
+  maior = Math.max(maior, dentroDaChuva(TORRE_CHUVA.x + Math.cos(a) * r, TORRE_CHUVA.z + Math.sin(a) * r))
+}
+ok(maior === 0, `a ${C.raio + C.borda + 1} m da torre já não chove`)
+ok(dentroDaChuva(-2500, -1000) === 0 && dentroDaChuva(CRATERA.x + 1500, CRATERA.z) === 0, "o deserto e o resto da ilha: seco")
 
+// 2) as bocas dos túneis: o patamar inteiro, o cano e o caminho do meio do patamar pra fora, secos
+for (let n = 0; n < LAGO.bocas.rumos.length; n++) {
+  const b = bocaDoLago(n)
+  let pior = 0
+  for (let s = -ENTRADA_CANO.frente - 10; s <= ENTRADA_CANO.dentro; s += 2) for (let v = -ENTRADA_CANO.lado; v <= ENTRADA_CANO.lado; v += 2) {
+    pior = Math.max(pior, dentroDaChuva(b.x + b.ax * s - b.az * v, b.z + b.az * s + b.ax * v))
+  }
+  ok(pior === 0, `boca ${n} (${LAGO.bocas.rumos[n]}°, a ${b.d.toFixed(0)} m da torre): o patamar e o cano secos`)
+}
+ok(BOCAS_SECAS.length === 3, "as 3 bolhas secas, uma por boca")
+ok(dentroDaChuva(CHAO_LUGARES.tuneis.x, CHAO_LUGARES.tuneis.z) === 0, "o ponto da missão dos túneis: seco")
+
+// 3) os lugares da margem (todos os do chão), secos
+const molhados: string[] = []
+for (const [id, l] of Object.entries(CHAO_LUGARES) as [string, { x: number; z: number }][]) if (dentroDaChuva(l.x, l.z) > 0) molhados.push(id)
+ok(molhados.length === 0, `nenhum lugar do chão na chuva${molhados.length ? `: ${molhados.join(", ")}` : ""}`)
+
+// 4) sem pilar no chafariz
+ok(SEM_PILAR_TORRE_M >= C.raio + C.borda, `o raio sem pilar (${SEM_PILAR_TORRE_M} m) cobre o chafariz (${C.raio + C.borda} m)`)
+
+// 5) quem atravessa se lasca: indo da beira até a torre, a Kombi quebra
+definirKombiPresa(false); zerarChuva()
+const quebrouAntes = E.quebrou
+let t = 0, quebrouEm = -1
+const x0 = TORRE_CHUVA.x + C.raio + 200, z0 = TORRE_CHUVA.z
+for (let x = x0; x > TORRE_CHUVA.x && t < 120; x -= 30 * H) { if (passoChuva(H, x, z0)) { quebrouEm = t; break } t += H }
+ok(quebrouEm > 0 && E.presa && E.quebrou === quebrouAntes + 1, `entrando a 30 m/s, quebrou ${quebrouEm.toFixed(1)} s depois de sair (${(30 * quebrouEm - 200).toFixed(0)} m pra dentro da borda)`)
+// quebrada: a ferrugem fica em 1 mesmo saindo
+for (let i = 0; i < 120 * 60; i++) passoChuva(H, -2500, -1000)
+ok(E.presa && E.ferrugem === 1, "quebrada, longe da chuva por 60 s: a ferrugem continua 1")
+// no hyperlapse / pausado não quebra de novo nem solta
+const q2 = E.quebrou
+for (let i = 0; i < 120 * 3; i++) passoChuva(H, TORRE_CHUVA.x, TORRE_CHUVA.z, true)
+ok(E.quebrou === q2 && E.k < 0.2, "protegido (hyperlapse/cena) dentro do chafariz: a tela limpa")
+// o conserto (a oficina): solta e zera
+definirKombiPresa(false)
+ok(!E.presa && E.ferrugem === 0, "consertada: ferrugem 0, solta")
+// 6) passando de raspão na borda (só a franja) e saindo: não quebra
 zerarChuva()
-definirAlvoChuva(alvo)
-lancarChuva(alvo)
-ok(E.estado === "lancando", "lançou: estado lancando")
-// no começo: nada chove ainda; a frente nasce na torre
-ok(dentroDaChuva(alvo.x, alvo.z, 0) === 0 && dentroDaChuva(p.x, p.z, 0) === 0, "no aviso não chove em lugar nenhum")
-const z1 = zonaNoTempo(alvo, C.avisoS + 10)
-ok(z1.rc > 0 && z1.rc < Math.hypot(p.x - TORRE_CHUVA.x, p.z - TORRE_CHUVA.z), `10 s depois a frente (${z1.rc.toFixed(0)} m) ainda não chegou no jogador`)
-ok(intensidadeNaZona(z1, TORRE_CHUVA.x + 10, TORRE_CHUVA.z) > 0.99, "perto da torre já chove cheio")
-ok(z1.rs > Math.hypot(alvo.x - TORRE_CHUVA.x, alvo.z - TORRE_CHUVA.z) * 0.85, `o refúgio começa grande (${z1.rs.toFixed(0)} m)`)
-
-// jogador parado longe: a névoa chega nele e fica até o fim (a ferrugem sobe)
-let tChegou = -1, t = 0
-while (E.estado !== "assentada" && t < 200) { passoChuva(H, p.x, p.z); t += H; if (tChegou < 0 && E.kBruto > 0.5) tChegou = t }
-ok(E.estado === "assentada", `assentou em ${t.toFixed(1)} s (aviso ${C.avisoS} + fechar ${C.fecharS})`)
-ok(tChegou > C.avisoS, `a névoa chegou no jogador parado em ${tChegou.toFixed(1)} s`)
-ok(E.k > 0.99, "parado longe: dentro da névoa cheia")
-ok(E.ferrugem > 0.5, `dentro da névoa a Kombi enferruja (ferrugem ${E.ferrugem.toFixed(2)})`)
-ok(Math.abs(E.rs - C.raioFinal) < 1, `refúgio final ${E.rs.toFixed(0)} m em volta da missão`)
-ok(dentroDaChuva(alvo.x, alvo.z) === 0, "o alvo (a missão) está fora da névoa")
-ok(dentroDaChuva(alvo.x + C.raioFinal - 5, alvo.z) === 0, "a beirada de dentro do refúgio está seca")
-ok(dentroDaChuva(alvo.x + C.raioFinal + C.borda + 5, alvo.z) > 0.99, "fora do refúgio tem névoa")
-ok(dentroDaChuva(-2500, -1000) > 0.99, "o deserto da ilha também (a frente cobre tudo)")
-// protegido (hyperlapse): a tela limpa, a zona fica, a ferrugem não sobe
-const fAntesH = E.ferrugem
-for (let i = 0; i < 120 * 3; i++) passoChuva(H, p.x, p.z, true)
-ok(E.k === 0 && E.estado === "assentada" && E.ferrugem < fAntesH, "no hyperlapse a névoa não pega (nem enferruja) e não some")
-// nos túneis (pausado): a névoa não existe ali, e a zona espera
-for (let i = 0; i < 120 * 2; i++) passoChuva(H, p.x, p.z)
-const tAntes = E.lancadaT
-for (let i = 0; i < 120 * 3; i++) passoChuva(H, p.x, p.z, false, true)
-ok(E.k === 0 && E.lancadaT === tAntes && E.estado === "assentada", "nos túneis/salas a névoa some da tela e a zona espera")
-// parado longe até o fim: ela passa sozinha em duracaoTotalS (não espera o jogador)
-let fim = 0
-while (E.estado !== "calma" && E.lancadaT < 400) { fim = E.lancadaT + H; passoChuva(H, p.x, p.z) }
-ok(E.estado === "calma", `parado na névoa: ela passou sozinha aos ${fim.toFixed(1)} s do lançamento`)
-ok(fim <= C.duracaoTotalS + 0.1 && fim >= C.duracaoTotalS - 1, `sempre ~${C.duracaoTotalS} s (dissipar incluído)`)
-ok(E.ferrugem > 0.9, `na hora que passa, a Kombi está enferrujada (${E.ferrugem.toFixed(2)})`)
-ok(E.proxima >= C.intervaloMin && E.proxima <= C.intervaloMax, `a próxima em ${(E.proxima / 60).toFixed(1)} min`)
-ok(dentroDaChuva(p.x, p.z) === 0, "na calma não tem névoa")
-// a ferrugem some depois
-let tf = 0
-while (E.ferrugem > 0 && tf < 120) { passoChuva(H, p.x, p.z); tf += H }
-ok(E.ferrugem === 0 && tf <= C.ferrugemSomeS + 0.1, `depois que passa, a ferrugem some em ${tf.toFixed(1)} s`)
-
-// indo pro refúgio: lá dentro não tem névoa, e a duração é a mesma
-zerarChuva(9999)
-lancarChuva(alvo)
-let fim2 = 0, kNoAlvo = 0
-while (E.estado !== "calma" && E.lancadaT < 400) { fim2 = E.lancadaT + H; passoChuva(H, alvo.x, alvo.z); kNoAlvo = Math.max(kNoAlvo, E.kBruto) }
-ok(kNoAlvo === 0 && E.ferrugem === 0, "na missão a névoa nunca chega (a Kombi não enferruja)")
-ok(Math.abs(fim2 - fim) < 0.1, `no refúgio ela também passa aos ${fim2.toFixed(1)} s`)
-
-// enrolando: parado longe do alvo, a torre lança antes do intervalo
-zerarChuva(9999)
-definirAlvoChuva(alvo)
-let te = 0
-while (E.estado === "calma" && te < 400) { passoChuva(H, p.x, p.z); te += H }
-ok(E.estado === "lancando" && Math.abs(te - C.semIrS) < 2, `parado longe da missão: a torre lança em ${te.toFixed(0)} s`)
-// indo pra missão: não lança antes
-zerarChuva(9999)
-definirAlvoChuva(alvo)
-const q = { ...p }
-let ti = 0
-while (E.estado === "calma" && ti < 300) { const d = Math.hypot(alvo.x - q.x, alvo.z - q.z); if (d > 300) { q.x += ((alvo.x - q.x) / d) * 8 * H; q.z += ((alvo.z - q.z) / d) * 8 * H } passoChuva(H, q.x, q.z); ti += H }
-ok(E.estado === "calma", "indo devagar (8 m/s) pra missão: 300 s sem chuva")
+let raspao = false
+for (let i = 0; i < 120 * 1.5; i++) raspao = passoChuva(H, TORRE_CHUVA.x + C.raio + C.borda * 0.75, TORRE_CHUVA.z) || raspao
+for (let i = 0; i < 120 * 30; i++) passoChuva(H, -2500, -1000)
+ok(!raspao && !E.presa && E.ferrugem === 0, "1,5 s na franja da borda e saindo: não quebra, a ferrugem some")
+// 7) pausado (túneis): a tela limpa e nada muda
+zerarChuva()
+for (let i = 0; i < 120 * 5; i++) passoChuva(H, TORRE_CHUVA.x, TORRE_CHUVA.z, false, true)
+ok(!E.presa && E.k === 0, "nos túneis/salas (pausado) não chove nem quebra")
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)
