@@ -33,6 +33,11 @@ export const HT = {
   escurece: 0.82, // o quanto a cor da névoa/fundo vai pro preto
   mandalaCada: 64, // m da volta entre uma mandala possível e a próxima
   mandalaRaio: 6.2, // m (a parede em pé tem 15 m de altura)
+  // (23/12, o dono: "o efeito do hyperlapse tem que ser bem mais forte") os ganhos
+  rastro: 2.2, // × o comprimento dos riscos (o puxão pra trás)
+  densidade: 1.6, // × quantas faixas de raiz/cristal acendem
+  brilho: 1.9, // × o brilho de tudo
+  mandalaEstica: 0.009, // o quanto as mandalas esticam por m/s
 } as const
 
 // o perfil do túnel (de uma borda do leito, pela parede curva, a parede em pé e
@@ -84,7 +89,7 @@ float risco(float D, float off, float P, float Ls) {
 }
 void main() {
   float D = vHT.x, S = vHT.y, rel = vHT.z, aS = abs(S);
-  float Ls = 2.5 + uV * 0.075;       // m: o rastro (70 m/s → 8 m; 1000 m/s → 77 m)
+  float Ls = (2.5 + uV * 0.075) * RASTRO; // m: o rastro (× HT.rastro: a 300 m/s, ~55 m)
   float vel = clamp(uV / 500.0, 0.25, 1.6);
   vec3 c = vec3(0.0);
   // AS RAÍZES: faixas finas ao longo da volta, mais no vidro do teto (de onde
@@ -93,7 +98,7 @@ void main() {
   float larg = 0.9, faixa = floor(S / larg), fs = fract(S / larg) - 0.5;
   float hf = h(vec2(faixa, 7.0));
   float chao = step(S_MAX + 0.01, S);
-  if (chao < 0.5 && hf < mix(0.12, 0.6, teto)) {
+  if (chao < 0.5 && hf < mix(0.12, 0.6, teto) * DENS) {
     float P = 22.0 + Ls * 1.7 + hf * 30.0, off = h(vec2(faixa, 3.0)) * P;
     float cel = floor((D + off) / P);
     float liga = step(h(vec2(faixa, cel)), 0.75);
@@ -106,7 +111,7 @@ void main() {
   if (chao > 0.5) {
     float lat = S - S_MAX, lg = 0.3, fl = floor(lat / lg), fx = fract(lat / lg) - 0.5;
     float hc = h(vec2(fl, 13.0));
-    if (hc < 0.7) {
+    if (hc < min(0.95, 0.7 * DENS)) {
       float P = 7.0 + Ls * 0.8 + hc * 14.0, off = h(vec2(fl, 17.0)) * P;
       float cel = floor((D + off) / P);
       float liga = step(h(vec2(fl, cel + 2.0)), 0.8);
@@ -133,7 +138,7 @@ void main() {
     float P = MAND_P, cel = floor(D / P), hm = h(vec2(cel, 11.0));
     float ladoM = h(vec2(cel, 5.0)) < 0.5 ? -1.0 : 1.0;
     if (hm < 0.75 && S * ladoM > 0.0) {
-      float st = 1.0 + uV * 0.004;
+      float st = 1.0 + uV * MEST;
       float R = MAND_R * (0.8 + 0.3 * h(vec2(cel, 2.0)));
       vec2 q = vec2((D - (cel + 0.5) * P) / st, aS - MAND_S) / R;
       float r = length(q);
@@ -156,9 +161,10 @@ void main() {
   }
   // longe some no escuro; perto do piloto e atrás, também
   float fade = smoothstep(-25.0, 5.0, rel) * smoothstep(${HT.frente.toFixed(1)}, 140.0, rel);
-  gl_FragColor = vec4(c * uA * fade * vel, 1.0);
+  gl_FragColor = vec4(c * uA * fade * vel * BRILHO, 1.0);
 }
 `
+  .replace(/RASTRO/g, HT.rastro.toFixed(2)).replace(/DENS/g, HT.densidade.toFixed(2)).replace(/BRILHO/g, HT.brilho.toFixed(2)).replace(/MEST/g, HT.mandalaEstica.toFixed(4))
   .replace(/MAND_P/g, HT.mandalaCada.toFixed(1)).replace(/MAND_R/g, HT.mandalaRaio.toFixed(2)).replace(/MAND_S/g, ((S_QUINA + S_CURVA) / 2).toFixed(3))
   .replace(/S_MAX/g, S_MAX.toFixed(3)).replace(/S_FIM/g, S_FIM.toFixed(3)).replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
 
