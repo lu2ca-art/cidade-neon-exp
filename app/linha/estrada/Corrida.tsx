@@ -63,6 +63,8 @@ import { IDS_NO_MUNDO, INSTRUMENTOS_MUNDO, NO_MUNDO, PONTOS_NO_MUNDO, temAgora }
 import { InstrumentosNoMundo } from "../disco/InstrumentosNoMundo"
 import type { InstrumentoId } from "../disco/instrumentos"
 import { RAIO2_ENTRADA, ehAberto } from "../disco/abertos"
+import { ANIM_CHEGADA, conferirDestaque, mostrarDestaque } from "../disco/chegadaLugar"
+import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
 import { CAM_FEIRA } from "../disco/feira"
@@ -1804,6 +1806,18 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       const noChao = !!j.voo && j.wx !== undefined
       if (!noChao) for (const id of [...dentro]) if (id !== alvoChao) dentro.delete(id)
       const ids = alvoChao ? [alvoChao, ...chaoAtivos().filter((x) => x !== alvoChao)] : chaoAtivos()
+      // (23/12, o dono) O DESTAQUE DO LUGAR (disco/chegadaLugar.ts): chegando perto, o feixe na
+      // cor dele, o anel, a lanterna do píer e o nome no notch. O da missão, mais forte, no
+      // raio da chegada conduzida. Só de Kombi no chão (umas contas de distância)
+      if (noChao && !j.ar) for (const id of ids) {
+        const l = CHAO_LUGARES[id], forte = id === alvoChao && !!alvoPt
+        const r2 = RAIO2_ENTRADA[id], raio = forte ? CONDUZ_MISSAO.raio : r2 ? Math.sqrt(r2.entra) : undefined
+        const lx = forte ? alvoPt!.x : l.x, lz = forte ? alvoPt!.z : l.z
+        if (!conferirDestaque(id, j.wx!, j.wz!, lx, lz, raio, forte)) continue
+        const Md = M as MundoDisco
+        mostrarDestaque(id, forte, lx, Md.chaoEm(lx, lz), lz, l.cor, lanternaDoLugar(Md, id))
+        if (ANIM_CHEGADA.destaque.notch) notch(l.nome.toLowerCase(), l.cor)
+      }
       for (const id of ids) {
         const l = CHAO_LUGARES[id], r2 = RAIO2_ENTRADA[id]
         // (23/12, o dono) A CHEGADA CONDUZIDA na missão de agora (CONDUZ_MISSAO): no raio,
@@ -7475,6 +7489,7 @@ function CenaBase({
       {/* (19/11) o anel do subúrbio em volta da cratera, cheio de casinhas como no mapa ilustrado */}
       {/* (23/12) o píer de cada localidade de missão, na beira da cratera (Pieres.tsx: 2 draw calls, sempre montado) */}
       {"disco" in M && <Seguro nome="píeres"><Pieres M={M as MundoDisco} /></Seguro>}
+      {"disco" in M && <Seguro nome="destaque do lugar"><DestaqueLugar /></Seguro>}
       {"disco" in M && !MAPA_SO_CRATERA && <Seguro nome="casas do anel"><CasasAnel M={M as MundoDisco} /></Seguro>}
       {!MAPA_SO_CRATERA && <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>}
       <Estatico>
