@@ -25,6 +25,10 @@
 .tr-meia { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(22px + env(safe-area-inset-bottom)); color: rgba(242, 238, 250, 0.28); font: 800 22px system-ui, sans-serif; pointer-events: none; }
 .tr-drift { display: block; min-height: 1.2em; font: 800 12px system-ui, sans-serif; letter-spacing: 0.08em; color: rgba(242, 238, 250, 0.55); }
 .tr-drift.is-on { color: #ff9be6; text-shadow: 0 0 10px rgba(255, 63, 176, 0.7); }
+/* (23/12) o turbo do drift: o roxo do turbo da Kombi; o flow, discreto embaixo */
+.tr-drift.is-turbo { color: #d9c8ff; text-shadow: 0 0 10px #b38cff; }
+.tr-flow { display: block; min-height: 1em; font: 700 10px system-ui, sans-serif; letter-spacing: 0.14em; color: rgba(179, 140, 255, 0); transition: color 0.3s; }
+.tr-flow.is-on { color: rgba(217, 200, 255, 0.8); }
 
 /* T13: a corrida */
 .tr-jato { display: block; width: 64px; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(47, 232, 255, 0.18); overflow: hidden; }

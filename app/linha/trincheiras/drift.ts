@@ -25,6 +25,12 @@ export const DRIFT = {
   kCresce: 0.02, // 1/s²: o ganho sobe com o tempo de drift seguido
   kMax: 0.35, // 1/s: o teto do ganho
   junta: 1.0, // s: fora da faixa por menos que isto, o drift seguido não se perde
+  // (23/12, o dono: "o drift vira um fluxo contínuo, trocando o equilíbrio de
+  // um lado pro outro") o FLOW: cada troca de lado emendada (esquerda → direita
+  // → …) soma 1 e o ganho fica (1 + flowBonus·flow) vezes maior
+  flowBonus: 0.18, // +18% no ganho por troca emendada
+  flowMax: 10, // o teto do flow
+  trocaMin: 0.2, // s: o drift num lado precisa durar isto pra a troca contar
   perdaEmbalo: 0.12, // 1/s: fora do drift, o que passou da máxima vai voltando
   perdaBatida: 0.55, // bateu: fica com isto do que passou da máxima
   // o hyperlapse (o estado de sonho)
@@ -36,9 +42,11 @@ export const DRIFT = {
 } as const
 
 // a memória do drift: t = tempo de drift seguido, fora = há quanto tempo saiu
-// da faixa, k = o ganho de agora, bom = está na faixa agora
-export type MemDrift = { t: number; fora: number; k: number; bom: boolean }
-export const memDrift = (): MemDrift => ({ t: 0, fora: DRIFT.junta, k: 0, bom: false })
+// da faixa, k = o ganho de agora, bom = está na faixa agora (o TURBO ligado);
+// lado = o lado do drift de agora (-1/1), ladoT = há quanto tempo nele,
+// flow = quantas trocas de lado emendadas
+export type MemDrift = { t: number; fora: number; k: number; bom: boolean; lado: number; ladoT: number; flow: number }
+export const memDrift = (): MemDrift => ({ t: 0, fora: DRIFT.junta, k: 0, bom: false, lado: 0, ladoT: 0, flow: 0 })
 
 /** o ganho do drift: o k de agora em função do tempo de drift seguido */
 export const ganhoK = (t: number) => Math.min(DRIFT.kMax, DRIFT.k0 + DRIFT.kCresce * t)
@@ -52,15 +60,23 @@ export function passoDrift(v: number, ang: number, driftando: boolean, vmax: num
   const a = Math.abs(ang)
   m.bom = driftando && v >= DRIFT.vMin && a >= DRIFT.angMin && a <= DRIFT.angMax
   if (m.bom) {
+    const lado = ang > 0 ? 1 : -1
+    if (lado !== m.lado) {
+      // trocou de lado emendado: o flow sobe (o embalo não se perde)
+      if (m.lado !== 0 && m.ladoT >= DRIFT.trocaMin) m.flow = Math.min(DRIFT.flowMax, m.flow + 1)
+      m.lado = lado; m.ladoT = 0
+    }
+    m.ladoT += dt
     m.fora = 0
     m.t += dt
-    m.k = ganhoK(m.t)
+    m.k = ganhoK(m.t) * (1 + DRIFT.flowBonus * m.flow)
     return v * (1 + m.k * dt)
   }
   m.fora += dt
-  if (m.fora <= DRIFT.junta) return v // emendando: o embalo espera
+  if (m.fora <= DRIFT.junta) return v // emendando: o embalo (e o flow) espera
   m.t = 0
   m.k = 0
+  m.flow = 0; m.lado = 0; m.ladoT = 0
   return v > vmax ? vmax + (v - vmax) * Math.exp(-DRIFT.perdaEmbalo * dt) : v
 }
 
@@ -69,14 +85,23 @@ export function batida(v: number, vmax: number, m: MemDrift): number {
   m.t = 0
   m.k = 0
   m.bom = false
+  m.flow = 0; m.lado = 0; m.ladoT = 0
   m.fora = DRIFT.junta + 1
   return v > vmax ? vmax + (v - vmax) * DRIFT.perdaBatida : v
 }
 
-/** quanto tempo (s) de drift seguido, sem bater, leva pra ir de v0 até v1 */
-export function tempoAte(v0: number, v1: number, dt = 1 / 120): number {
+/**
+ * quanto tempo (s) de drift seguido, sem bater, leva pra ir de v0 até v1.
+ * troca = de quantos em quantos segundos troca de lado (0 = um lado só); na
+ * troca passa `meio` s fora da faixa (o nariz atravessando o meio)
+ */
+export function tempoAte(v0: number, v1: number, dt = 1 / 120, troca = 0, meio = 0.25): number {
   const m = memDrift()
-  let v = v0, t = 0
-  while (v < v1 && t < 600) { v = passoDrift(v, 30 * GRAU, true, v0, dt, m); t += dt }
+  let v = v0, t = 0, lado = 1, noLado = 0
+  while (v < v1 && t < 600) {
+    noLado += dt
+    if (troca > 0 && noLado >= troca) { lado = -lado; noLado = -meio }
+    v = passoDrift(v, noLado < 0 ? 0 : lado * 30 * GRAU, noLado >= 0, v0, dt, m); t += dt
+  }
   return t
 }

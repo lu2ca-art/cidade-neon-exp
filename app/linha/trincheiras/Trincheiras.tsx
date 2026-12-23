@@ -32,7 +32,7 @@ import * as THREE from "three"
 import { Cinema } from "@/app/linha/estrada/Cinema"
 import { Patinador } from "@/app/linha/estrada/Patins"
 import { QUALIDADE } from "@/app/linha/estrada/qualidade"
-import { montarPatins } from "@/app/linha/som-carro"
+import { montarPatins, vib } from "@/app/linha/som-carro"
 import { DPR, ResolucaoDinamica } from "@/app/linha/estrada/resolucao"
 import {
   CHECKPOINTS, CHEGADA, CORRIDA, FISICA, INFO, LARGADA, VEICULOS,
@@ -362,6 +362,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const jatoRef = useRef<HTMLSpanElement>(null)
   const driftRef = useRef<HTMLSpanElement>(null)
+  const flowRef = useRef<HTMLSpanElement>(null)
+  const turboAntes = useRef(false)
   const ponto = useRef<SVGCircleElement>(null)
   const pontosRivais = useRef<(SVGCircleElement | null)[]>([])
   const narizRef = useRef<HTMLSpanElement>(null)
@@ -471,8 +473,14 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       // (21/12) o drift é a onda: o ganho de agora e o hyperlapse
       if (driftRef.current) {
         const d = s.drift
-        driftRef.current.textContent = s.hyper ? "HYPERLAPSE · freie pra voltar" : d.bom ? `DRIFT ${d.t.toFixed(1)} s · +${Math.round(d.k * 100)}%/s` : d.t > 0 ? "emende o drift" : ""
+        // (23/12) o drift liga o TURBO (o mesmo aviso da Kombi: a vibração do turbo e o roxo do botão)
+        if (d.bom && !turboAntes.current && !s.hyper) vib([15, 20, 40])
+        turboAntes.current = d.bom
+        driftRef.current.textContent = s.hyper ? "HYPERLAPSE · freie pra voltar" : d.bom ? `TURBO · DRIFT +${Math.round(d.k * 100)}%/s` : d.t > 0 ? "troque de lado" : ""
         driftRef.current.classList.toggle("is-on", s.hyper || d.bom)
+        driftRef.current.classList.toggle("is-turbo", d.bom && !s.hyper)
+        // o FLOW: as trocas de lado emendadas (discreto, some sem flow)
+        if (flowRef.current) { const f = s.hyper ? 0 : d.flow; flowRef.current.textContent = f > 0 ? `flow ×${f}` : ""; flowRef.current.classList.toggle("is-on", f > 0) }
       }
       if (jatoRef.current) jatoRef.current.style.transform = `scaleX(${Math.max(0, 1 - s.jatoT / 2.5)})`
       // a moto: o nariz (no ar, pra acertar o pouso: verde = alinhado com o chão embaixo)
@@ -551,6 +559,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         <div className="tr-vel">
           <span ref={velRef} className="tr-vel-n">0</span><small>km/h · {INFO[veiculo].nome.toLowerCase()}</small>
           <span ref={driftRef} className="tr-drift" />
+          <span ref={flowRef} className="tr-flow" />
           {emCorrida && <span ref={lugarRef} className="tr-lugar">1º de {coresRivais.length + 1}</span>}
         </div>
         <p className="tr-onde"><span ref={ondeRef}>{NOME_SALAO[0]}</span></p>
