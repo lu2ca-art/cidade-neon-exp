@@ -97,15 +97,55 @@ const AVENIDAS_BASE: { de: number; ate: number; nome: string; cor: string; volta
 // o rio serpenteia: zero e reto nas duas pontas (sai e chega no salão reto)
 const desvio = (t: number, amp: number, fase: number) => amp * Math.sin(Math.PI * t) ** 2 * (Math.sin(2 * Math.PI * t) + 0.3 * Math.sin(4 * Math.PI * t + fase))
 
+// (23/12, o dono: "tem pontos que o túnel está super quebrado, suaviza tudo") a linha
+// do meio de cada rio: os rios curtos serpenteavam com raio de 13 a 19 m, menor que
+// a meia largura do túnel — a parede de dentro da curva se dobrava por cima dela
+// mesma (os pontos quebrados). Agora: a curva nunca fecha mais que RAIO_MIN (a
+// amplitude da serpente encolhe até caber) e os pontos ficam a PASSO m exatos uns
+// dos outros (reamostrada pelo comprimento numa linha densa), sem degrau nas emendas
+export const RAIO_MIN = 48 // m: o menor raio de curva da linha do meio (> 3× a meia largura do tubo)
+function linhaRio(a: P2, c: P2, amp: number, fase: number, densa = 0.25): P2[] {
+  const dx = c.x - a.x, dz = c.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux
+  const n = Math.ceil(L / densa), out: P2[] = []
+  for (let k = 0; k <= n; k++) { const t = k / n, s = t * L, o = desvio(t, amp, fase); out.push({ x: a.x + ux * s + nx * o, z: a.z + uz * s + nz * o }) }
+  return out
+}
+/** o menor raio de curva de uma linha (pelos ângulos entre segmentos vizinhos) */
+export function raioMinimo(p: P2[], salto = 1): number {
+  let r = Infinity
+  for (let k = salto; k < p.length - salto; k++) {
+    const a = p[k - salto], b = p[k], c = p[k + salto]
+    const ax = b.x - a.x, az = b.z - a.z, bx = c.x - b.x, bz = c.z - b.z
+    const d = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz))
+    if (d > 1e-9) r = Math.min(r, (Math.hypot(ax, az) + Math.hypot(bx, bz)) / 2 / d)
+  }
+  return r
+}
+/** reamostra pelo comprimento: pontos a exatamente `passo` m (o último cai na ponta) */
+function reamostrar(d: P2[], passo: number): P2[] {
+  const cum = [0]
+  for (let k = 1; k < d.length; k++) cum.push(cum[k - 1] + Math.hypot(d[k].x - d[k - 1].x, d[k].z - d[k - 1].z))
+  const total = cum[cum.length - 1], n = Math.max(1, Math.round(total / passo)), out: P2[] = []
+  let j = 0
+  for (let k = 0; k <= n; k++) {
+    const s = (k / n) * total
+    while (j < d.length - 2 && cum[j + 1] < s) j++
+    const f = (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j])
+    out.push({ x: d[j].x + (d[j + 1].x - d[j].x) * f, z: d[j].z + (d[j + 1].z - d[j].z) * f })
+  }
+  return out
+}
+
 export const AVENIDAS: Avenida[] = AVENIDAS_BASE.map((b, i) => {
   const a = SALOES[b.de].c, c = SALOES[b.ate].c
-  const dx = c.x - a.x, dz = c.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L
-  const nx = -uz, nz = ux
-  const n = Math.ceil(L / PASSO), pts: P2[] = []
-  for (let k = 0; k <= n; k++) {
-    const t = k / n, s = t * L, o = desvio(t, b.amp, b.fase)
-    pts.push({ x: a.x + ux * s + nx * o, z: a.z + uz * s + nz * o })
+  let amp = b.amp, densa = linhaRio(a, c, amp, b.fase)
+  for (let it = 0; it < 12; it++) {
+    const r = raioMinimo(densa, 8) // 8 × 0,25 = 2 m de base (a mesma escala do PASSO)
+    if (r >= RAIO_MIN) break
+    amp *= Math.max(0.5, (r / RAIO_MIN) * 0.97)
+    densa = linhaRio(a, c, amp, b.fase)
   }
+  const pts = reamostrar(densa, PASSO)
   let comp = 0
   for (let k = 1; k < pts.length; k++) comp += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z)
   return { i, de: b.de, ate: b.ate, nome: b.nome, cor: b.cor, volta: b.volta, pts, comp }

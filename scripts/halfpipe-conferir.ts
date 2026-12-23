@@ -3,13 +3,39 @@
 import { A1, HALFPIPE, PH, PLOOP, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
 import { estadoInicial, passo, type Entrada, type Estado } from "../app/linha/trincheiras/fisica"
 import { FISICA } from "../app/linha/trincheiras/corrida"
-import { AVENIDAS, LEITO, TETO, ondeEsta } from "../app/linha/trincheiras/mapa"
+import { AVENIDAS, LEITO, MEIA, RAIO_MIN, SALOES, TETO, ondeEsta, raioMinimo } from "../app/linha/trincheiras/mapa"
 import { DRIFT } from "../app/linha/trincheiras/drift"
 
 const dt = 1 / 120
 let falhas = 0
 const ok = (cond: boolean, txt: string) => { console.log(cond ? "ok  " : "FALHOU", txt); if (!cond) falhas++ }
 const V = FISICA.patins
+
+// 0. (23/12, o dono: "tem pontos super quebrados, suaviza tudo") a linha do meio dos rios:
+// pontos a passo constante, sem quina (o ângulo entre um quadro e o próximo), a curva
+// nunca fecha mais que o túnel aguenta (a parede de dentro não se dobra), a largura igual
+// em todo lugar e nas emendas com os salões um rio não entra no outro
+{
+  let passoMax = 0, angMax = 0, rMin = Infinity, cruzou = 0
+  for (const a of AVENIDAS) {
+    const p = a.pts
+    for (let k = 1; k < p.length; k++) passoMax = Math.max(passoMax, Math.abs(Math.hypot(p[k].x - p[k - 1].x, p[k].z - p[k - 1].z) - 2))
+    for (let k = 1; k < p.length - 1; k++) {
+      const ax = p[k].x - p[k - 1].x, az = p[k].z - p[k - 1].z, bx = p[k + 1].x - p[k].x, bz = p[k + 1].z - p[k].z
+      angMax = Math.max(angMax, Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)))
+    }
+    rMin = Math.min(rMin, raioMinimo(p))
+  }
+  // as emendas: fora dos salões, o tubo de um rio não encosta no de outro
+  const fora = (q: { x: number; z: number }) => SALOES.every((t) => Math.hypot(q.x - t.c.x, q.z - t.c.z) > t.r + 1)
+  for (let i = 0; i < AVENIDAS.length; i++) for (let j = i + 1; j < AVENIDAS.length; j++) {
+    for (const q of AVENIDAS[i].pts) { if (!fora(q)) continue; for (const w of AVENIDAS[j].pts) if (fora(w) && Math.hypot(q.x - w.x, q.z - w.z) < 2 * MEIA) { cruzou++; break } }
+  }
+  ok(passoMax < 0.05, `a linha do meio a passo constante (2 m ± ${passoMax.toFixed(3)})`)
+  ok(angMax < 3 * Math.PI / 180, `sem quina: o maior ângulo de um quadro pro próximo é ${(angMax * 180 / Math.PI).toFixed(2)}° (< 3°)`)
+  ok(rMin >= RAIO_MIN * 0.97 && rMin > 2 * MEIA, `a curva mais fechada tem raio ${rMin.toFixed(1)} m (> 2× a meia largura ${MEIA} m: a parede de dentro não se dobra)`)
+  ok(cruzou === 0, `nas emendas com os salões um rio não entra no outro (${cruzou} pontos)`)
+}
 
 // 1. a seção é contínua (posição e tangente) e o perímetro volta igual
 {
