@@ -14,3 +14,8 @@ console.log(`vias: ${M.vias.length}`)
 console.log(`pilares das pistas: ${pil.length}`)
 console.log(`ruínas (peças postas): ${ru.postas.length}, colisores: ${ru.colisores.length / 9}`)
 console.log(`casas do anel: ${ca.casas.length}`)
+
+import { MAPA_SO_CRATERA } from "../app/linha/estrada/mapaCratera"
+import { CHAO_LUGARES } from "../app/linha/disco/historia"
+console.log(`MAPA_SO_CRATERA = ${MAPA_SO_CRATERA}: montados no jogo → ruínas ${MAPA_SO_CRATERA ? 0 : ru.postas.length}, casas do anel ${MAPA_SO_CRATERA ? 0 : ca.casas.length}, prédios procedurais ${MAPA_SO_CRATERA ? "0" : "todos"}, bairro antigo (Suburbio) ${MAPA_SO_CRATERA ? "fora" : "dentro"}`)
+console.log(`lugares do chão (ficam): ${Object.keys(CHAO_LUGARES).length}, torres: ${M.torres.length}, pistas: ${M.pistas.length}`)
