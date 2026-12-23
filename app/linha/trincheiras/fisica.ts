@@ -9,7 +9,8 @@ import {
   type Fisica, type Pose, type Recorde, type Rival, type Veiculo,
 } from "./corrida"
 import { DRIFT, batida, memDrift, passoDrift, type MemDrift } from "./drift"
-import { AVENIDAS, LEITO, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SUBIDA_MAX, TORRES, VOLTA, batenaTorre, ondeEsta, perfil } from "./mapa"
+import { AVENIDAS, CURVA, LEITO, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SALOES, TORRES, VOLTA, batenaTorre, ondeEsta } from "./mapa"
+import { A2, HALFPIPE, PLOOP, TRUQUES, acimaDaBeira, chaoEm, dentro, embrulha, passoTruque, perimetroDe, secao, tetoEm, type Ponto, type Truque } from "./halfpipe"
 import { tranco } from "./moto"
 import { CONTROLE, lerToque, pedal, type MemToque } from "../estrada/controle"
 
@@ -34,6 +35,16 @@ export type Estado = {
   // O hyperlapse: hyperD = onde está na volta (m), hyperLado = o lado (vai pro meio)
   deriva: number; drift: MemDrift; hyper: boolean; hyperT: number; hyperD: number; hyperLado: number
   gasNeutro: boolean // o acelerador segurado desde o chão não joga o peso pra frente no ar (só depois de soltar e apertar de novo)
+  // (23/12) o HALF-PIPE (halfpipe.ts). muro = andando na parede curva: hp = metros do
+  // perímetro desde a borda do leito, hv = a velocidade no perímetro (+ = subindo),
+  // ht = ao longo do túnel, (ex, ez) = a borda do leito embaixo; (ux, uy, uz) = o "pra
+  // cima" do piloto (a normal da superfície); loop = o impulso do loop pegou;
+  // truque = a manobra no ar (o toque), fila = um toque esperando, truquesAr = as limpas no ar.
+  // No hyperlapse, hyperLado é o perímetro p (0 = o meio do leito) e hyperV, a velocidade nele;
+  // no ar do hyperlapse, (arL, arY) e (arVL, arVY) são na seção
+  muro: boolean; hp: number; hv: number; ht: number; ex: number; ez: number; ux: number; uy: number; uz: number
+  loop: boolean; loopD: number; truque: Truque | null; fila: number; truquesAr: number; arT: number
+  hyperV: number; arL: number; arY: number; arVL: number; arVY: number
 }
 export type Fase = "escolha" | "contagem" | "correndo" | "chegou" | "livre"
 export type Corrida = {
@@ -58,6 +69,8 @@ export function estadoInicial(onde: "largada" | "descida" | number = "largada"):
     acaoAnt: false, manobra: null, limpas: 0, giro: 0, tombo: 0, grind: false, grindT: 0, empurrando: false, paredeMax: 0, aviso: null, total: { manobras: 0, grinds: 0, tombos: 0, paredes: 0, pousos: 0, flips: 0 },
     pitch: 0, wPitch: 0, pitchChao: 0, rotAr: 0, parede: false, paredeT: 0, paredeMaxT: 0, trancoT: 0, gasNeutro: true,
     deriva: 0, drift: memDrift(), hyper: false, hyperT: 0, hyperD: 0, hyperLado: 0,
+    muro: false, hp: 0, hv: 0, ht: 0, ex: 0, ez: 0, ux: 0, uy: 1, uz: 0, loop: false, loopD: 0, truque: null, fila: 0, truquesAr: 0, arT: 0,
+    hyperV: 0, arL: 0, arY: 0, arVL: 0, arVY: 0,
   }
 }
 export function corridaInicial(fase: Fase, veiculo: Veiculo = "patins"): Corrida {
@@ -120,6 +133,13 @@ export function entradaControle(toqueE: boolean, toqueD: boolean, t: { cima: boo
 export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean, agora: number) {
   s.ant = { x: s.x, z: s.z, y: s.y, yaw: s.yaw }
   if (s.hyper) { passoHyper(s, e, dt, V, agora); return }
+  // (23/12) o half-pipe: na parede curva e no ar o drift fica parado (não quebra a corrente)
+  if (s.ar || s.muro) {
+    if (s.ar) passoAr(s, e, dt, agora); else passoParede(s, e, dt, V, travado, agora)
+    s.dist += Math.hypot(s.vx, s.vz, s.vy) * dt
+    s.iVolta = acompanhar(s.iVolta, s.x, s.z)
+    return
+  }
   const vel = Math.hypot(s.vx, s.vz)
   let rumo = vel > 0.3 ? Math.atan2(s.vx, s.vz) : s.yaw
   // pra frente ou de ré (o nariz contra a direção em que anda)
@@ -149,21 +169,15 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
   if (v > 0 && !travado) a = passoDrift(a, s.deriva, solta, teto, dt, s.drift)
   a = Math.min(a, teto * DRIFT.fatorHyper)
   s.vx = Math.sin(rumo) * a; s.vz = Math.cos(rumo) * a
-  // subindo a parede curva, a gravidade puxa de volta pro leito
-  if (s.onde.e > 0) {
-    const { incl } = perfil(s.onde.e)
-    const g = G * 0.75 * (incl / (1 + incl * incl))
-    s.vx -= s.onde.nx * g * dt; s.vz -= s.onde.nz * g * dt
-  }
   s.x += s.vx * dt; s.z += s.vz * dt
   let o = ondeEsta(s.x, s.z)
   let bateu = false
-  // a parede em pé: não passa (o voo da borda saiu: bateu é bateu)
-  if (o.e > SUBIDA_MAX) {
-    s.x -= o.nx * (o.e - SUBIDA_MAX); s.z -= o.nz * (o.e - SUBIDA_MAX)
-    const u = s.vx * o.nx + s.vz * o.nz
-    if (u > 0) { s.vx -= o.nx * u; s.vz -= o.nz * u; if (u > 2) bateu = true }
-    o = ondeEsta(s.x, s.z)
+  // (23/12) passou do leito: sobe a parede curva (o half-pipe; não é mais muro)
+  if (o.e > 0) {
+    entrarParede(s, o)
+    s.dist += a * dt
+    s.iVolta = acompanhar(s.iVolta, s.x, s.z)
+    return
   }
   // a torre é obstáculo
   const bt = batenaTorre(s.x, s.z)
@@ -180,8 +194,8 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
     if (tinha) avisar(s, "BATEU · perdeu o embalo", agora, 1)
   }
   s.onde = o
-  const chao = perfil(o.e)
-  s.ar = false; s.y = chao.y; s.incl = chao.incl
+  s.ar = false; s.y = 0; s.incl = 0; s.vy = 0
+  s.ux = 0; s.uy = 1; s.uz = 0
   s.nx = o.nx; s.nz = o.nz
   s.dist += Math.hypot(s.vx, s.vz) * dt
   s.iVolta = acompanhar(s.iVolta, s.x, s.z)
@@ -190,10 +204,149 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
     const p = VOLTA[s.iVolta], q = VOLTA[(s.iVolta + 1) % VOLTA.length], L = Math.hypot(q.x - p.x, q.z - p.z) || 1
     const lado = ((s.x - p.x) * (q.z - p.z) - (s.z - p.z) * (q.x - p.x)) / L
     if (Math.abs(lado) < MEIA) {
-      s.hyper = true; s.hyperT = 0; s.hyperD = CUM[s.iVolta]; s.hyperLado = lado
+      s.hyper = true; s.hyperT = 0; s.hyperD = CUM[s.iVolta]; s.hyperLado = lado; s.hyperV = 0; s.loop = false
       avisar(s, "HYPERLAPSE", agora, 2.5)
     }
   }
+}
+
+// ── O HALF-PIPE (23/12, halfpipe.ts) ──
+const SEC: Ponto = { l: 0, y: 0, tl: 1, ty: 0 }
+const rot = (s: Estado, a: number) => { const c = Math.cos(a), n = Math.sin(a), t = s.ht * c - s.hv * n; s.hv = s.ht * n + s.hv * c; s.ht = t }
+
+/** do chão (ou do ar) pra parede curva: decompõe a velocidade no perímetro e ao longo do túnel */
+function entrarParede(s: Estado, o: Estado["onde"], vy = 0) {
+  const tx = -o.nz, tz = o.nx, e = Math.max(0, Math.min(CURVA - 1e-3, o.e)), f = Math.asin(e / CURVA)
+  s.ht = s.vx * tx + s.vz * tz
+  s.hv = (s.vx * o.nx + s.vz * o.nz) * Math.cos(f) + vy * Math.sin(f)
+  s.hp = CURVA * f; s.ex = s.x - o.nx * o.e; s.ez = s.z - o.nz * o.e
+  s.nx = o.nx; s.nz = o.nz; s.onde = o
+  s.muro = true; s.ar = false
+  poseParede(s)
+}
+/** a pose de quem está na parede: a posição, a velocidade 3D e o "pra cima" */
+function poseParede(s: Estado) {
+  const c = secao(LEITO + s.hp, SEC), nx = s.nx, nz = s.nz, tx = -nz, tz = nx
+  s.x = s.ex + nx * (c.l - LEITO); s.z = s.ez + nz * (c.l - LEITO); s.y = c.y
+  s.vx = tx * s.ht + nx * c.tl * s.hv; s.vz = tz * s.ht + nz * c.tl * s.hv; s.vy = c.ty * s.hv
+  s.ux = -nx * c.ty; s.uy = c.tl; s.uz = -nz * c.ty
+  s.incl = 0
+  if (Math.hypot(s.vx, s.vz) > 1) s.yaw = Math.atan2(s.vx, s.vz)
+}
+/** solta da parede (a beira sem impulso, ou o loop sem velocidade): sai no ar */
+function sairNoAr(s: Estado) {
+  poseParede(s)
+  const k = HALFPIPE.empurraAr
+  s.vx += s.ux * k; s.vy += s.uy * k; s.vz += s.uz * k
+  s.muro = false; s.loop = false; s.ar = true; s.arT = 0; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++
+}
+/** volta pro leito, na borda (lado = 1) ou na outra borda (lado = -1, depois do loop) */
+function voltarAoChao(s: Estado, l: number) {
+  const nx = s.nx, nz = s.nz
+  s.x = s.ex + nx * l; s.z = s.ez + nz * l; s.y = 0
+  s.vx = -nz * s.ht + nx * s.hv; s.vz = nx * s.ht + nz * s.hv; s.vy = 0
+  s.muro = false; s.loop = false; s.ux = 0; s.uy = 1; s.uz = 0
+  if (Math.hypot(s.vx, s.vz) > 0.3) s.yaw = Math.atan2(s.vx, s.vz)
+  s.onde = ondeEsta(s.x, s.z)
+}
+/** o toque no ar: uma manobra (se já tem uma girando, a próxima espera) */
+function tocarTruque(s: Estado) {
+  if (!s.truque) s.truque = { tipo: TRUQUES[s.truquesAr % TRUQUES.length], t: 0 }
+  else s.fila = 1
+}
+function passoTruques(s: Estado, dt: number) {
+  const r = passoTruque(s.truque, dt)
+  s.truque = r.tr
+  if (r.fechou) { s.truquesAr++; s.total.manobras++; if (s.fila) { s.fila = 0; s.truque = { tipo: TRUQUES[s.truquesAr % TRUQUES.length], t: 0 } } }
+}
+/** pousou: a manobra no meio = torto (perde embalo, não cai); as limpas dão embalo. Devolve o fator da velocidade */
+function pouso(s: Estado, agora: number): number {
+  s.total.pousos++
+  let f = 1
+  if (s.truque) { f = HALFPIPE.perdaTorto; s.total.tombos++; avisar(s, "pousou torto", agora, 1) }
+  else if (s.truquesAr > 0) {
+    const v = Math.hypot(s.vx, s.vz, s.vy) || 1
+    f = (v + HALFPIPE.bonusTruque * s.truquesAr) / v
+    avisar(s, s.truquesAr === 1 ? "MANOBRA!" : `${s.truquesAr} MANOBRAS!`, agora, 1.2)
+  }
+  s.truque = null; s.fila = 0; s.truquesAr = 0
+  return f
+}
+
+/** um passo na parede curva (fora do hyperlapse) */
+export function passoParede(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean, agora: number) {
+  const H = HALFPIPE
+  // virar gira a direção na parede (pra cima ou pra baixo), como no chão
+  const virar = (e.esq ? 1 : 0) - (e.dir ? 1 : 0)
+  if (virar) rot(s, virar * H.giroParede * dt)
+  let v = Math.hypot(s.ht, s.hv)
+  const v0 = v
+  // os dois lados freiam; o atrito
+  if (travado) v = Math.max(0, v - 26 * dt)
+  else if (e.re) v = Math.max(0, v - CONTROLE.freio * dt)
+  v = Math.max(0, v - H.rolarParede * dt)
+  if (v0 > 1e-6) { s.ht *= v / v0; s.hv *= v / v0 } else s.hv = v
+  // o acelerador é automático (como no chão), mas só empurra ao longo do túnel: subir a parede é embalo
+  if (!travado && !e.re && Math.abs(s.ht) < V.vmax) { const a = Math.abs(s.ht); s.ht = Math.sign(s.ht || 1) * Math.min(V.vmax, a + V.acel * (1 - a / (V.vmax * 1.08)) * dt) }
+  v = Math.hypot(s.ht, s.hv)
+  const praca = s.onde.tipo === "praca"
+  // O TOQUE na parede, rápido: o impulso do loop (vira pra cima e gruda)
+  if (e.pulo && !s.loop && !praca && v >= H.vLoop) {
+    s.loop = true; s.loopD = 0
+    const sobe = Math.max(s.hv, v * H.loopSubida)
+    s.ht = Math.sign(s.ht || 1) * Math.sqrt(Math.max(0, v * v - sobe * sobe)); s.hv = sobe + H.impulsoLoop
+    s.total.paredes++
+    avisar(s, "LOOP", agora, 1)
+  }
+  const grudado = s.loop && v >= H.vLoop && !praca
+  const c = secao(LEITO + s.hp, SEC)
+  s.hv -= G * (grudado ? H.gLoop : H.gCurva) * c.ty * dt
+  s.hp += s.hv * dt
+  if (s.loop) s.loopD += Math.abs(s.hv) * dt
+  // a borda do leito anda ao longo do túnel e se ajusta à curva do rio
+  s.ex += -s.nz * s.ht * dt; s.ez += s.nx * s.ht * dt
+  const qx = s.ex - s.nx * 0.5, qz = s.ez - s.nz * 0.5, o = ondeEsta(qx, qz)
+  if (Math.abs(o.e + 0.5) > 1.5 || o.nx * s.nx + o.nz * s.nz < 0.5) { sairNoAr(s); return } // a seção mudou de vez (uma boca): o ar resolve
+  s.ex = qx - o.nx * o.e; s.ez = qz - o.nz * o.e; s.nx = o.nx; s.nz = o.nz; s.onde = o
+  if (s.hp <= 0) { voltarAoChao(s, s.hp); return }
+  if (s.hp >= PLOOP) {
+    voltarAoChao(s, -2 * LEITO + (s.hp - PLOOP))
+    avisar(s, "LOOP!", agora, 1.4)
+    return
+  }
+  // acima da beira: só grudado no loop (e, no salão, nem assim depois da parede em pé)
+  if (acimaDaBeira(LEITO + s.hp) && (!grudado || (praca && Math.abs(embrulha(LEITO + s.hp)) > A2))) { sairNoAr(s); return }
+  poseParede(s)
+}
+
+/** um passo no ar (fora do hyperlapse): a gravidade, a parede, o teto e o pouso */
+export function passoAr(s: Estado, e: Entrada, dt: number, agora: number) {
+  s.arT += dt
+  if (e.pulo) tocarTruque(s)
+  passoTruques(s, dt)
+  s.vy -= G * dt
+  s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt
+  const o = ondeEsta(s.x, s.z)
+  s.onde = o; s.nx = o.nx; s.nz = o.nz
+  // a parede em pé (não passa)
+  if (o.e > CURVA - 0.3) {
+    const d = o.e - (CURVA - 0.3); s.x -= o.nx * d; s.z -= o.nz * d
+    const u = s.vx * o.nx + s.vz * o.nz
+    if (u > 0) { s.vx -= o.nx * u; s.vz -= o.nz * u }
+    o.e = CURVA - 0.3
+  }
+  const al = LEITO + o.e, praca = o.tipo === "praca"
+  const teto = tetoEm(al, praca ? SALOES[o.i].alto : undefined, !praca) - 0.4
+  if (s.y > teto) { s.y = teto; s.vy = Math.min(0, s.vy) }
+  if (s.y > chaoEm(al) || s.vy > 0) return
+  // pousou
+  const f = pouso(s, agora)
+  s.vx *= f; s.vz *= f; s.vy *= f
+  s.ar = false; s.arT = 0
+  if (o.e <= 0) {
+    s.y = 0; s.vy = 0; s.ux = 0; s.uy = 1; s.uz = 0
+    if (Math.hypot(s.vx, s.vz) > 0.3) s.yaw = Math.atan2(s.vx, s.vz)
+  } else entrarParede(s, o, s.vy)
 }
 
 /**
@@ -203,29 +356,80 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
  * até vHyper e fica firme até frear (os dois lados ou ↓); abaixo de saiHyper
  * volta pro mundo. O mesmo controle continua: virar leva pro lado do túnel com
  * o nariz de lado (o drift), e o drift segue contando (o flow no painel).
+ * (23/12, o half-pipe) virar leva pelo perímetro da seção: o leito, a curva e,
+ * passando da beira sem impulso, o pulinho (com as manobras do toque); um
+ * toque na parede dá o impulso do loop (a volta pelo teto).
  */
 export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: number) {
+  const H = HALFPIPE
   let vv = Math.hypot(s.vx, s.vz)
   vv = e.re ? vv * Math.exp(-DRIFT.freioHyper * dt) : vv + (DRIFT.vHyper - vv) * (1 - Math.exp(-dt / DRIFT.rampaHyper))
   s.hyperT += dt
   s.hyperD += vv * dt
   const virar = e.re ? 0 : (e.esq ? 1 : 0) - (e.dir ? 1 : 0)
-  if (virar) s.hyperLado = Math.max(-LEITO * 0.9, Math.min(LEITO * 0.9, s.hyperLado - virar * DRIFT.ladoHyper * dt))
-  else s.hyperLado *= Math.exp(-0.6 * dt) // solto, volta pro meio devagar
   // o nariz de lado (o drift) enquanto vira; o drift segue contando
   s.deriva += (virar * DRIFT.derivaHyper - s.deriva) * (1 - Math.exp(-5 * dt))
   passoDrift(vv, s.deriva, virar !== 0, V.vmax, dt, s.drift)
-  naVolta(s.hyperD, s.hyperLado, POSE)
-  s.x = POSE.x; s.z = POSE.z; s.y = POSE.y; s.incl = Math.min(POSE.incl, 1)
+  let l: number, y: number
+  if (s.ar) {
+    // no ar, na seção: a gravidade e as manobras do toque; pousa onde encostar
+    s.arT += dt
+    if (e.pulo) tocarTruque(s)
+    passoTruques(s, dt)
+    s.arVY -= G * dt
+    s.arL += s.arVL * dt; s.arY += s.arVY * dt
+    if (!dentro(s.arL, s.arY)) {
+      const p = perimetroDe(s.arL, s.arY), c = secao(p, SEC)
+      const f = pouso(s, agora)
+      s.hyperLado = p; s.hyperV = (s.arVL * c.tl + s.arVY * c.ty) * f; s.ar = false; s.arT = 0
+      l = c.l; y = c.y
+    } else { l = s.arL; y = s.arY }
+  } else {
+    let p = s.hyperLado
+    const noLeito = Math.abs(p) <= LEITO
+    if (e.pulo && !noLeito && !s.loop) {
+      s.loop = true; s.loopD = 0; s.hyperV = Math.sign(p) * H.loopHyper; s.total.paredes++
+      avisar(s, "LOOP", agora, 1)
+    }
+    if (s.loop) {
+      s.loopD += Math.abs(s.hyperV) * dt
+      if (noLeito && s.loopD > 2 * (Math.PI * CURVA / 2)) { s.loop = false; avisar(s, "LOOP!", agora, 1.4) }
+    } else if (virar) {
+      const alvo = -virar * (noLeito ? DRIFT.ladoHyper : H.ladoParedeHyper)
+      s.hyperV += (alvo - s.hyperV) * (1 - Math.exp(-4 * dt))
+    } else if (noLeito) {
+      s.hyperV *= Math.exp(-4 * dt)
+      p *= Math.exp(-0.6 * dt) // solto, volta pro meio devagar
+    } else {
+      s.hyperV -= G * H.gHyper * secao(p, SEC).ty * dt // solto na curva: escorrega de volta
+      s.hyperV *= Math.exp(-0.8 * dt)
+    }
+    p = embrulha(p + s.hyperV * dt)
+    const c = secao(p, SEC)
+    if (!s.loop && acimaDaBeira(p)) {
+      // passou da beira sem impulso: o pulinho
+      const k = H.empurraAr
+      s.ar = true; s.arT = 0; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++
+      s.arL = c.l; s.arY = c.y; s.arVL = s.hyperV * c.tl - c.ty * k; s.arVY = s.hyperV * c.ty + c.tl * k
+    }
+    s.hyperLado = p; l = c.l; y = c.y
+  }
+  naVolta(s.hyperD, 0, POSE)
+  const c = s.ar ? null : secao(s.hyperLado, SEC)
+  s.x = POSE.x + POSE.nx * l; s.z = POSE.z + POSE.nz * l; s.y = POSE.y + y; s.incl = 0
   s.yaw += ang(POSE.yaw + s.deriva - s.yaw) * (1 - Math.exp(-6 * dt))
-  s.vx = Math.sin(POSE.yaw) * vv; s.vz = Math.cos(POSE.yaw) * vv
-  s.ar = false
+  s.vx = Math.sin(POSE.yaw) * vv; s.vz = Math.cos(POSE.yaw) * vv; s.vy = 0
+  if (c) { s.ux = POSE.nx * -c.ty; s.uy = c.tl; s.uz = POSE.nz * -c.ty } else { s.ux = 0; s.uy = 1; s.uz = 0 }
+  s.muro = false
   s.onde = ondeEsta(s.x, s.z); s.nx = s.onde.nx; s.nz = s.onde.nz
   s.dist += vv * dt
   s.iVolta = indiceEm(s.hyperD)
   if (vv < DRIFT.saiHyper * DRIFT.fatorHyper * V.vmax) {
     s.hyper = false; s.hyperT = 0
     Object.assign(s.drift, memDrift())
+    // saiu fora do leito (na parede, no teto, no ar): cai no mundo e o ar resolve
+    if (s.ar || Math.abs(s.hyperLado) > LEITO) { s.ar = true; s.loop = false; s.vy = 0 }
+    s.hyperLado = 0; s.hyperV = 0
     avisar(s, "de volta", agora, 1.2)
   }
 }

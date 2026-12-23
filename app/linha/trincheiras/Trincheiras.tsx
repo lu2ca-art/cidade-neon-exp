@@ -46,7 +46,8 @@ import {
 import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
-import { AVENIDAS, COR_TORRE, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
+import { HALFPIPE, anguloTruque } from "./halfpipe"
+import { AVENIDAS, COR_TORRE, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
@@ -77,12 +78,18 @@ const CAM_ROTA = { frenteMin: 10, frenteVel: 0.6, frenteMax: 40, frenteHyper: 70
 const VER = NEVOA_LONGE + 20 // os pedaços mais longe que isto da câmera não desenham
 
 // (06/11) depois do final o rio corre: o "RIO SECO A" vira "RIO A"
+// (23/12) o balanço do piloto (pêndulo, rad) e a câmera do hyperlapse (o dono: "o
+// mundo corre; o piloto vai calmo, surfando a onda do espaço-tempo, balançando solto")
+const BALANCO = { normal: 0.18, hyper: 0.95, mola: 16, amort: 1.4, agacha: 0.86, velHyper: 7 } as const
+const CAM_HYPER = { segue: 2.2, olha: 3.5, rola: 0.12 } as const
+const EIXO_Z = new THREE.Vector3(0, 0, 1)
 function nomeDe(o: Estado["onde"]) { return o.tipo === "praca" ? NOME_SALAO[o.i] : FINAL_VIVO.feito ? NOME_AVENIDA[o.i].replace("SECO ", "") : NOME_AVENIDA[o.i] }
 
 const PORTOES = [LARGADA, ...CHECKPOINTS, CHEGADA]
 type Painel = { recordeAntes: number | null; fantasma: boolean; resultado: Corrida["resultado"]; parciais: number[] }
 
-function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase }: {
+function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mudouFase }: {
+  toque: React.MutableRefObject<boolean> // (23/12) o toque rápido (a manobra no ar, o impulso do loop): vale um passo
   rodada: number; st: React.MutableRefObject<Estado>; entrada: React.MutableRefObject<Entrada>; auto: boolean; parede: boolean; veiculo: Veiculo
   corrida: React.MutableRefObject<Corrida>; mudouFase: (f: Fase) => void
 }) {
@@ -116,8 +123,9 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
   const portaoMat = useRef<(THREE.MeshBasicMaterial | null)[]>([])
   const ultCp = useRef(-1)
   const acc = useRef(0)
-  const cam = useRef({ p: new THREE.Vector3(), olhar: new THREE.Vector3(), ok: false })
+  const cam = useRef({ p: new THREE.Vector3(), olhar: new THREE.Vector3(), ok: false, u: new THREE.Vector3(0, 1, 0) })
   const sonhoMarca = useRef(0)
+  const balanco = useRef({ a: 0, v: 0 })
   const luzes = useRef<THREE.Group>(null)
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), qy: new THREE.Quaternion(), n: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), alvo: new THREE.Vector3(), olha: new THREE.Vector3(), pose: { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } as Pose, fp: { x: 0, z: 0, y: 0, yaw: 0 }, m: new THREE.Matrix4(), f: new THREE.Vector3(), w: new THREE.Vector3(), r: new THREE.Vector3() }), [])
   const V = FISICA[veiculo]
@@ -153,7 +161,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     // (23/12) um portal do flashback aberto: a corrida (e o relógio) pausam
     if (MULTIVERSO.aberto) acc.current = 0
     while (acc.current >= PASSO) {
-      const ent = c.fase === "chegou" ? PARADO : auto ? piloto(s, !parede) : entrada.current
+      let ent = c.fase === "chegou" ? PARADO : auto ? piloto(s, !parede) : entrada.current
+      if (toque.current && !travado) { ent = { ...ent, pulo: true }; toque.current = false }
       passo(s, ent, PASSO, V, travado, c.fase === "livre" ? s.dist : c.tempo + (CONTAGEM - c.conta))
       if (c.fase !== "livre") passoCorrida(c, s, PASSO, veiculo, mudouFase)
       acc.current -= PASSO
@@ -178,6 +187,29 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
       tmp.q.setFromUnitVectors(tmp.up, tmp.n)
       tmp.qy.setFromAxisAngle(tmp.up, yaw)
       g.quaternion.copy(tmp.q).multiply(tmp.qy)
+      if (s.muro || s.ar || s.hyper) {
+        // (23/12, o half-pipe) de pé na superfície (a normal dela) e o nariz pra onde anda;
+        // no ar, a manobra do toque gira o corpo; no hyperlapse, o balanço solto do surfe
+        tmp.n.set(s.ux, s.uy, s.uz).normalize()
+        if (s.muro) tmp.f.set(s.vx, s.vy, s.vz); else tmp.f.set(Math.sin(yaw), 0, Math.cos(yaw))
+        tmp.f.addScaledVector(tmp.n, -tmp.f.dot(tmp.n))
+        if (tmp.f.lengthSq() < 1e-6) tmp.f.set(-tmp.n.y, tmp.n.x, 0)
+        tmp.f.normalize()
+        tmp.r.crossVectors(tmp.n, tmp.f).normalize()
+        tmp.f.crossVectors(tmp.r, tmp.n).normalize()
+        tmp.m.makeBasis(tmp.r, tmp.n, tmp.f)
+        g.quaternion.setFromRotationMatrix(tmp.m)
+        const ta = anguloTruque(s.truque)
+        if (ta) { tmp.w.set(s.truque!.tipo === "360" ? 0 : s.truque!.tipo === "MORTAL" ? 1 : 0, s.truque!.tipo === "360" ? 1 : 0, s.truque!.tipo === "PARAFUSO" ? 1 : 0); g.quaternion.multiply(tmp.qy.setFromAxisAngle(tmp.w, ta)) }
+      }
+      // o balanço (pêndulo): no hyperlapse, largo e solto, do tamanho que o jogador quiser
+      {
+        const b = balanco.current, alvo = steer() * (s.hyper ? BALANCO.hyper : BALANCO.normal), dd = Math.min(dtq, 0.05)
+        b.v += (BALANCO.mola * (alvo - b.a) - BALANCO.amort * b.v) * dd; b.a += b.v * dd
+        if (Math.abs(b.a) > 1e-3) g.quaternion.multiply(tmp.qy.setFromAxisAngle(EIXO_Z, -b.a))
+        const agacha = s.hyper ? BALANCO.agacha : 1
+        if (Math.abs(g.scale.y - agacha) > 1e-3) g.scale.y += (agacha - g.scale.y) * (1 - Math.exp(-dtq * 3))
+      }
       if (s.parede) {
         // T14: na parede, as rodas na parede e o nariz na direção em que anda (subindo ou descendo)
         tmp.f.set(Math.sin(yaw), 0, Math.cos(yaw))
@@ -240,20 +272,24 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     let cx = fx + (rx - fx) * wr, cz = fz + (rz - fz) * wr
     const cl = Math.hypot(cx, cz) || 1; cx /= cl; cz /= cl
     const longe = 6.2 + vc * 0.05 - wr * 1.4
-    tmp.alvo.set(x - cx * longe, y + 2.4 + vc * 0.012 - wr * 0.9, z - cz * longe)
+    // (23/12, o half-pipe) "em cima" do piloto é a normal da superfície (na parede, no teto)
+    const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 2.4 + vc * 0.012 - wr * 0.9
+    tmp.alvo.set(x - cx * longe + camU.x * alto, y + camU.y * alto, z - cz * longe + camU.z * alto)
     const oc = ondeEsta(tmp.alvo.x, tmp.alvo.z)
     if (oc.e > 1.5) { tmp.alvo.x -= oc.nx * (oc.e - 1.5); tmp.alvo.z -= oc.nz * (oc.e - 1.5) }
     tmp.alvo.y = Math.min(TETO - 1, Math.max(tmp.alvo.y, perfil(Math.min(oc.e, 1.5)).y + 1.4))
-    tmp.olha.set(x + fx * 5, y + 1.3, z + fz * 5)
+    tmp.olha.set(x + fx * 5 + camU.x * 1.3, y + camU.y * 1.3, z + fz * 5 + camU.z * 1.3)
     if (wr > 0) { const lf = CAM_ROTA.olha; tmp.olha.lerp(tmp.r.set(x + rx * lf, Math.max(y, ry) + 1.1, z + rz * lf), wr) }
     if (par) { tmp.alvo.set(par.x + par.nx * PAREDE_ABERTA.d, par.y, par.z + par.nz * PAREDE_ABERTA.d); tmp.olha.set(par.x, par.y, par.z) }
-    const cm = cam.current, kk = 1 - Math.exp(-dtq * 7)
+    // (23/12, o dono: "o mundo corre; o piloto, calmo") no hyperlapse a câmera segue devagar
+    const cm = cam.current, kk = 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.segue : 7))
     // (21/12) a câmera suaviza em relação ao piloto (não ao mundo): a 1000 m/s
     // ela ficaria 140 m pra trás. cm.p/cm.olhar = onde está em relação a (x, y, z)
     tmp.alvo.x -= x; tmp.alvo.y -= y; tmp.alvo.z -= z; tmp.olha.x -= x; tmp.olha.y -= y; tmp.olha.z -= z
     if (!cm.ok) { cm.p.copy(tmp.alvo); cm.olhar.copy(tmp.olha); cm.ok = true }
-    cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * 12))
+    cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha : 12)))
     camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
+    if (s.hyper) camera.rotateZ(balanco.current.a * CAM_HYPER.rola) // inclina de leve junto com o balanço
     // só os pedaços perto da câmera desenham (o resto já sumiu na névoa)
     for (let i = 0; i < pedacos.length; i++) {
       const gr = grupos.current[i]; if (!gr) continue
@@ -266,7 +302,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
   })
 
   const s = st.current
-  const vel = () => Math.hypot(st.current.vx, st.current.vz)
+  // (23/12) no hyperlapse o piloto desliza calmo (a animação não sente os 300 m/s)
+  const vel = () => st.current.hyper ? BALANCO.velHyper : Math.hypot(st.current.vx, st.current.vz)
   const steer = () => (entrada.current.esq ? 1 : 0) - (entrada.current.dir ? 1 : 0)
   const noAr = () => st.current.ar
   // (21/12) as manobras saíram (voltam na fase 2: skate parks, surf)
@@ -371,6 +408,7 @@ export type NoJogo = { missao: string | null; onSubir: (correu: boolean) => void
 export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const st = useRef<Estado>(estadoInicial())
   const entrada = useRef<Entrada>({ frente: false, re: false, esq: false, dir: false, pulo: false, jato: false })
+  const toque = useRef(false)
   const corrida = useRef<Corrida>(corridaInicial("escolha"))
   const [auto, setAuto] = useState(false)
   const [parede, setParede] = useState(false)
@@ -480,22 +518,30 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   // acelerador automático; ↑ frente, ↓ freia e, parado, dá ré; ←/→ vira.
   // No toque: a metade esquerda/direita da tela vira, as duas juntas freiam (e ré)
   const teclas = useRef({ cima: false, baixo: false, esq: false, dir: false })
-  const toques = useRef(new Map<number, "esq" | "dir">())
+  const toques = useRef(new Map<number, { lado: "esq" | "dir"; t0: number }>())
   const memToque = useRef<MemToque>({ freou: false })
   const recalcular = () => {
-    const l = [...toques.current.values()]
+    // (23/12, o half-pipe) na parede e no ar, um dedo só vira depois de HALFPIPE.toqueMax
+    // (antes disso pode ser o toque da manobra / do loop); no chão vira na hora
+    const s = st.current, agora = performance.now(), solto = s.muro || s.ar || (s.hyper && Math.abs(s.hyperLado) > LEITO)
+    const l = [...toques.current.values()].filter((q) => !solto || agora - q.t0 >= HALFPIPE.toqueMax * 1000).map((q) => q.lado)
     entrada.current = entradaControle(l.includes("esq"), l.includes("dir"), teclas.current, Math.hypot(st.current.vx, st.current.vz), memToque.current)
   }
   const tocou = (e: React.PointerEvent, solta: boolean) => {
-    if (solta) toques.current.delete(e.pointerId)
+    if (solta) {
+      // soltou rápido, com um dedo só: o TOQUE (os dois lados juntos seguem sendo o freio)
+      const q = toques.current.get(e.pointerId)
+      if (q && toques.current.size === 1 && performance.now() - q.t0 < HALFPIPE.toqueMax * 1000) toque.current = true
+      toques.current.delete(e.pointerId)
+    }
     else if (tocarPortal(e.clientX, e.clientY, window.innerWidth, window.innerHeight)) { e.preventDefault(); return } // (23/12) um portal do flashback
-    else { e.preventDefault(); toques.current.set(e.pointerId, e.clientX < window.innerWidth / 2 ? "esq" : "dir"); setIntro(false) }
+    else { e.preventDefault(); toques.current.set(e.pointerId, { lado: e.clientX < window.innerWidth / 2 ? "esq" : "dir", t0: performance.now() }); setTimeout(recalcular, HALFPIPE.toqueMax * 1000 + 15); setIntro(false) }
     recalcular()
   }
   useEffect(() => {
     recalcular()
     const mapa: Record<string, keyof typeof teclas.current> = { ArrowUp: "cima", KeyW: "cima", ArrowDown: "baixo", KeyS: "baixo", ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir" }
-    const f = (v: boolean) => (ev: KeyboardEvent) => { const k = mapa[ev.code]; if (!k) return; ev.preventDefault(); teclas.current[k] = v; recalcular(); if (v) setIntro(false) }
+    const f = (v: boolean) => (ev: KeyboardEvent) => { if (ev.code === "Space") { ev.preventDefault(); if (v && !ev.repeat) toque.current = true; return } const k = mapa[ev.code]; if (!k) return; ev.preventDefault(); teclas.current[k] = v; recalcular(); if (v) setIntro(false) }
     const d = f(true), u = f(false)
     window.addEventListener("keydown", d); window.addEventListener("keyup", u)
     return () => { window.removeEventListener("keydown", d); window.removeEventListener("keyup", u) }
@@ -586,7 +632,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     <div className={`tr-raiz${noJogo ? " is-jogo" : ""}${subindo ? " is-subindo" : ""}`}>
       {/* (revisão 6) no terror o Canvas dos túneis sai (um WebGL só no iPhone); o terror termina sempre subindo */}
       {!terror && <Canvas className="tr-cvs" onPointerDown={(e) => { tocarPortal(e.clientX, e.clientY, window.innerWidth, window.innerHeight) }} frameloop={noJogo?.pausado || noQuarto ? "never" : "always"} dpr={fixa ?? DPR.v ?? 1} gl={{ antialias: false, powerPreference: "high-performance", stencil: false }} camera={{ fov: 66, near: 0.1, far: NEVOA_LONGE + 60 }}>
-        <Mundo rodada={rodada} st={st} entrada={entrada} auto={auto} parede={parede} veiculo={veiculo} corrida={corrida} mudouFase={mudouFase} />
+        <Mundo rodada={rodada} st={st} entrada={entrada} toque={toque} auto={auto} parede={parede} veiculo={veiculo} corrida={corrida} mudouFase={mudouFase} />
         {/* (06/11) o mundo depois: a água nos rios (só com o final feito) */}
         <RioDepois />
         {/* (06/11) a entrada do elevador modelada em cada torre (disco/Elevadores3D.tsx; só perto) */}

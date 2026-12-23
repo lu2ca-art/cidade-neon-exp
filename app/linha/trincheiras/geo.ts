@@ -12,9 +12,11 @@ import {
   type Avenida, type Caixa, type P2, type Salao,
 } from "./mapa"
 import { GRAFITES } from "../grafite/grafites"
+import { HALFPIPE } from "./halfpipe"
 import type { Grafite, TagLivre } from "../grafite/tipos"
 import { MAX_PAREDES } from "../grafite/paredes"
 
+const RT_TETO = HALFPIPE.raioTeto
 const BEIRA = 4 // a laje do teto pra fora da parede
 const ALTO_TORRE = 160
 
@@ -481,6 +483,12 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
       if (!noLeito) L.concreto.push(fita(pts, nrm, lo, hi, a.l, b.l, a.y, b.y, a.c))
     }
     L.chao.push(fita(pts, nrm, lo, hi, -LEITO, LEITO, 0, 0, LEITO_COR))
+    // (23/12, o half-pipe) a curva de cima: a parede em pé vira o vidro arredondada (dá pra
+    // dar a volta pelo teto). Fica por dentro da quina de antes (que segue fechando as bocas)
+    for (const l of [-1, 1]) for (let j = 0; j < 6; j++) {
+      const a0 = (j / 6) * Math.PI / 2, a1 = ((j + 1) / 6) * Math.PI / 2, c0 = MEIA - RT_TETO
+      L.concreto.push(fita(pts, nrm, lo, hi, l * (c0 + RT_TETO * Math.cos(a0)), l * (c0 + RT_TETO * Math.cos(a1)), TETO - RT_TETO + RT_TETO * Math.sin(a0), TETO - RT_TETO + RT_TETO * Math.sin(a1), ALTO_COR))
+    }
     // o vidro: o sol passa pela areia em manchas
     const sol = (k: number) => { const v = 0.5 + 0.5 * Math.sin(k * 0.07 + av.i) * Math.sin(k * 0.023 + 1.3); return C("#ff9a3c").multiplyScalar(0.02 + v * 0.07 + h3(av.i, k, 11) * 0.015) }
     L.vidro.push(fita(pts, nrm, lo, hi, -MEIA, MEIA, TETO, TETO, sol))
@@ -509,7 +517,7 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
   for (let k = Math.max(ka, 10); k < Math.min(kb, pts.length - 10); k += 2) {
     if (k < k0 || k >= k1 || h3(av.i, k, 1) > 0.5) continue
     const r = rnd(av.i * 100003 + k), pt = pts[k], n = nrm[k]
-    const lado = r() < 0.5 ? -1 : 1, l = lado * (MEIA - r() * 9)
+    const lado = r() < 0.5 ? -1 : 1, l = lado * (MEIA - RT_TETO - r() * 7) // (23/12) só no vidro (a curva de cima fica livre pro loop)
     raiz(L.raizes, pt.x + n.x * l, pt.z + n.z * l, TETO, 2 + r() * 6.5, 0.8 + r() * 1.8, r)
   }
   // a poeira no ar (a luz do vidro batendo)
