@@ -6148,6 +6148,22 @@ function CenaBase({
         const tempoAr = j.tAr
         j.ar = false
         j.arPitch = 0
+        // (24/12, o dono: "quando eu cair numa rampa, na cratera por exemplo, a velocidade
+        // é aumentada, um embalo") pousou num declive no sentido da descida: a queda vira
+        // velocidade pra frente (vooFisica.ts, EMBALO_RAMPA). Vale no chão (voo) e na pista
+        if (MD && j.v > 0 && !j.chegadaCasa && !j.conduz) {
+          let decl = a.ty
+          if (j.voo && !pouso && j.wx !== undefined) {
+            const sx = Math.sin(j.rumo ?? 0), sz = Math.cos(j.rumo ?? 0)
+            decl = (MD.chaoEm(j.wx + sx * 2, j.wz! + sz * 2) - MD.chaoEm(j.wx, j.wz!)) / 2
+          }
+          const nv = embaloDoPouso(j.v, j.vy, decl)
+          if (nv > j.v + 0.5) {
+            const g = nv - j.v
+            j.v = nv; j.embalo = (j.embalo ?? 0) + g
+            if (g > 4) ev.popup(`embalo · +${Math.round(g * 3.6)} km/h`, "#5dffa0")
+          }
+        }
         j.y = yPista
         j.shake = Math.max(j.shake, Math.min(1.2, 0.3 + tempoAr))
         // pousou de um pulo: um empurrão pra frente (o embalo do inFamous) e um respiro antes do próximo
