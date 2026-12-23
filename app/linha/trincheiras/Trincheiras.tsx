@@ -27,7 +27,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import * as THREE from "three"
 import { Cinema } from "@/app/linha/estrada/Cinema"
 import { Patinador } from "@/app/linha/estrada/Patins"
@@ -62,7 +62,8 @@ import { FOV_PAREDE, PAREDE_ABERTA } from "./atlasParedes"
 import { ParedesPintadas } from "./ParedesPintadas"
 import { PalcoTuneis } from "./PalcoTuneis"
 import { BRISA, brisaEm, noSonho, suave } from "../brisa/brisa"
-import { MULTIVERSO, tocarPortal } from "../brisa/multiverso"
+import { MULTIVERSO, ouvirMultiverso, tocarPortal } from "../brisa/multiverso"
+import { SalaMultiverso } from "../brisa/SalaMultiverso"
 import { FitaRota } from "./FitaRota"
 import { TunelCosmico } from "../brisa/TunelCosmico"
 import { DRIFT } from "./drift"
@@ -154,7 +155,9 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
       if (c.fase !== "livre") passoCorrida(c, s, PASSO, veiculo, mudouFase)
       acc.current -= PASSO
     }
-    somPatins.current?.atualizar(Math.hypot(s.vx, s.vz) / V.vmax, !s.ar && !travado, s.ar)
+    // (23/12) no multiverso as rodas calam (a corrida está parada)
+    if (MULTIVERSO.aberto) somPatins.current?.atualizar(0, false, false)
+    else somPatins.current?.atualizar(Math.hypot(s.vx, s.vz) / V.vmax, !s.ar && !travado, s.ar)
     const k = acc.current / PASSO
     const x = s.ant.x + (s.x - s.ant.x) * k, z = s.ant.z + (s.z - s.ant.z) * k, y = s.ant.y + (s.y - s.ant.y) * k
     let dy = s.yaw - s.ant.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy))
@@ -382,6 +385,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const [terror, setTerror] = useState<number | null>(null)
   const [viuTerror, setViuTerror] = useState(false)
   useEffect(() => { setViuTerror(terrorVisto()) }, []) // eslint-disable-line react-hooks/set-state-in-effect -- o save, no cliente
+  // (23/12) dentro do quarto do multiverso os túneis nem desenham (a corrida já está pausada)
+  const noQuarto = useSyncExternalStore(ouvirMultiverso, () => MULTIVERSO.fase === "dentro", () => false)
   const [painel, setPainel] = useState<Painel>({ recordeAntes: null, fantasma: false, resultado: null, parciais: [] })
   const velRef = useRef<HTMLSpanElement>(null)
   const ondeRef = useRef<HTMLSpanElement>(null)
@@ -570,7 +575,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   return (
     <div className={`tr-raiz${noJogo ? " is-jogo" : ""}${subindo ? " is-subindo" : ""}`}>
       {/* (revisão 6) no terror o Canvas dos túneis sai (um WebGL só no iPhone); o terror termina sempre subindo */}
-      {!terror && <Canvas className="tr-cvs" onPointerDown={(e) => { tocarPortal(e.clientX, e.clientY, window.innerWidth, window.innerHeight) }} frameloop={noJogo?.pausado ? "never" : "always"} dpr={fixa ?? DPR.v ?? 1} gl={{ antialias: false, powerPreference: "high-performance", stencil: false }} camera={{ fov: 66, near: 0.1, far: NEVOA_LONGE + 60 }}>
+      {!terror && <Canvas className="tr-cvs" onPointerDown={(e) => { tocarPortal(e.clientX, e.clientY, window.innerWidth, window.innerHeight) }} frameloop={noJogo?.pausado || noQuarto ? "never" : "always"} dpr={fixa ?? DPR.v ?? 1} gl={{ antialias: false, powerPreference: "high-performance", stencil: false }} camera={{ fov: 66, near: 0.1, far: NEVOA_LONGE + 60 }}>
         <Mundo rodada={rodada} st={st} entrada={entrada} auto={auto} parede={parede} veiculo={veiculo} corrida={corrida} mudouFase={mudouFase} />
         {/* (06/11) o mundo depois: a água nos rios (só com o final feito) */}
         <RioDepois />
@@ -584,6 +589,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         <Cinema maxLente={QUALIDADE.lente} />
         <TunelCosmico apagaMundo />
       </Canvas>}
+      {/* (23/12) o quarto do LU2CA, atrás dos portais do flashback do hyperlapse */}
+      <SalaMultiverso />
       <div className="tr-hud">
         {volta
           ? linkSubir(correu, "tr-voltar", "↑ subir pro subúrbio")
