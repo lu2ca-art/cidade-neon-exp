@@ -38,7 +38,7 @@ import { MODELOS, montarModelos } from "./carros"
 import { FloresAsfalto } from "./FloresAsfalto"
 import { POR_VEZ, guardarFlores, levaDe, lerFlores, type FlorAsfalto } from "./floresDaRua"
 import { geoRelevoRede, montarMundoRede, type MundoRede } from "./mundoRede"
-import { V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as naEspiralParte, naTorre, naTorreDaPonta, type AnelDisco, type MundoDisco, type SinaisEspiral } from "./mundoDisco"
+import { NA_MARGEM, V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as naEspiralParte, naTorre, naTorreDaPonta, type AnelDisco, type MundoDisco, type SinaisEspiral } from "./mundoDisco"
 import { ANEL_CFG, linhasNoAnel } from "./anel"
 import { irTorreAgora, limparIrTorre } from "../parteTeste"
 import { TorreCentral } from "./Torre"
@@ -181,6 +181,8 @@ import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
 import { CupulaVidro } from "../chuva/CupulaVidro"
 import { barreiraCupula } from "../chuva/cupula"
+import { SOLIDOS, SOLIDO_BATEU, baterCupula, baterSolidos, montarSolidos, tetoSolido, type Solidos } from "../disco/solidos"
+import { pieresDoMundo } from "./pier"
 // (LU2CA 23/12) o drone da D-Bee não sobe mais sozinho nas dunas (true volta como era)
 const DRONE_SOZINHO: boolean = false
 
@@ -532,6 +534,33 @@ type Jogo = {
 // primeiro toque. Devolve true no primeiro toque (o baque, o som, a faísca)
 // o prédio da última batida (o mais fundo), pra saber o lado de contornar
 const BATEU_EM = { x: 0, z: 0, k: 0 }
+// (24/12) os sólidos do mapa-disco (disco/solidos.ts): o empurrão sai aqui, sem alocar por quadro
+const EMP_SOL = new Float64Array(6)
+const EMP_SOL2: [number, number] = [0, 0]
+/** (24/12) bate nos sólidos (lugares, píeres, canos, centrais, torneiras, torres) e na casca da
+ *  cúpula: empurra j.wx/j.wz (e j.y na cúpula), tira a velocidade contra a parede (o grudar:
+ *  desliza) e devolve se foi uma batida nova (pra vibrar) */
+function baterNosSolidos(S: Solidos, j: Jogo, dt: number): boolean {
+  if (j.wx === undefined || j.wz === undefined) return false
+  let novo = false
+  if (baterSolidos(S, j.wx, j.wz, j.y, 1.6, EMP_SOL)) {
+    j.wx += EMP_SOL[0]; j.wz += EMP_SOL[1]
+    const k = SOLIDO_BATEU.k
+    BATEU_EM.x = S.d[k + 1]; BATEU_EM.z = S.d[k + 2]
+    EMP_SOL2[0] = EMP_SOL[0]; EMP_SOL2[1] = EMP_SOL[1]
+    novo = grudar(j, EMP_SOL2, dt) || novo
+  }
+  if (baterCupula(S, j.wx, j.wz, j.y, 1.6, EMP_SOL)) {
+    j.wx += EMP_SOL[0]; j.wz += EMP_SOL[1]; j.y += EMP_SOL[2]
+    // a parte vertical: não entra na casca (desce nela por cima, sobe nela por baixo)
+    const ny = EMP_SOL[5]
+    if (j.vy * ny < 0) j.vy -= j.vy * ny * ny
+    BATEU_EM.x = TORRE_CHUVA.x; BATEU_EM.z = TORRE_CHUVA.z
+    const h = Math.hypot(EMP_SOL[0], EMP_SOL[1])
+    if (h > 1e-4) { EMP_SOL2[0] = EMP_SOL[0]; EMP_SOL2[1] = EMP_SOL[1]; novo = grudar(j, EMP_SOL2, dt) || novo }
+  }
+  return novo
+}
 // (21/12) f: o tanto do rebote (1 nos prédios; LIXO_CFG.rebote no lixo, que é menor)
 function grudar(j: Jogo, emp: [number, number], dt: number, f = 1): boolean {
   const L = Math.hypot(emp[0], emp[1])
@@ -4959,6 +4988,23 @@ function CenaBase({
       return bateu ? [ex, ez] : null
     }
   }, [cidade])
+  // (24/12, o dono: "não quero atravessar nada") os sólidos do mapa-disco: lugares, píeres,
+  // canos e casas das centrais, torneiras, torres e a casca da cúpula (disco/solidos.ts)
+  const solidos = useMemo(() => {
+    if (!("disco" in M)) return null
+    const Md = M as MundoDisco
+    const lugaresPista: { id: string; x: number; z: number; y: number; rumo: number }[] = []
+    for (const k of Object.keys(NA_MARGEM)) {
+      const id = k.replace("lugar:", "") as LugarId, l = LUGARES[id]
+      if (!l) continue
+      try { const p = poseLugar(M, l); lugaresPista.push({ id, x: p.centro.x, z: p.centro.z, y: p.chao, rumo: p.rumo }) } catch { /* sem pose: fica sem caixa */ }
+    }
+    let pieres: ReturnType<typeof pieresDoMundo> = []
+    try { pieres = pieresDoMundo(Md) } catch { /* sem píer */ }
+    const S = montarSolidos(Md, { pieres, lugaresPista })
+    if (process.env.NODE_ENV !== "production") (window as unknown as Record<string, unknown>).__solidos = S
+    return S
+  }, [M])
   // (leveza A) no módulo também: ao remontar, o trânsito segue de onde estava
   const trafego = useMemo(() => guardado("trafego", M, "", () => {
     // (06/10: o dobro de carros; batida arremessa pro lado — vx, voo, giro)
@@ -5707,7 +5753,9 @@ function CenaBase({
         }
       } else j.dRaspa = Math.max(0, j.dRaspa - dt)
       j.wx = nx; j.wz = nz
-      const pr = MR.projetar(nx, nz, j.y, sx, cz)
+      // (24/12) os sólidos do mapa-disco também no chão das ruas
+      if (solidos && !j.hyper && baterNosSolidos(solidos, j, dt)) vib(10)
+      const pr = MR.projetar(j.wx, j.wz, j.y, sx, cz)
       if (pr) {
         if (pr.via !== j.via) { j.via = pr.via; trocou = true; j.pegos.clear() }
         j.u = pr.u; j.x = pr.x; j.livreFora = Math.abs(pr.x) > pr.meia + 3
@@ -6058,7 +6106,9 @@ function CenaBase({
         // (23/12, o dono: "impenetrável por enquanto") a cúpula da central barra no chão:
         // Kombi, moto e patins batem na base e deslizam (o mesmo grudar dos prédios). Voando
         // acima da altura da barreira ou nas pistas (as vias), passa. Intangível no hyperlapse
-        const embC = j.hyper || j.chegadaCasa ? null : barreiraCupula(TORRE_CHUVA.x, TORRE_CHUVA.z, j.wx, j.wz, j.y, MD.chaoEm(j.wx, j.wz), 1.6, dt)
+        // (24/12) a casca sólida da cúpula (disco/solidos.ts) substitui esta barreira do chão
+        if (solidos && !j.hyper && !j.chegadaCasa && baterNosSolidos(solidos, j, dt)) vib(10)
+        const embC = j.hyper || j.chegadaCasa || (solidos && SOLIDOS.ligado && SOLIDOS.cupula) ? null : barreiraCupula(TORRE_CHUVA.x, TORRE_CHUVA.z, j.wx, j.wz, j.y, MD.chaoEm(j.wx, j.wz), 1.6, dt)
         if (embC) {
           j.wx += embC[0]; j.wz += embC[1]
           BATEU_EM.x = TORRE_CHUVA.x; BATEU_EM.z = TORRE_CHUVA.z
@@ -6070,6 +6120,8 @@ function CenaBase({
         // no ar a direção é só do player. Pousa onde cair: numa pista (acesa ou
         // apagada) ou nas dunas
         yPista = pouso ? pouso.y : MD.chaoEm(j.wx, j.wz) // (sem pista embaixo: as dunas)
+        // (24/12) em cima de um sólido (telhado de lugar, deck do píer, cano, casa da central) dá pra pousar
+        if (solidos && !j.hyper) { const tS = tetoSolido(solidos, j.wx, j.wz, j.y); if (tS !== null && tS > yPista) { yPista = tS; pouso = null } }
       }
     }
     if (j.encaixar) { j.ar = false; j.y = yPista; j.vy = 0 } // teleporte (dev)
