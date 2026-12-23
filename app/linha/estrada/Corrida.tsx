@@ -1803,7 +1803,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         const l = CHAO_LUGARES[id], r2 = RAIO2_ENTRADA[id]
         let perto: boolean, longe: boolean
         if (alvoPt && id === alvoChao && a) {
-          perto = chegouNoAlvo({ chao: id }, alvoPt, a.x, a.y, a.z) === "sim" || (noChao && !j.ar && pertoDoChao(id, j.wx!, j.wz!))
+          perto = chegouNoAlvo({ chao: id }, alvoPt, a.x, a.y, a.z) === "sim" || (noChao && (id === "tuneis" ? pertoDoChao(id, j.wx!, j.wz!, j.y) : !j.ar && pertoDoChao(id, j.wx!, j.wz!)))
           longe = Math.hypot(a.x - alvoPt.x, a.z - alvoPt.z) > CHEGADA_MISSAO.chao * 2.5
         } else if (r2 && id !== alvoChao) {
           // (23/12) a entrada automática: o raio generoso, ao quadrado, e a saída a 1,5x
@@ -1813,7 +1813,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           longe = d2 > r2.sai
         } else {
           if (!noChao) continue
-          perto = pertoDoChao(id, j.wx!, j.wz!) && !j.ar
+          // (23/12) a boca do cano vale no ar também (a 140 km/h a Kombi passa voando por ela)
+          perto = id === "tuneis" ? pertoDoChao(id, j.wx!, j.wz!, j.y) : pertoDoChao(id, j.wx!, j.wz!) && !j.ar
           longe = !pertoDoChao(id, j.wx!, j.wz!) && (id === "tuneis" || Math.hypot(j.wx! - l.x, j.wz! - l.z) > RAIO_CHAO * 3)
         }
         if (longe) dentro.delete(id)

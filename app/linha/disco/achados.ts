@@ -39,8 +39,9 @@ export const RAIO_AGUA = 11
 export const chaoDentro = new Set<string>()
 
 // chegou? a boca do túnel só lá embaixo, na frente da porta; as peças, passando perto
-export function pertoDoChao(id: LugarChao, x: number, z: number) {
-  if (id === "tuneis") return naBoca(x, z)
+// (23/12) y: a altura de quem chega; a boca do cano vale também no ar (chao.ts, ENTRADA_CANO)
+export function pertoDoChao(id: LugarChao, x: number, z: number, y?: number) {
+  if (id === "tuneis") return naBoca(x, z, y)
   const l = CHAO_LUGARES[id]
   return Math.hypot(x - l.x, z - l.z) < (ehPeca(id) ? RAIO_PECA : ehAgua(id) ? RAIO_AGUA : RAIO_CHAO)
 }
