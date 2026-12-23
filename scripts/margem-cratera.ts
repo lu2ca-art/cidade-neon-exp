@@ -34,4 +34,8 @@ const P = pieresDoMundo(M)
 let minP = Infinity
 for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) minP = Math.min(minP, Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z))
 console.log(`píeres: ${P.length}, menor distância entre dois: ${Math.round(minP)} m`)
-for (const p of P) console.log(`  píer ${p.id}: ${Math.round(p.x)}, ${Math.round(p.z)} ${p.livre ? "" : "(embaixo de pista)"}`)
+console.log("lugar | lugar x,z | início do píer x,z | até o lugar (m) | comp (m) | deck y | pista por cima (folga m) | giro° | ok")
+for (const p of P) {
+  const l = pts.find((q) => q.id === p.id) ?? { x: NaN, z: NaN }
+  console.log(`  ${p.id} | ${Math.round(l.x)}, ${Math.round(l.z)} | ${Math.round(p.x)}, ${Math.round(p.z)} | ${Math.round(Math.hypot(p.x - l.x, p.z - l.z))} | ${Math.round(p.comp)} | ${p.y.toFixed(1)} | ${p.folga === null ? "não" : p.folga.toFixed(1)} | ${p.girou} | ${p.livre ? "ok" : "BLOQUEADO"}`)
+}
