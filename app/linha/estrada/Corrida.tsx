@@ -178,6 +178,7 @@ import { enferrujada } from "../disco/quebra"
 import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
+import { CupulaVidro } from "../chuva/CupulaVidro"
 // (LU2CA 23/12) o drone da D-Bee não sobe mais sozinho nas dunas (true volta como era)
 const DRONE_SOZINHO: boolean = false
 
@@ -7733,6 +7734,8 @@ function CenaBase({
       <TunelCosmico />
       {/* (21/12) a parede da chuva tóxica, vista de longe (chuva/ChuvaToxica) */}
       {"disco" in M && <ChuvaToxica />}
+      {/* (23/12) a cúpula de vidro da central: a chuva cai do óculo dela (chuva/CupulaVidro) */}
+      {"disco" in M && <CupulaVidro />}
     </>
   )
 }

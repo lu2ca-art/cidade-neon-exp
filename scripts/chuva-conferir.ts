@@ -10,6 +10,7 @@ import { SEM_PILAR_TORRE_M } from "../app/linha/estrada/mapaCratera"
 import { CUPULA, raioDoFunil, yDaCupula } from "../app/linha/chuva/cupula"
 import { chaoEm } from "../app/linha/estrada/chao"
 import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
+import { montarCupula } from "../app/linha/chuva/CupulaVidro"
 
 let falhas = 0
 const ok = (cond: boolean, msg: string) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if (!cond) falhas++ }
@@ -79,6 +80,16 @@ ok(C.raio + C.borda < CUPULA.raio, `o lago (${C.raio} + ${C.borda} m) cabe dentr
 const bocaPerto = Math.min(...LAGO.bocas.rumos.map((_, n) => bocaDoLago(n).d))
 ok(CUPULA.raio + 60 < bocaPerto, `a cúpula (${CUPULA.raio} m) para antes das bocas (a mais perto a ${bocaPerto.toFixed(0)} m)`)
 ok((yDaCupula(cen.raio) ?? 0) > cen.topo + 25, `a cúpula passa por cima da rotatória (a ${(yDaCupula(cen.raio) ?? 0).toFixed(0)} m em r ${cen.raio}, a pista a ${cen.topo})`)
+
+{
+  // a cúpula montada: leve (treliça + vidro, 2 malhas) e a base pisando no chão
+  const g = montarCupula(), nt = g.trelica.attributes.position.count / 3, nv = g.vidro.attributes.position.count / 3
+  ok(nt + nv < 12000, `a cúpula: ${nt} triângulos de treliça + ${nv} de vidro (limite 12 mil)`)
+  const P = g.vidro.attributes.position.array as ArrayLike<number>
+  let pior = 0
+  for (let i = 0; i < P.length; i += 3) if (Math.hypot(P[i] - TORRE_CHUVA.x, P[i + 2] - TORRE_CHUVA.z) > CUPULA.raio - 1) pior = Math.max(pior, Math.abs(P[i + 1] - chaoEm(P[i], P[i + 2])))
+  ok(pior < 2, `a base da cúpula encosta no chão em toda volta (pior ${pior.toFixed(1)} m)`)
+}
 
 // 5) quem atravessa se lasca: indo da beira até a torre, a Kombi quebra
 definirKombiPresa(false); zerarChuva()
