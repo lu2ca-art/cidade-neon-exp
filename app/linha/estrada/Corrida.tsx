@@ -86,6 +86,7 @@ import { COL_PASSO, Campo, ehLixo, temCampo, type ToqueCampo } from "../disco/Ca
 import { guitarLivre } from "../disco/capsula"
 import { episodiosAbertos, luzDosEpisodios } from "../disco/episodios"
 import { MISSOES13, feita13, type MissaoId } from "../disco/portas"
+import { propagandaDoLugar, type Propaganda as PropagandaDados } from "../disco/propagandaLugares"
 import { RachasCena, RachasHud, novoEstadoRacha, type EstadoRacha } from "../disco/Rachas"
 import { CorridaRuaCena, CorridaRuaHud } from "../disco/CorridaDeRua"
 import { CORRIDA_RUA_CFG, RUA, naVoltaRua, type PoseRua, type ResultadoRua } from "../disco/corridaRua"
@@ -679,6 +680,9 @@ const MetroFugaDentro = dynamic(() => import("../disco/MetroFuga").then((m) => m
 const MapaCartoes = dynamic(() => import("../disco/MapaCartoes").then((m) => m.MapaCartoes), { ssr: false })
 // (18/11) o mapa novo (o disco de vinil em 3D, public/mapa-ilustrado): o "mapa" abre ele; a feira segue nos cartões
 const MapaNovo = dynamic(() => import("../disco/MapaNovo").then((m) => m.MapaNovo), { ssr: false })
+// (23/12, o dono) o mapa em foco (o menuzinho dos lugares) e a propaganda de quem está chegando
+const MapaFoco = dynamic(() => import("../disco/MapaFoco").then((m) => m.MapaFoco), { ssr: false })
+const Propaganda = dynamic(() => import("../disco/Propaganda").then((m) => m.Propaganda), { ssr: false })
 type Viagem9 = { h: ViagemLinha9; dest: number | null; rotulo: string; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null }
 const PERTO_9: number[] = []
 
@@ -706,7 +710,14 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const [marca, setMarca] = useState<Marca | null>(null)
   // (16/11) o mapa ilustrado com os cartões (disco/MapaCartoes.tsx): "mapa" abre na camada de onde
   // ele está, "feira" na lista dos cartões (o ícone do holo). null = fechado (nem montado)
-  const [cartoesAba, setCartoesAba] = useState<"mapa" | "feira" | null>(null)
+  // (23/12, o dono) "foco": o primeiro clique no minimapa apaga o resto e abre o menuzinho dos lugares
+  // (disco/MapaFoco.tsx); o segundo abre o mapa completo; sair volta ao normal
+  const [cartoesAba, setCartoesAba] = useState<"foco" | "mapa" | "feira" | null>(null)
+  useEffect(() => { document.documentElement.classList.toggle("cn-mapa-foco", cartoesAba === "foco"); return () => document.documentElement.classList.remove("cn-mapa-foco") }, [cartoesAba])
+  // (23/12, o dono) a propaganda do lugar volta quando a Kombi está chegando nele
+  const [propChegando, setPropChegando] = useState<PropagandaDados | null>(null)
+  const historiaPropRef = useRef<HistoriaDisco | null>(null)
+  useEffect(() => { historiaPropRef.current = historia ?? null }, [historia])
   // (19/11, o dono) escolheu a missão na feira: o mapa abre com ela marcada
   const [missaoNoMapa, setMissaoNoMapa] = useState<MissaoId | null>(null)
   // os ANÉIS (17/10, mapa 2.0): cada 100 que você pega viram duas viagens
@@ -1896,7 +1907,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         if (!conferirDestaque(id, j.wx!, j.wz!, lx, lz, raio, forte)) continue
         const Md = M as MundoDisco
         mostrarDestaque(id, forte, lx, Md.chaoEm(lx, lz), lz, l.cor, lanternaDoLugar(Md, id))
-        if (ANIM_CHEGADA.destaque.notch) notch(l.nome.toLowerCase(), l.cor)
+        if (ANIM_CHEGADA.destaque.notch && !forte) notch(l.nome.toLowerCase(), l.cor)
+        // (23/12, o dono) chegando no lugar da missão: a propaganda dele volta (no lugar do nome no notch)
+        if (forte && historiaPropRef.current) { const pp = propagandaDoLugar(historiaPropRef.current, missaoAtivaRef.current as MissaoId | null); if (pp) setPropChegando(pp); else if (ANIM_CHEGADA.destaque.notch) notch(l.nome.toLowerCase(), l.cor) }
       }
       for (const id of ids) {
         const l = CHAO_LUGARES[id], r2 = RAIO2_ENTRADA[id]
@@ -3503,7 +3516,17 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       )}
       {!andandoAlgo && (
         <Mapa M={M} apagada={viaApagada} aberta={viaAberta} foco={viaFoco} pose={jogo} missao={lugarDaMissao} marca={marca} onMarcar={setMarca} onAberto={(a) => { jogo.current.noMapa = a; document.documentElement.classList.toggle("cn-mapa-aberto", a) }} viagens={aneis.viagens} onViajar={viajar} onToqueMini={() => !!(discoM && oculos && anelApi.current?.toque())} pedido={pedeMapa} onIlustrado={discoM && historia ? () => abrirCartoes("mapa") : undefined} missoes={discoM ? mapaMissoes : null} painel={discoM ? mapaPainel : null} onIcone={onMapaIcone} fase={historia?.fase ?? null} alvoChao={alvoChao} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa}
-          onDrone={discoM && historia ? () => { if (cartoesAba === "mapa") { setCartoesAba(null); jogo.current.noMapa = false } else abrirCartoes("mapa"); return true } : droneOk ? (via) => { if (via === "mini" && DRONE.alvo) ligarDrone(false); else { ligarDrone(true); setDronePainel(via === "pedido" && !!(discoM && mapaPainel)) } return true } : undefined} />
+          onDrone={discoM && historia ? (via) => { if (cartoesAba === "mapa") { setCartoesAba(null); jogo.current.noMapa = false } else if (cartoesAba === "foco" || via === "pedido") abrirCartoes("mapa"); else { ligarDrone(false); jogo.current.noMapa = true; setCartoesAba("foco") } return true } : droneOk ? (via) => { if (via === "mini" && DRONE.alvo) ligarDrone(false); else { ligarDrone(true); setDronePainel(via === "pedido" && !!(discoM && mapaPainel)) } return true } : undefined} />
+      )}
+      {discoM && historia && cartoesAba === "foco" && (
+        <MapaFoco historia={historia} missaoAtiva={(missaoAtiva ?? null) as MissaoId | null}
+          onAceitar={(id) => { irPraMissao(id); setCartoesAba(null); jogo.current.noMapa = false }}
+          onFechar={() => { setCartoesAba(null); jogo.current.noMapa = false }} />
+      )}
+      {discoM && propChegando && cartoesAba === null && (
+        <div key={propChegando.ep.id} className="l-prop-chegando" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setPropChegando(null) }}>
+          <Propaganda p={propChegando} modo="chegando" />
+        </div>
       )}
       {discoM && historia && cartoesAba === "mapa" && (
         <MapaNovo M={discoM} historia={historia} pose={jogo as unknown as React.RefObject<{ via: number; u: number; wx?: number; wz?: number; livreOk?: boolean; voo?: boolean }>}

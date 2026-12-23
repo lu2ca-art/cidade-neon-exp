@@ -1,0 +1,57 @@
+/* A PROPAGANDA DOS LUGARES e O MAPA EM FOCO (23/12): disco/Propaganda.tsx, disco/MapaFoco.tsx */
+
+/* o foco: o que não é mapa se apaga; o minimapa fica aceso por cima (cn-mapa-foco) */
+.l-foco { position: fixed; inset: 0; z-index: 20; background: radial-gradient(circle at calc(100% - 75px) 75px, rgba(4, 4, 12, 0.35) 0, rgba(4, 4, 12, 0.86) 260px); backdrop-filter: blur(3px) saturate(0.6); animation: l-foco-in 0.25s ease-out; touch-action: none; }
+@keyframes l-foco-in { from { opacity: 0 } }
+html.cn-mapa-foco button.l-mapa-mini { z-index: 21; box-shadow: 0 0 0 2px #2fe8ff, 0 0 26px rgba(47, 232, 255, 0.55); }
+
+.l-foco-menu { position: absolute; right: 16px; top: calc(148px + env(safe-area-inset-top)); bottom: calc(16px + env(safe-area-inset-bottom)); width: min(230px, 46vw); display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 8px; touch-action: pan-y; }
+.l-foco-menu small { font: 700 9.5px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.55); padding: 0 4px 2px; text-align: right; }
+.l-foco-menu button { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; align-items: center; padding: 8px 10px !important; border-radius: 12px; text-align: left; border: 1px solid color-mix(in srgb, var(--cor) 40%, transparent) !important; background: linear-gradient(120deg, color-mix(in srgb, var(--cor) 16%, rgba(8, 10, 24, 0.78)), rgba(8, 10, 24, 0.78)) !important; color: #fff !important; cursor: pointer; width: 100% !important; }
+.l-foco-menu button i { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: var(--cor); box-shadow: 0 0 10px var(--cor); }
+.l-foco-menu button b { font: 800 13px var(--font-geist-sans), system-ui, sans-serif; text-transform: lowercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l-foco-menu button span { font: 700 9.5px var(--font-geist-mono), ui-monospace, monospace; color: rgba(255, 255, 255, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l-foco-menu button.is-trancado { opacity: 0.55; }
+.l-foco-menu button.is-trancado i { background: transparent; border: 1.5px solid var(--cor); box-shadow: none; }
+.l-foco-menu button.is-feito span::after { content: " · feita"; color: #5dffa0; }
+.l-foco-menu button.is-ativa { box-shadow: 0 0 0 1.5px var(--cor), 0 0 18px -6px var(--cor); }
+.l-foco-menu button.is-ativa span::after { content: " · agora"; color: var(--cor); }
+.l-foco-menu button.is-on { background: color-mix(in srgb, var(--cor) 30%, rgba(8, 10, 24, 0.85)) !important; }
+
+.l-foco-prop { position: absolute; right: calc(16px + min(230px, 46vw) + 12px); top: calc(16px + env(safe-area-inset-top)); width: min(340px, calc(100vw - min(230px, 46vw) - 56px)); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 16px; }
+@media (max-width: 600px) {
+  .l-foco-menu { bottom: auto; max-height: 34vh; }
+  .l-foco-prop { left: 12px; right: 12px; width: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+
+/* o widget: um holograma de propaganda (a cor do lugar, linhas de varredura) */
+.l-prop { position: relative; display: grid; gap: 10px; padding: 14px 14px 12px; border-radius: 16px; overflow: hidden; color: #fff; border: 1px solid color-mix(in srgb, var(--cor) 55%, transparent); background: linear-gradient(165deg, color-mix(in srgb, var(--cor) 22%, rgba(6, 8, 22, 0.82)), rgba(6, 8, 22, 0.88) 60%); box-shadow: 0 0 34px -12px var(--cor), inset 0 0 40px -24px var(--cor); backdrop-filter: blur(10px); animation: l-prop-liga 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); transform-origin: top right; }
+@keyframes l-prop-liga { 0% { opacity: 0; transform: scaleY(0.04) } 45% { opacity: 1; transform: scaleY(0.04) } 100% { transform: none } }
+.l-prop-scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px); mix-blend-mode: screen; animation: l-prop-scan 6s linear infinite; }
+@keyframes l-prop-scan { to { background-position: 0 120px } }
+.l-prop header { display: grid; gap: 2px; }
+.l-prop header small { font: 700 10px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cor); }
+.l-prop header b { font: 900 clamp(22px, 5.4vw, 28px)/1 "Arial Black", system-ui, sans-serif; text-transform: uppercase; letter-spacing: -0.01em; text-shadow: 0 0 18px color-mix(in srgb, var(--cor) 70%, transparent); }
+.l-prop header span { font: 700 11px var(--font-geist-mono), ui-monospace, monospace; color: rgba(255, 255, 255, 0.7); }
+.l-prop dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.l-prop dl > div { display: contents; }
+.l-prop dt { font: 700 9.5px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); padding-top: 2px; }
+.l-prop dd { margin: 0; font: 600 13px/1.3 var(--font-geist-sans), system-ui, sans-serif; }
+.l-prop .is-assunto dd { font-style: italic; color: color-mix(in srgb, var(--cor) 45%, #fff); }
+.l-prop ul { margin: 0; padding: 10px 0 0; list-style: none; display: grid; gap: 4px; border-top: 1px dashed color-mix(in srgb, var(--cor) 40%, transparent); }
+.l-prop ul::before { content: "o que tem lá"; font: 700 9.5px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); }
+.l-prop li { font: 600 12.5px/1.3 var(--font-geist-sans), system-ui, sans-serif; padding-left: 18px; position: relative; }
+.l-prop li::before { content: "◇"; position: absolute; left: 0; color: var(--cor); }
+.l-prop li.is-feito { color: rgba(255, 255, 255, 0.5); text-decoration: line-through; }
+.l-prop li.is-feito::before { content: "◆"; }
+.l-prop footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.l-prop footer em { font: 700 11px var(--font-geist-mono), ui-monospace, monospace; font-style: normal; color: rgba(255, 255, 255, 0.6); }
+.l-prop footer button { padding: 10px 14px !important; border-radius: 999px; font: 800 13px var(--font-geist-sans), system-ui, sans-serif !important; cursor: pointer; }
+.l-prop footer .is-aceitar { background: var(--cor) !important; color: #0b0a12 !important; border: 0 !important; box-shadow: 0 0 22px -4px var(--cor); }
+.l-prop footer .is-voltar { margin-left: auto; background: transparent !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, 0.3) !important; }
+.l-prop.is-trancado header b { opacity: 0.7; }
+
+/* chegando: o anúncio desce no alto da tela, sem botão, e some sozinho */
+.l-prop-chegando { position: absolute; z-index: 7; left: 50%; top: calc(14px + env(safe-area-inset-top)); width: min(360px, calc(100vw - 180px)); transform: translateX(-50%); pointer-events: none; animation: l-prop-sai 7s ease-in forwards; }
+@keyframes l-prop-sai { 0%, 88% { opacity: 1 } 100% { opacity: 0; transform: translateX(-50%) translateY(-12px) } }
+@media (max-width: 600px) { .l-prop-chegando { left: 12px; right: 146px; width: auto; transform: none; } @keyframes l-prop-sai { 0%, 88% { opacity: 1 } 100% { opacity: 0 } } }
