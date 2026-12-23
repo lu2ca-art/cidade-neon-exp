@@ -424,13 +424,48 @@ function raiz(geos: THREE.BufferGeometry[], x: number, z: number, y: number, com
 }
 
 // ── os pedaços ──
-type Camadas = { concreto: THREE.BufferGeometry[]; neon: THREE.BufferGeometry[]; vidro: THREE.BufferGeometry[]; atlas: THREE.BufferGeometry[]; raizes: THREE.BufferGeometry[]; poeira: number[] }
+// (23/12) chao = o leito limpo (o shader dos cristais, ChaoCristal.ts); plantas = as
+// faixas de plantas bioluminescentes nas duas bordas (o shader do pulso)
+type Camadas = { concreto: THREE.BufferGeometry[]; neon: THREE.BufferGeometry[]; vidro: THREE.BufferGeometry[]; atlas: THREE.BufferGeometry[]; raizes: THREE.BufferGeometry[]; poeira: number[]; chao: THREE.BufferGeometry[]; plantas: THREE.BufferGeometry[] }
 export type Pedaco = {
   x: number; z: number; r: number // o círculo que cobre o pedaço (pra mostrar só os perto)
   concreto: THREE.BufferGeometry | null; neon: THREE.BufferGeometry | null; vidro: THREE.BufferGeometry | null
   atlas: THREE.BufferGeometry | null; raizes: THREE.BufferGeometry | null; poeira: THREE.BufferGeometry | null
+  chao: THREE.BufferGeometry | null; plantas: THREE.BufferGeometry | null
 }
-const novas = (): Camadas => ({ concreto: [], neon: [], vidro: [], atlas: [], raizes: [], poeira: [] })
+const novas = (): Camadas => ({ concreto: [], neon: [], vidro: [], atlas: [], raizes: [], poeira: [], chao: [], plantas: [] })
+
+// AS PLANTAS DAS BORDAS (23/12, o dono: "as faixas laterais são faixas de plantas
+// bioluminescentes"): um musgo rente (uma fita) e folhinhas finas (um triângulo
+// cada), da beira do leito ao pé da curva. A cor: escura no pé, acesa na ponta
+// (o shader faz o pulso; no hyperlapse vira um facho, HyperTunel)
+export const PLANTAS = { cada: 0.45, porPasso: 2, alturaMin: 0.18, alturaMax: 0.75, faixa: 1.2 } as const
+const PL_PE = C("#06281f"), PL_PONTA = [C("#5dffc8"), C("#7dffb0"), C("#4de0ff"), C("#b78cff")]
+const alturaCurva = (e: number) => (e <= 0 ? 0 : CURVA - Math.sqrt(Math.max(0, CURVA * CURVA - e * e)))
+function plantasDaBorda(pts: P2[], nrm: P2[], k0: number, k1: number, lado: number, seed: number, L: Camadas) {
+  // o musgo: uma fita da beira do leito até um pouco da curva
+  L.plantas.push(fita(pts, nrm, k0, k1, lado * (LEITO - PLANTAS.faixa * 0.5), lado * (LEITO + PLANTAS.faixa * 0.6), 0.025, alturaCurva(PLANTAS.faixa * 0.6) + 0.025, PL_PE.clone().multiplyScalar(1.6)))
+  const pos: number[] = [], col: number[] = []
+  for (let k = k0; k < k1; k++) {
+    const a = pts[k], b = pts[k + 1], n = nrm[k], dx = b.x - a.x, dz = b.z - a.z, comp = Math.hypot(dx, dz) || 1
+    const m = Math.round(comp / PLANTAS.cada) * PLANTAS.porPasso
+    for (let j = 0; j < m; j++) {
+      const r = rnd(seed * 7717 + k * 131 + j * 17)
+      const f = r(), e = (r() - 0.45) * PLANTAS.faixa, l = lado * (LEITO + e)
+      const x = a.x + dx * f + n.x * l, z = a.z + dz * f + n.z * l, y = alturaCurva(e) + 0.01
+      const h = PLANTAS.alturaMin + r() * (PLANTAS.alturaMax - PLANTAS.alturaMin), w = 0.05 + r() * 0.06
+      const ang = r() * Math.PI * 2, cx = Math.cos(ang) * w, cz = Math.sin(ang) * w
+      const inc = (r() - 0.5) * 0.5 - lado * 0.15, tx = x + n.x * inc * h, tz = z + n.z * inc * h
+      pos.push(x - cx, y, z - cz, x + cx, y, z + cz, tx, y + h, tz)
+      const pt = PL_PONTA[Math.floor(r() * PL_PONTA.length)]
+      col.push(PL_PE.r, PL_PE.g, PL_PE.b, PL_PE.r, PL_PE.g, PL_PE.b, pt.r, pt.g, pt.b)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3))
+  L.plantas.push(g)
+}
 const QUENTE = C("#ffcf8a"), BRANCO = C("#ffffff")
 
 // um trecho de rio, de k0 a k1
@@ -439,19 +474,22 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
   const [ka, kb] = trecho(av, folgaParede), [kn0, kn1] = trecho(av, folgaChao)
   const lo = Math.max(k0, ka), hi = Math.min(k1, kb)
   if (hi > lo) {
-    // o concreto; manchas no leito: o rio que secou deixou marcas
+    // o concreto das paredes; (23/12, o dono: "uma pista limpa") o leito é uma fita
+    // só, sem as manchas em faixas: o shader dos cristais (ChaoCristal) pinta
     for (let q = 0; q < SECAO.length - 1; q++) {
       const a = SECAO[q], b = SECAO[q + 1], noLeito = Math.abs(a.l) <= LEITO && Math.abs(b.l) <= LEITO
-      L.concreto.push(fita(pts, nrm, lo, hi, a.l, b.l, a.y, b.y, noLeito ? (k) => a.c.clone().multiplyScalar(0.85 + h3(av.i, k, 7) * 0.3) : a.c))
+      if (!noLeito) L.concreto.push(fita(pts, nrm, lo, hi, a.l, b.l, a.y, b.y, a.c))
     }
+    L.chao.push(fita(pts, nrm, lo, hi, -LEITO, LEITO, 0, 0, LEITO_COR))
     // o vidro: o sol passa pela areia em manchas
     const sol = (k: number) => { const v = 0.5 + 0.5 * Math.sin(k * 0.07 + av.i) * Math.sin(k * 0.023 + 1.3); return C("#ff9a3c").multiplyScalar(0.02 + v * 0.07 + h3(av.i, k, 11) * 0.015) }
     L.vidro.push(fita(pts, nrm, lo, hi, -MEIA, MEIA, TETO, TETO, sol))
   }
   const nlo = Math.max(k0, kn0), nhi = Math.min(k1, kn1)
   if (nhi > nlo) for (const l of [-1, 1]) {
-    // a linha onde o leito vira parede, e a de cima, onde a parede fica em pé
-    L.neon.push(fita(pts, nrm, nlo, nhi, l * (LEITO - 0.25), l * (LEITO + 0.15), 0.04, 0.05, cor))
+    // (23/12) a linha onde o leito vira parede virou a faixa de plantas; fica a de
+    // cima (a beira do half-pipe, onde a parede fica em pé)
+    plantasDaBorda(pts, nrm, nlo, nhi, l, av.i * 1000 + k0 + (l > 0 ? 500 : 0), L)
     L.neon.push(fita(pts, nrm, nlo, nhi, l * (MEIA - 0.02), l * (MEIA - 0.02), CURVA - 0.06, CURVA + 0.16, cor.clone().multiplyScalar(0.55)))
   }
   // as lâmpadas na parede em pé, de 16 em 16 m, alternando os lados
@@ -460,15 +498,7 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
     const p = pts[k], n = nrm[k], l = lado * (MEIA - 0.05)
     L.neon.push(semUV(quadro(p.x + n.x * l, TETO * 0.62, p.z + n.z * l, -n.x * lado, -n.z * lado, 2.4, 0.45, QUENTE)))
   }
-  // as setas no chão, a cada 60 m: pra onde a volta segue
-  for (let k = kn0 + 20; k < kn1 - 10; k += 30) {
-    if (k < k0 || k >= k1) continue
-    const p = pts[k], q = pts[k + 1], ang = Math.atan2(q.x - p.x, q.z - p.z)
-    for (const lado of [-0.7, 0.7]) {
-      const s = new THREE.PlaneGeometry(0.3, 3.2); s.rotateX(-Math.PI / 2); s.rotateY(ang + lado); s.translate(p.x, 0.03, p.z)
-      L.neon.push(pintar(semUV(s), cor.clone().multiplyScalar(0.6)))
-    }
-  }
+  // (23/12, o dono: "tira os X da pista") as setas cruzadas no chão saíram
   // o nome do rio nas duas bocas, pendurado do vidro, de frente pra quem entra
   for (const [k, sentido] of [[ka + 6, 1], [kb - 6, -1]] as const) {
     if (k < k0 || k >= k1 || k <= 0 || k >= pts.length - 1) continue
@@ -497,7 +527,7 @@ function salao(s: Salao, L: Camadas) {
   // o chão e a parede em volta
   // (o chão vai um pouco além do leito: cobre também os cantos das bocas, até onde o rio começa)
   const fp = folgaParede(s), chao = new THREE.CircleGeometry(Math.max(s.r - CURVA + 2, Math.hypot(fp, LEITO) + 0.5), 64); chao.rotateX(-Math.PI / 2); chao.translate(s.c.x, -0.01, s.c.z)
-  L.concreto.push(pintar(semUV(chao), LEITO_COR))
+  L.chao.push(pintar(semUV(chao), LEITO_COR))
   L.concreto.push(...paredeSalao(s))
   for (const [a0, a1] of arcosDoSalao(s)) L.neon.push(anelChao(s.c.x, s.c.z, s.r - CURVA - 0.25, s.r - CURVA + 0.2, 0.04, a0, a1, cT, Math.max(8, Math.round((a1 - a0) * 24))))
   // o vidro lá em cima
@@ -618,6 +648,7 @@ function fechar(L: Camadas, x: number, z: number, r: number): Pedaco {
     x, z, r,
     concreto: fundir(L.concreto, false, true), neon: fundir(L.neon), vidro: fundir(L.vidro), atlas: fundir(L.atlas, true),
     raizes: fundir(L.raizes, false, true), poeira,
+    chao: fundir(L.chao), plantas: fundir(L.plantas),
   }
 }
 

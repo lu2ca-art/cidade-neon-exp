@@ -45,6 +45,7 @@ import {
 } from "./fisica"
 import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
+import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
 import { AVENIDAS, COR_TORRE, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
@@ -96,9 +97,11 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     vidro: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
     poeira: new THREE.PointsMaterial({ color: "#ffcf8a", size: 0.09, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
     raiz: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive: "#0d3a30", emissiveIntensity: 0.6 }),
+    // (23/12) o leito de cristais e as plantas das bordas (ChaoCristal.ts)
+    chao: materialChao(), plantas: materialPlantas(),
   }), [tex])
   useEffect(() => () => {
-    for (const p of pedacos) for (const g of [p.concreto, p.neon, p.vidro, p.atlas, p.raizes, p.poeira]) g?.dispose()
+    for (const p of pedacos) for (const g of [p.concreto, p.neon, p.vidro, p.atlas, p.raizes, p.poeira, p.chao, p.plantas]) g?.dispose()
     for (const m of Object.values(mats)) m.dispose()
     tex.dispose()
   }, [pedacos, mats, tex])
@@ -257,6 +260,7 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
       const p = pedacos[i], vis = Math.hypot(camera.position.x - p.x, camera.position.z - p.z) - p.r < VER
       if (gr.visible !== vis) gr.visible = vis
     }
+    atualizarChao([mats.chao, mats.plantas], performance.now() / 1000, suave(BRISA.a))
     const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 66 + Math.min(16, vel * 0.4) * (1 - suave(BRISA.a)) // no sonho a lente acalma
     if (Math.abs(pc.fov - fov) > 0.05) { pc.fov += (fov - pc.fov) * kk; pc.updateProjectionMatrix() }
   })
@@ -282,6 +286,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
       {pedacos.map((p, i) => (
         <group key={i} ref={(g) => { grupos.current[i] = g }} matrixAutoUpdate={false}>
           {p.concreto && <mesh geometry={p.concreto} material={mats.concreto} matrixAutoUpdate={false} />}
+          {p.chao && <mesh geometry={p.chao} material={mats.chao} matrixAutoUpdate={false} />}
+          {p.plantas && <mesh geometry={p.plantas} material={mats.plantas} matrixAutoUpdate={false} />}
           {p.neon && <mesh geometry={p.neon} material={mats.neon} matrixAutoUpdate={false} />}
           {p.atlas && <mesh geometry={p.atlas} material={mats.atlas} matrixAutoUpdate={false} />}
           {p.raizes && <mesh geometry={p.raizes} material={mats.raiz} matrixAutoUpdate={false} />}

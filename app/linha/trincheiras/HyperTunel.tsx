@@ -44,12 +44,16 @@ const PERFIL: { l: number; y: number; s: number }[] = (() => {
   for (let i = 1; i <= 6; i++) pts.push({ l: -W + (2 * W) * (i / 6), y: T })
   for (let i = 2; i >= 0; i--) pts.push({ l: W, y: CURVA + (T - CURVA) * (i / 3) })
   for (let i = 3; i >= 0; i--) { const a = -Math.PI / 2 + (i / 4) * Math.PI / 2; pts.push({ l: LEITO + Math.cos(a) * (CURVA - HT.folga), y: CURVA + Math.sin(a) * (CURVA - HT.folga) }) }
+  const nTubo = pts.length
+  // (23/12) o leito também (os cristais e as plantas das bordas): da borda direita à esquerda, rente ao chão
+  for (let i = 1; i <= 8; i++) pts.push({ l: LEITO - (2 * LEITO) * (i / 8), y: 0.06 })
   let acc = 0
   const r = pts.map((p, i) => { if (i) acc += Math.hypot(p.l - pts[i - 1].l, p.y - pts[i - 1].y); return { ...p, s: acc } })
-  const meio = acc / 2
+  const meio = r[nTubo - 1].s / 2
   return r.map((p) => ({ ...p, s: p.s - meio }))
 })()
-const S_MAX = PERFIL[PERFIL.length - 1].s // a borda do leito
+const S_FIM = PERFIL[PERFIL.length - 1].s // a borda esquerda, pelo leito
+const S_MAX = S_FIM - 2 * LEITO // a borda direita do leito (o fim do tubo)
 const S_QUINA = MEIA - HT.folga // a quina parede/vidro
 const S_CURVA = S_QUINA + (TETO - CURVA) // onde a parede em pé vira a curva
 const S_LAMPADA = S_QUINA + TETO * (1 - 0.62) // as lâmpadas da parede (geo.ts: TETO × 0,62)
@@ -80,7 +84,8 @@ void main() {
   float teto = smoothstep(S_CURVA, S_QUINA * 0.4, aS);
   float larg = 0.9, faixa = floor(S / larg), fs = fract(S / larg) - 0.5;
   float hf = h(vec2(faixa, 7.0));
-  if (hf < mix(0.12, 0.6, teto)) {
+  float chao = step(S_MAX + 0.01, S);
+  if (chao < 0.5 && hf < mix(0.12, 0.6, teto)) {
     float P = 22.0 + Ls * 1.7 + hf * 30.0, off = h(vec2(faixa, 3.0)) * P;
     float cel = floor((D + off) / P);
     float liga = step(h(vec2(faixa, cel)), 0.75);
@@ -88,6 +93,22 @@ void main() {
     vec3 cor = h(vec2(faixa, cel + 0.5)) < 0.55 ? vec3(0.42, 0.95, 0.82) : pal(hf * 3.0 + cel * 0.17);
     c += cor * risco(D, off, P, Ls) * w * liga * (0.55 + teto * 0.9);
   }
+  // (23/12) OS CRISTAIS DO LEITO: grãos furta-cor em trilhas finas, cada um um
+  // risco que corre pra trás (acendem tanto quanto as raízes)
+  if (chao > 0.5) {
+    float lat = S - S_MAX, lg = 0.3, fl = floor(lat / lg), fx = fract(lat / lg) - 0.5;
+    float hc = h(vec2(fl, 13.0));
+    if (hc < 0.7) {
+      float P = 7.0 + Ls * 0.8 + hc * 14.0, off = h(vec2(fl, 17.0)) * P;
+      float cel = floor((D + off) / P);
+      float liga = step(h(vec2(fl, cel + 2.0)), 0.8);
+      float w = exp(-fx * fx * 90.0);
+      c += pal(hc * 5.0 + cel * 0.21 + uT * 0.05) * risco(D, off, P, Ls * 0.8) * w * liga * 1.2;
+    }
+  }
+  // (23/12) AS PLANTAS DAS BORDAS: um facho contínuo de cada lado do leito
+  float planta = exp(-pow((aS - S_MAX) * 1.6, 2.0)) + exp(-pow((S - S_FIM) * 1.6, 2.0));
+  c += mix(vec3(0.3, 1.0, 0.75), vec3(0.3, 0.85, 1.0), 0.5 + 0.5 * sin(D * 0.04 - uT * 2.0)) * planta * (1.1 + 0.3 * sin(D * 0.3 - uT * 6.0));
   // OS NEONS DAS BORDAS: a linha onde a parede fica em pé e a quina do vidro,
   // em traços que correm pra trás (esticam com a velocidade)
   float traco = smoothstep(0.0, 0.25, fract(D / (6.0 + Ls * 0.6))) * 0.7 + 0.3;
@@ -131,7 +152,7 @@ void main() {
 }
 `
   .replace(/MAND_P/g, HT.mandalaCada.toFixed(1)).replace(/MAND_R/g, HT.mandalaRaio.toFixed(2)).replace(/MAND_S/g, ((S_QUINA + S_CURVA) / 2).toFixed(3))
-  .replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
+  .replace(/S_MAX/g, S_MAX.toFixed(3)).replace(/S_FIM/g, S_FIM.toFixed(3)).replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
 
 /** distancia: o metro da volta do piloto; velocidade: m/s */
 export function HyperTunel({ distancia, velocidade }: { distancia: () => number; velocidade: () => number }) {
