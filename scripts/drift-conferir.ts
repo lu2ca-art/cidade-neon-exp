@@ -1,5 +1,8 @@
 // confere a lógica pura do drift dos túneis (21/12: o drift é a onda):
 // bun scripts/drift-conferir.ts (sai com código 1 se algo falhar)
+import { estadoInicial, passo, type Entrada } from "../app/linha/trincheiras/fisica"
+import { FISICA } from "../app/linha/trincheiras/corrida"
+import { AVENIDAS, ondeEsta } from "../app/linha/trincheiras/mapa"
 import { DRIFT, batida, fatorDrift, memDrift, passoDrift, tempoAte } from "../app/linha/trincheiras/drift"
 
 const GRAU = Math.PI / 180, dt = 1 / 120
@@ -74,4 +77,27 @@ const ok = (cond: boolean, txt: string) => { console.log(cond ? "ok  " : "FALHOU
 }
 // 7. os números que o dono vai sentir
 console.log(`drift seguido até o hyperlapse: ~${tempoAte(30, Infinity).toFixed(1)} s (um lado só), ~${tempoAte(30, Infinity, 30, dt, 1.2).toFixed(1)} s (zigue-zague)`)
+
+// (23/12, o dono: "o drift não está funcionando, desliza liso") pela física de
+// verdade (fisica.passo), num rio: virando em zigue-zague a traseira solta (o
+// ângulo do drift aparece, na faixa boa), o turbo liga e a velocidade sobe — no
+// chão E na parede curva do half-pipe (o drift não some quando sobe a curva)
+for (const veic of ["patins", "bmx", "skate", "moto"] as const) {
+  const V = FISICA[veic], av = AVENIDAS[0], k = Math.floor(av.pts.length / 2), p = av.pts[k], q = av.pts[k + 1]
+  const s = estadoInicial("largada"); s.x = p.x; s.z = p.z; s.onde = ondeEsta(s.x, s.z)
+  s.yaw = Math.atan2(q.x - p.x, q.z - p.z)
+  const E: Entrada = { frente: true, re: false, esq: false, dir: false, pulo: false, jato: false }
+  for (let i = 0; i < 120 * 4; i++) passo(s, E, dt, V, false, i * dt)
+  const v0 = Math.hypot(s.vx, s.vz, s.vy)
+  let angMax = 0, bomT = 0, bomParede = 0, v1 = 0
+  for (let i = 0; i < 120 * 6; i++) {
+    passo(s, Math.floor(i / 110) % 2 ? { ...E, dir: true } : { ...E, esq: true }, dt, V, false, i * dt)
+    if (!s.ar) angMax = Math.max(angMax, Math.abs(s.deriva))
+    if (s.drift.bom) { bomT += dt; if (s.muro) bomParede += dt }
+    if (!s.ar && !s.muro) v1 = Math.max(v1, Math.hypot(s.vx, s.vz)) // no chão (a parede troca embalo por altura)
+  }
+  ok(angMax >= DRIFT.angMin && angMax <= DRIFT.angMax + 10 * GRAU, `${veic}: virando, a traseira solta (ângulo máx ${(angMax / GRAU).toFixed(0)}°)`)
+  ok(bomT > 2 && bomParede > 0.1, `${veic}: o turbo do drift ligou ${bomT.toFixed(1)} s (${bomParede.toFixed(1)} s na parede curva)`)
+  ok(s.drift.t > 2.5 && v1 > v0 + 1, `${veic}: drift seguido ${s.drift.t.toFixed(1)} s (não quebrou) e a velocidade no chão subiu (${v0.toFixed(1)} → ${v1.toFixed(1)} m/s)`)
+}
 process.exit(falhas ? 1 : 0)

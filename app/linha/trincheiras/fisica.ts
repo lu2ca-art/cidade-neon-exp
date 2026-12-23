@@ -129,6 +129,44 @@ export function entradaControle(toqueE: boolean, toqueD: boolean, t: { cima: boo
 // Agora todos os veículos andam igual (muda só a máxima, o empurrão e a aderência
 // de cada um, em FISICA) e a única onda é a velocidade: o drift (drift.ts).
 
+/**
+ * (23/12, o dono: "o drift não está funcionando, desliza liso") O NÚCLEO da direção
+ * e do drift, o mesmo no chão e na parede curva do half-pipe: um plano com o
+ * rumo (a direção em que anda) e o nariz (rad, virar à esquerda = +). Virando
+ * rápido a traseira solta: o nariz gira DRIFT.giro e o rumo segue devagar
+ * (DRIFT.aderencia), o ângulo entre os dois é o drift (s.deriva) e passoDrift
+ * acelera. Devolve o rumo, o nariz e a velocidade (a ≥ 0).
+ */
+function dirigir(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean, vel: number, rumo: number, nariz0: number, empurra: number, congela = false) {
+  // pra frente ou de ré (o nariz contra a direção em que anda)
+  let v = vel > 0.3 && Math.cos(ang(nariz0 - rumo)) < 0 ? -vel : vel
+  const virar = (e.esq ? 1 : 0) - (e.dir ? 1 : 0)
+  // a finta: virando rápido, a traseira solta (o drift não tem botão, como na Kombi)
+  const solta = virar !== 0 && v > DRIFT.vMin && !travado
+  let yaw = nariz0 + virar * (solta ? DRIFT.giro : 2.6 / (1 + Math.abs(v) / 22) + 0.5) * dt
+  // o pedal: o mesmo da Kombi (controle.ts) pra frear e dar ré; o empurrão é o do veículo
+  const v0 = v, teto = V.vmax
+  s.empurrando = false
+  if (travado) v -= Math.sign(v) * Math.min(Math.abs(v), 26 * dt)
+  else if (e.re) v = pedal(v, false, true, teto, dt)
+  else if (e.frente) {
+    if (v < 0) v = Math.min(0, v + CONTROLE.freio * dt)
+    else if (v < teto) { v = Math.min(teto, v + V.acel * empurra * (1 - v / (teto * 1.08)) * dt); s.empurrando = true }
+  } else v -= Math.sign(v) * Math.min(Math.abs(v), V.rolar * dt)
+  // a aderência: a direção em que anda segue o nariz (no drift, devagar)
+  const nariz = v >= 0 ? yaw : yaw + Math.PI
+  if (vel <= 0.3 || Math.sign(v) !== Math.sign(v0)) rumo = nariz
+  else rumo += ang(nariz - rumo) * (1 - Math.exp(-(solta ? DRIFT.aderencia : V.aderencia) * dt))
+  s.deriva = v > 0 ? ang(yaw - rumo) : 0
+  let a = Math.abs(v)
+  a *= Math.exp(-DRIFT.atritoLado * Math.sin(s.deriva) ** 2 * dt)
+  // O DRIFT É A ONDA: na faixa boa, a velocidade cresce exponencialmente
+  if (v > 0 && !travado && !congela) a = passoDrift(a, s.deriva, solta, teto, dt, s.drift)
+  a = Math.min(a, teto * DRIFT.fatorHyper)
+  if (v < 0) { rumo = ang(rumo); yaw = ang(yaw) }
+  return { rumo, nariz: yaw, a }
+}
+
 /** um passo do piloto (patins, BMX, skate e moto): direção da Kombi + drift */
 export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean, agora: number) {
   s.ant = { x: s.x, z: s.z, y: s.y, yaw: s.yaw }
@@ -141,33 +179,9 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
     return
   }
   const vel = Math.hypot(s.vx, s.vz)
-  let rumo = vel > 0.3 ? Math.atan2(s.vx, s.vz) : s.yaw
-  // pra frente ou de ré (o nariz contra a direção em que anda)
-  let v = vel > 0.3 && Math.cos(ang(s.yaw - rumo)) < 0 ? -vel : vel
-  const virar = (e.esq ? 1 : 0) - (e.dir ? 1 : 0)
-  // a finta: virando rápido, a traseira solta (o drift não tem botão, como na Kombi)
-  const solta = virar !== 0 && v > DRIFT.vMin && !travado
-  s.yaw += virar * (solta ? DRIFT.giro : 2.6 / (1 + Math.abs(v) / 22) + 0.5) * dt
-  // o pedal: o mesmo da Kombi (controle.ts) pra frear e dar ré; o empurrão é o do veículo
-  const v0 = v, teto = V.vmax
-  const empurra = 1 / (1 + s.incl * s.incl) // subindo a parede, empurra menos
-  s.empurrando = false
-  if (travado) v -= Math.sign(v) * Math.min(Math.abs(v), 26 * dt)
-  else if (e.re) v = pedal(v, false, true, teto, dt)
-  else if (e.frente) {
-    if (v < 0) v = Math.min(0, v + CONTROLE.freio * dt)
-    else if (v < teto) { v = Math.min(teto, v + V.acel * empurra * (1 - v / (teto * 1.08)) * dt); s.empurrando = true }
-  } else v -= Math.sign(v) * Math.min(Math.abs(v), V.rolar * dt)
-  // a aderência: a direção em que anda segue o nariz (no drift, devagar)
-  const nariz = v >= 0 ? s.yaw : s.yaw + Math.PI
-  if (vel <= 0.3 || Math.sign(v) !== Math.sign(v0)) rumo = nariz
-  else rumo += ang(nariz - rumo) * (1 - Math.exp(-(solta ? DRIFT.aderencia : V.aderencia) * dt))
-  s.deriva = v > 0 ? ang(s.yaw - rumo) : 0
-  let a = Math.abs(v)
-  a *= Math.exp(-DRIFT.atritoLado * Math.sin(s.deriva) ** 2 * dt)
-  // O DRIFT É A ONDA: na faixa boa, a velocidade cresce exponencialmente
-  if (v > 0 && !travado) a = passoDrift(a, s.deriva, solta, teto, dt, s.drift)
-  a = Math.min(a, teto * DRIFT.fatorHyper)
+  const d = dirigir(s, e, dt, V, travado, vel, vel > 0.3 ? Math.atan2(s.vx, s.vz) : s.yaw, s.yaw, 1 / (1 + s.incl * s.incl))
+  s.yaw = d.nariz
+  const rumo = d.rumo, a = d.a, teto = V.vmax
   s.vx = Math.sin(rumo) * a; s.vz = Math.cos(rumo) * a
   s.x += s.vx * dt; s.z += s.vz * dt
   let o = ondeEsta(s.x, s.z)
@@ -231,7 +245,7 @@ function poseParede(s: Estado) {
   s.vx = tx * s.ht + nx * c.tl * s.hv; s.vz = tz * s.ht + nz * c.tl * s.hv; s.vy = c.ty * s.hv
   s.ux = -nx * c.ty; s.uy = c.tl; s.uz = -nz * c.ty
   s.incl = 0
-  if (Math.hypot(s.vx, s.vz) > 1) s.yaw = Math.atan2(s.vx, s.vz)
+  if (Math.hypot(s.vx, s.vz) > 1) s.yaw = Math.atan2(s.vx, s.vz) + s.deriva
 }
 /** solta da parede (a beira sem impulso, ou o loop sem velocidade): sai no ar */
 function sairNoAr(s: Estado) {
@@ -246,7 +260,7 @@ function voltarAoChao(s: Estado, l: number) {
   s.x = s.ex + nx * l; s.z = s.ez + nz * l; s.y = 0
   s.vx = -nz * s.ht + nx * s.hv; s.vz = nx * s.ht + nz * s.hv; s.vy = 0
   s.muro = false; s.loop = false; s.ux = 0; s.uy = 1; s.uz = 0
-  if (Math.hypot(s.vx, s.vz) > 0.3) s.yaw = Math.atan2(s.vx, s.vz)
+  if (Math.hypot(s.vx, s.vz) > 0.3) s.yaw = Math.atan2(s.vx, s.vz) + s.deriva // o drift segue no chão
   s.onde = ondeEsta(s.x, s.z)
 }
 /** o toque no ar: uma manobra (se já tem uma girando, a próxima espera) */
@@ -276,18 +290,14 @@ function pouso(s: Estado, agora: number): number {
 /** um passo na parede curva (fora do hyperlapse) */
 export function passoParede(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean, agora: number) {
   const H = HALFPIPE
-  // virar gira a direção na parede (pra cima ou pra baixo), como no chão
-  const virar = (e.esq ? 1 : 0) - (e.dir ? 1 : 0)
-  if (virar) rot(s, virar * H.giroParede * dt)
-  let v = Math.hypot(s.ht, s.hv)
-  const v0 = v
-  // os dois lados freiam; o atrito
-  if (travado) v = Math.max(0, v - 26 * dt)
-  else if (e.re) v = Math.max(0, v - CONTROLE.freio * dt)
-  v = Math.max(0, v - H.rolarParede * dt)
-  if (v0 > 1e-6) { s.ht *= v / v0; s.hv *= v / v0 } else s.hv = v
-  // o acelerador é automático (como no chão), mas só empurra ao longo do túnel: subir a parede é embalo
-  if (!travado && !e.re && Math.abs(s.ht) < V.vmax) { const a = Math.abs(s.ht); s.ht = Math.sign(s.ht || 1) * Math.min(V.vmax, a + V.acel * (1 - a / (V.vmax * 1.08)) * dt) }
+  // (23/12) na parede curva o MESMO drift do chão: no plano da parede (ht ao longo do
+  // túnel, hv subindo), o nariz é o rumo + s.deriva; a gravidade puxa o rumo pra baixo
+  // e o nariz fica: a traseira escorrega de verdade (não desliza liso)
+  const vel0 = Math.hypot(s.ht, s.hv), rumo0 = vel0 > 0.3 ? Math.atan2(s.hv, s.ht) : 0
+  const d = dirigir(s, e, dt, V, travado, vel0, rumo0, rumo0 + s.deriva, 1, s.loop) // no loop a corrente fica parada (não quebra)
+  const av = Math.max(0, d.a - H.rolarParede * dt)
+  s.ht = Math.cos(d.rumo) * av; s.hv = Math.sin(d.rumo) * av
+  let v: number
   v = Math.hypot(s.ht, s.hv)
   const praca = s.onde.tipo === "praca"
   // O TOQUE na parede, rápido: o impulso do loop (vira pra cima e gruda)
@@ -345,7 +355,7 @@ export function passoAr(s: Estado, e: Entrada, dt: number, agora: number) {
   s.ar = false; s.arT = 0
   if (o.e <= 0) {
     s.y = 0; s.vy = 0; s.ux = 0; s.uy = 1; s.uz = 0
-    if (Math.hypot(s.vx, s.vz) > 0.3) s.yaw = Math.atan2(s.vx, s.vz)
+    if (Math.hypot(s.vx, s.vz) > 0.3) s.yaw = Math.atan2(s.vx, s.vz) + s.deriva
   } else entrarParede(s, o, s.vy)
 }
 

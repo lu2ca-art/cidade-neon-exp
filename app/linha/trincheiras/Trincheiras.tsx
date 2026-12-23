@@ -127,6 +127,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
   const sonhoMarca = useRef(0)
   const balanco = useRef({ a: 0, v: 0 })
   const luzes = useRef<THREE.Group>(null)
+  const faiscaDrift = useRef<THREE.Mesh>(null) // (23/12) o drift: o rastro de faíscas atrás das rodas
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), qy: new THREE.Quaternion(), n: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), alvo: new THREE.Vector3(), olha: new THREE.Vector3(), pose: { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } as Pose, fp: { x: 0, z: 0, y: 0, yaw: 0 }, m: new THREE.Matrix4(), f: new THREE.Vector3(), w: new THREE.Vector3(), r: new THREE.Vector3() }), [])
   const V = FISICA[veiculo]
   const emCorrida = corrida.current.fase !== "livre"
@@ -195,6 +196,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         tmp.f.addScaledVector(tmp.n, -tmp.f.dot(tmp.n))
         if (tmp.f.lengthSq() < 1e-6) tmp.f.set(-tmp.n.y, tmp.n.x, 0)
         tmp.f.normalize()
+        if (s.muro && s.deriva) tmp.f.applyAxisAngle(tmp.n, s.deriva) // (23/12) o drift na parede: o nariz fora do rumo
         tmp.r.crossVectors(tmp.n, tmp.f).normalize()
         tmp.f.crossVectors(tmp.r, tmp.n).normalize()
         tmp.m.makeBasis(tmp.r, tmp.n, tmp.f)
@@ -209,6 +211,13 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         if (Math.abs(b.a) > 1e-3) g.quaternion.multiply(tmp.qy.setFromAxisAngle(EIXO_Z, -b.a))
         const agacha = s.hyper ? BALANCO.agacha : 1
         if (Math.abs(g.scale.y - agacha) > 1e-3) g.scale.y += (agacha - g.scale.y) * (1 - Math.exp(-dtq * 3))
+      }
+      // (23/12, o dono: "desliza liso sem drift") o drift se vê: faíscas atrás, do lado que escorrega
+      const fd = faiscaDrift.current
+      if (fd) {
+        const liga = s.drift.bom && !s.ar && !s.hyper
+        fd.visible = liga
+        if (liga) { const k = 0.7 + Math.random() * 0.7; fd.scale.set(k, 0.8 + Math.random() * 0.9, k); fd.position.x = -Math.sign(s.deriva) * 0.25; fd.rotation.z = Math.sign(s.deriva) * 0.6 }
       }
       if (s.parede) {
         // T14: na parede, as rodas na parede e o nariz na direção em que anda (subindo ou descendo)
@@ -359,6 +368,10 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         )}
         {veiculo === "bmx" && <Ciclista vel={vel} steer={steer} ar={noAr} manobra={manobra} />}
         {veiculo === "skate" && <Skatista vel={vel} steer={steer} ar={noAr} manobra={manobra} grind={() => false} empurra={() => st.current.empurrando} />}
+        <mesh ref={faiscaDrift} position={[0, 0.12, -0.75]} rotation-x={-Math.PI / 2 - 0.25} visible={false} renderOrder={5}>
+          <coneGeometry args={[0.22, 1.4, 8, 1, true]} />
+          <meshBasicMaterial color="#ffb347" transparent opacity={0.85} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
         {veiculo === "moto" && <Motoqueiro vel={vel} steer={steer} ar={noAr} pitch={pitchMoto} empurra={() => entrada.current.frente || auto} />}
       </group>
     </>
