@@ -6,7 +6,8 @@
 // túnel: ovais com os pedaços do quarto do LU2CA (a TV, o mural, o caderno, os
 // ingressos...), colados em pontos da volta (presos no mundo: passam pra trás
 // junto com a pista), esticando ao longo da corrida com a velocidade e
-// respirando (estica e desestica). Piscam ao chegar, como a TV velha pegando
+// respirando (estica e desestica). (23/12) Só no hyperlapse pleno, e deslizam
+// pela parede mais devagar que o túnel (PORTAL_PAREDE.lento). Piscam ao chegar, como a TV velha pegando
 // sinal. Poucas vagas (PORTAL_VAGAS malhas), só no hyperlapse; as texturas só
 // carregam na primeira vez.
 import { useFrame } from "@react-three/fiber"
@@ -27,6 +28,9 @@ export const PORTAL_PAREDE = {
   respira: 0.45, // quanto do esticão vai e volta
   perto: 12, longe: 330, // m à frente: entre isto aparece
   pisca: 0.5, // s piscando ao chegar
+  // (23/12, o dono: "os portais só no hyperlapse pleno, e passando mais devagar")
+  // eles deslizam na parede: passam a esta fração da velocidade (ficam mais tempo)
+  lento: 0.22,
 } as const
 const VAGAS = 4
 
@@ -83,6 +87,7 @@ type Info = { tex: THREE.Texture; rect: THREE.Vector4; esc: THREE.Vector2 }
 export function PortaisParede({ distancia, velocidade }: { distancia: () => number; velocidade: () => number }) {
   const malhas = useRef<(THREE.Mesh | null)[]>([])
   const t = useRef(0)
+  const dp = useRef<number | null>(null)
   const geo = useMemo(() => new THREE.PlaneGeometry(1, 1), [])
   const camada = useMemo(() => { const l = new THREE.Layers(); l.set(SONHO); l.enable(0); return l }, [])
   const mats = useMemo(() => Array.from({ length: VAGAS }, () => new THREE.ShaderMaterial({
@@ -101,7 +106,8 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
 
   useFrame(({ camera }, dt) => {
     const ac = acendeu(BRISA.a)
-    const dentro = BRISA.ativo && BRISA.alvo === 1 && ac > 0.5
+    // só no hyperlapse pleno (não na subida)
+    const dentro = BRISA.ativo && BRISA.alvo === 1 && BRISA.a >= 0.999
     if (!MULTIVERSO.aberto) t.current += dt
     if (dentro && !carregou.current) {
       carregou.current = true
@@ -122,11 +128,15 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
     let vaga = 0
     if (dentro) {
       const d = distancia(), v = velocidade()
-      const k0 = Math.floor((d + C.perto) / C.espaco), k1 = Math.floor((d + C.longe) / C.espaco)
+      // o relógio dos adesivos: anda a uma fração da velocidade (deslizam devagar na parede)
+      if (dp.current === null) dp.current = d
+      if (!MULTIVERSO.aberto) dp.current += v * C.lento * dt
+      const db = dp.current
+      const k0 = Math.floor((db + C.perto) / C.espaco), k1 = Math.floor((db + C.longe) / C.espaco)
       for (let k = k0; k <= k1 && vaga < VAGAS; k++) {
         if (hash(k * 0.731) > C.chance) continue
         const dc = (k + 0.2 + hash(k * 1.913) * 0.6) * C.espaco
-        const rel = dc - d
+        const rel = dc - db
         if (rel < C.perto || rel > C.longe) continue
         const qual = Math.floor(hash(k * 2.371) * PORTAIS_FLASHBACK.length) % PORTAIS_FLASHBACK.length
         const info = infos.current[qual]; if (!info) continue
@@ -135,7 +145,7 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
         // presos na parede em pé, de um lado ou do outro, numa altura sorteada
         const lado = hash(k * 3.17) < 0.5 ? -1 : 1
         const yc = CURVA + (TETO - CURVA) * (0.38 + hash(k * 4.41) * 0.24)
-        naVolta(dc, 0, P)
+        naVolta(d + rel, 0, P)
         const w = MEIA - HT.folga - 0.08
         m.position.set(P.x + P.nx * lado * w, P.y + yc, P.z + P.nz * lado * w)
         tmp.z.set(-P.nx * lado, 0, -P.nz * lado) // olha pra dentro do túnel
@@ -146,7 +156,7 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
         m.scale.set(C.comp * (1 + v * C.estica * resp), C.alto, 1)
         m.updateMatrixWorld()
         // aparece lá na frente piscando (como a TV pegando sinal)
-        const chega = Math.min(1, (C.longe - rel) / (v * C.pisca + 1))
+        const chega = Math.min(1, (C.longe - rel) / (v * C.lento * C.pisca + 1))
         const on = chega >= 1 || hash(Math.floor(t.current * 24) + k) < chega * 1.1
         const a = (on ? 0.6 + 0.4 * chega : 0.05) * ac
         mat.uniforms.uMapa.value = info.tex; mat.uniforms.uRect.value.copy(info.rect); mat.uniforms.uEsc.value.copy(info.esc)
@@ -157,6 +167,7 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
         vaga++
       }
     }
+    if (!dentro) dp.current = null
     for (let i = vaga; i < VAGAS; i++) { const m = malhas.current[i]; if (m) { m.visible = false; alvos[i].malha = m }; alvos[i].a = 0 }
     registrarPortais(camera, alvos)
   })
