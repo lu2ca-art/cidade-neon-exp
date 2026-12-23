@@ -31,6 +31,7 @@ export const CHAFARIZ = {
   ferrugemSobeS: 3,
   ferrugemSomeS: 20,
   quebraEm: 0.6, // a ferrugem passou disto: a Kombi quebrou (só conserta na oficina)
+  quebraVel: 0.45, // quebrada: a fração da velocidade máxima que sobra (sem turbo nem voo)
   // a tela e o som seguem a intensidade no jogador com esse tempo (s)
   entraS: 0.8,
   saiS: 1.4,

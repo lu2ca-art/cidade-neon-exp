@@ -114,7 +114,9 @@ export interface HistoriaDisco {
   tutorial?: string[]
   // (T27) a Kombi que quebra (disco/quebra.ts): está na oficina agora, quantas vezes
   // quebrou e quantos sorteios faltam pra ela poder quebrar de novo
-  quebra?: { quebrada?: true; vezes?: number; folga?: number }
+  // (23/12) enferrujada: a Kombi entrou no chafariz tóxico e quebrou (anda devagar, sem
+  // turbo nem voo) até chegar na oficina (chuva/chuva.ts, disco/quebra.ts: enferrujada)
+  quebra?: { quebrada?: true; vezes?: number; folga?: number; enferrujada?: true }
   // (T28) a perseguição da Kombi, uma vez só (disco/perseguicao.ts): "agora" = a
   // polícia atrás; "escolher" = a Kombi foi jogada lá de cima, os 3 veículos na
   // pista; "feita" = escolheu `veiculo`

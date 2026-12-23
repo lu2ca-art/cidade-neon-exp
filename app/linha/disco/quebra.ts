@@ -48,6 +48,27 @@ export const FALAS_QUEBRA = {
 
 type Quebra = NonNullable<HistoriaDisco["quebra"]>
 
+// (23/12, o dono: "quem atravessa o chafariz tóxico se lasca") A KOMBI ENFERRUJADA: entrou
+// na chuva tóxica (chuva/chuva.ts) e quebrou de vez. Diferente da quebra sorteada (que leva
+// a Kombi pra oficina e o jogador vai de patins), esta continua andando, só que fraca
+// (CHAFARIZ.quebraVel, sem turbo nem voo), até o jogador LEVAR ela na oficina: chegou lá,
+// o Mubarak conserta na hora, de graça. Fica no save (h.quebra.enferrujada).
+export const FALAS_CHAFARIZ = {
+  quebrou: "a chuva tóxica comeu a Kombi. sem turbo, sem voo. leva ela na oficina", // o aviso (notch)
+  consertou: "ferrugem de chafariz, né? lixei tudo. agora fica longe daquela água", // o Mubarak, na oficina
+}
+export const enferrujada = (h: HistoriaDisco | null | undefined): boolean => !!h?.quebra?.enferrujada
+export function enferrujar(h: HistoriaDisco): HistoriaDisco {
+  if (enferrujada(h)) return h
+  return { ...h, quebra: { ...h.quebra, enferrujada: true } }
+}
+export function desenferrujar(h: HistoriaDisco): HistoriaDisco {
+  if (!enferrujada(h)) return h
+  const { enferrujada: _e, ...resto } = h.quebra ?? {}
+  void _e
+  return { ...h, quebra: resto }
+}
+
 export const quebrada = (h: HistoriaDisco | null): boolean => !!h?.quebra?.quebrada
 
 // o metrô vale como saída da quebra? (depois da fuga do metrô na história)
