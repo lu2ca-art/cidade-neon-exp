@@ -3079,8 +3079,9 @@ export default function LinhaPage() {
           onAchou={(id) => setSave((s) => recuperar(s, [id]))}
           onControle={() => { if (FINAL_VIVO.momento === "incubadoras") seguirFinal() }}
           onFim={entregaAgora.final ? fimCaptura : () => setEntregaAgora(null)} />}
-        {missaoNoMeio && <button type="button" data-info="sair-missao" onPointerDown={(e) => e.stopPropagation()} onClick={sairDaMissao} aria-label="sair da missão: volta pro mundo, o que foi feito fica"
-          style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 10px)", left: 10, zIndex: 9999, pointerEvents: "auto", background: "rgba(8, 8, 16, 0.78)", color: "#f2f2f7", border: "1px solid #ffffff55", borderRadius: 999, padding: "7px 14px", fontSize: 13, cursor: "pointer" }}>✕ sair da missão</button>}
+        {/* (23/12, o dono: "o botão de sair da missão tá espalhafatoso; num canto vazio, discreto")
+            pequeno e apagado, no canto de cima à esquerda, antes do notch (linha.css, .l-sair-missao) */}
+        {missaoNoMeio && <button type="button" data-info="sair-missao" className="l-sair-missao" onPointerDown={(e) => e.stopPropagation()} onClick={sairDaMissao} aria-label="sair da missão: volta pro mundo, o que foi feito fica" title="sair da missão">✕ sair</button>}
         {introMissao && <IntroMissao quem={introMissao.quem} texto={introMissao.texto} cor={MISSOES13[introMissao.id].cor}
           onBora={() => { const id = introMissao.id; introVista.current.add(id); setIntroMissao(null); setTimeout(() => chegouSemIntro.current(id), 0) }}
           onDepois={() => {

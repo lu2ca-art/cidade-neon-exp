@@ -3174,3 +3174,12 @@ button.l-aneis.is-agua { cursor: pointer; font: inherit; color: inherit; }
 .l-holo-feira { position: absolute; z-index: 6; right: calc(160px + env(safe-area-inset-right)); top: calc(52px + env(safe-area-inset-top)); width: 44px; height: 44px; padding: 0 !important; border-radius: 50%; border: 2px solid #ffc857 !important; background: rgba(11, 10, 18, 0.82) !important; color: #ffc857; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; box-shadow: 0 0 14px rgba(255, 200, 87, 0.35); }
 .l-holo-feira b { position: absolute; right: -5px; top: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #ff3fb0; color: #fff; font: 900 11px/18px var(--font-geist-mono), ui-monospace, monospace; }
 @media (max-width: 600px), (max-height: 480px) { .l-holo-feira { right: calc(136px + env(safe-area-inset-right)); top: calc(84px + env(safe-area-inset-top)); width: 40px; height: 40px; } }
+
+/* (23/12, o dono: "o botão de sair da missão tá espalhafatoso. tem que ficar num lugar vazio
+   da tela, discreto") o canto de cima à esquerda, antes do notch (que começa a ~60 px no
+   celular), acima dos botões do holo; longe do mapa (direita), do velocímetro/rádio e do
+   turbo (embaixo). Pequeno, sem fundo forte, o texto apagado; acende só no toque/hover */
+.l-sair-missao { position: fixed; z-index: 9999; top: calc(env(safe-area-inset-top, 0px) + 6px); left: calc(env(safe-area-inset-left, 0px) + 4px); pointer-events: auto; padding: 3px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.22) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; color: rgba(235, 235, 245, 0.5) !important; font: 500 10px/1.2 var(--font-geist-mono), ui-monospace, monospace !important; letter-spacing: 0.04em; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.l-sair-missao:hover, .l-sair-missao:focus-visible, .l-sair-missao:active { color: rgba(255, 255, 255, 0.9) !important; border-color: rgba(255, 255, 255, 0.35) !important; }
+/* na tela larga o canto de cima tem o olho do holo: ao lado dos botões do holo (o vazio até o notch) */
+@media (min-width: 700px) { .l-sair-missao { top: calc(env(safe-area-inset-top, 0px) + 35px); left: 116px; } }
