@@ -28,6 +28,25 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "hyperlapse",
+    nome: "Grind: a viga do metrô e as hastes curvas viraram trilho",
+    data: "2026-12-24",
+    hora: "23:40",
+    tarefa: "grind",
+    olhar: "Os pilares retos embaixo das pistas viraram raízes curvas que saem do chão e chegam na beira do asfalto. Pule da beira da pista em cima de uma: a Kombi encaixa, solta faísca e desce ganhando velocidade até o chão; de baixo, rápido, ela sobe e sai na pista. Voe até a viga da Linha 9 e caia em cima dela. No hyperlapse dá pra fintar (drift) e ir pra beira: o ímã puxa pra haste.",
+    perguntas: ["A forma das hastes (raiz em S) combina com a cidade ou prefere outro desenho?", "O grind tá rápido/grudento no ponto, ou devia encaixar mais fácil?", "No hyperlapse, o volante mais fraco pro drift ficou bom ou tira o sonho?"],
+    mais: [{ parte: "metro", nome: "A Linha 9 (a viga)" }],
+  },
+  {
+    parte: "lago.seco",
+    nome: "Nada se atravessa mais: a cúpula, os canos, os lugares e as torres",
+    data: "2026-12-23",
+    hora: "23:35",
+    tarefa: "colisao",
+    olhar: "Voe contra o vidro da cúpula pelo lado: a Kombi bate e escorrega na casca; entra só pelo furo do alto (e lá dentro a chuva quebra a Kombi). Bata nos canos e nas casas das centrais, nas torneiras das bocas, nas torres e nos prédios dos lugares e píeres: desliza, não passa. Dá pra pousar em cima do cano, do telhado e do deck do píer.",
+    perguntas: ["Escorregar no vidro da cúpula ficou bom, ou devia grudar/parar?", "Quem entra pelo furo fica preso lá dentro (só sai voando pelo furo): está certo?", "Faltou alguma coisa que ainda dá pra atravessar?"],
+  },
+  {
     parte: "lago.seco",
     nome: "A Kombi voa o quanto quiser, e a gravidade ficou mais forte",
     data: "2026-12-23",

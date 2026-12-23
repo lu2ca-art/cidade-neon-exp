@@ -38,7 +38,7 @@ import { MODELOS, montarModelos } from "./carros"
 import { FloresAsfalto } from "./FloresAsfalto"
 import { POR_VEZ, guardarFlores, levaDe, lerFlores, type FlorAsfalto } from "./floresDaRua"
 import { geoRelevoRede, montarMundoRede, type MundoRede } from "./mundoRede"
-import { V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as naEspiralParte, naTorre, naTorreDaPonta, type AnelDisco, type MundoDisco, type SinaisEspiral } from "./mundoDisco"
+import { NA_MARGEM, V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as naEspiralParte, naTorre, naTorreDaPonta, type AnelDisco, type MundoDisco, type SinaisEspiral } from "./mundoDisco"
 import { ANEL_CFG, linhasNoAnel } from "./anel"
 import { irTorreAgora, limparIrTorre } from "../parteTeste"
 import { TorreCentral } from "./Torre"
@@ -146,6 +146,7 @@ import type { Ir as IrAtalho } from "../../teste/atalhos"
 import { Mapa, type IconeMapa, type Marca } from "./Mapa"
 import { PARQUE_CONF, Parque, areaDoParque, novoPasseio, pertoDoParque, type PasseioParque } from "./Parque"
 import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./Linha9"
+import { GRIND, HASTE_GEO, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
 import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
 import dynamic from "next/dynamic"
@@ -163,6 +164,8 @@ import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
 import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave, type Pista } from "./pista"
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
+import { IMPULSO, ImpulsoEM } from "./ImpulsoEM"
+import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -181,6 +184,8 @@ import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
 import { CupulaVidro } from "../chuva/CupulaVidro"
 import { barreiraCupula } from "../chuva/cupula"
+import { SOLIDOS, SOLIDO_BATEU, baterCupula, baterSolidos, montarSolidos, tetoSolido, type Solidos } from "../disco/solidos"
+import { pieresDoMundo } from "./pier"
 // (LU2CA 23/12) o drone da D-Bee não sobe mais sozinho nas dunas (true volta como era)
 const DRONE_SOZINHO: boolean = false
 
@@ -464,6 +469,8 @@ type Jogo = {
   // (disco, passo 3) o voo: solta da pista e voa livre (wx, wz, rumo); a energia
   // do propulsor (0–1, volta andando na pista); propulsou = este voo usou o propulsor
   voo?: boolean; energia?: number; propulsou?: boolean
+  // (24/12) o bico no ar (rad, + = pra cima): estrada/vooFisica.ts
+  arPitch?: number
   // (09/11) saiu do chão (lá embaixo) e, com o propulsor, está subindo: paga ao pousar na pista
   propChao?: boolean; pagaSubida?: boolean
   // (22/10, 2.1/2.3) a chegada do buraco de minhoca: a Kombi vem numa
@@ -491,6 +498,8 @@ type Jogo = {
   // controle sai da mão (só vai, na via onde está); hyperT = há quanto tempo.
   // tresT = há quanto tempo acima de 3× (8 s despista o helicóptero)
   hyper?: boolean; hyperT?: number; tresT?: number; fugaGrande?: boolean
+  // (24/12) saiu do grind pro ar no hyperlapse (o salto não tira do hyperlapse)
+  grindAr?: boolean
   // (21/10) a Kombi indo sozinha pra missão pegada (ninguém tocou faz 6 s)
   piloto?: boolean
   // (piloto, 05/11) o piloto do botão: o último destino visto (segue nele com o
@@ -532,6 +541,33 @@ type Jogo = {
 // primeiro toque. Devolve true no primeiro toque (o baque, o som, a faísca)
 // o prédio da última batida (o mais fundo), pra saber o lado de contornar
 const BATEU_EM = { x: 0, z: 0, k: 0 }
+// (24/12) os sólidos do mapa-disco (disco/solidos.ts): o empurrão sai aqui, sem alocar por quadro
+const EMP_SOL = new Float64Array(6)
+const EMP_SOL2: [number, number] = [0, 0]
+/** (24/12) bate nos sólidos (lugares, píeres, canos, centrais, torneiras, torres) e na casca da
+ *  cúpula: empurra j.wx/j.wz (e j.y na cúpula), tira a velocidade contra a parede (o grudar:
+ *  desliza) e devolve se foi uma batida nova (pra vibrar) */
+function baterNosSolidos(S: Solidos, j: Jogo, dt: number): boolean {
+  if (j.wx === undefined || j.wz === undefined) return false
+  let novo = false
+  if (baterSolidos(S, j.wx, j.wz, j.y, 1.6, EMP_SOL)) {
+    j.wx += EMP_SOL[0]; j.wz += EMP_SOL[1]
+    const k = SOLIDO_BATEU.k
+    BATEU_EM.x = S.d[k + 1]; BATEU_EM.z = S.d[k + 2]
+    EMP_SOL2[0] = EMP_SOL[0]; EMP_SOL2[1] = EMP_SOL[1]
+    novo = grudar(j, EMP_SOL2, dt) || novo
+  }
+  if (baterCupula(S, j.wx, j.wz, j.y, 1.6, EMP_SOL)) {
+    j.wx += EMP_SOL[0]; j.wz += EMP_SOL[1]; j.y += EMP_SOL[2]
+    // a parte vertical: não entra na casca (desce nela por cima, sobe nela por baixo)
+    const ny = EMP_SOL[5]
+    if (j.vy * ny < 0) j.vy -= j.vy * ny * ny
+    BATEU_EM.x = TORRE_CHUVA.x; BATEU_EM.z = TORRE_CHUVA.z
+    const h = Math.hypot(EMP_SOL[0], EMP_SOL[1])
+    if (h > 1e-4) { EMP_SOL2[0] = EMP_SOL[0]; EMP_SOL2[1] = EMP_SOL[1]; novo = grudar(j, EMP_SOL2, dt) || novo }
+  }
+  return novo
+}
 // (21/12) f: o tanto do rebote (1 nos prédios; LIXO_CFG.rebote no lixo, que é menor)
 function grudar(j: Jogo, emp: [number, number], dt: number, f = 1): boolean {
   const L = Math.hypot(emp[0], emp[1])
@@ -590,7 +626,7 @@ type Evs = {
 // freio: freia e, parada, dá ré. Drift não tem botão: é a finta (ver Cena)
 // (09/11) o que move a Kombi: fora daqui (F, C, H) segue como sempre
 const TECLAS_DIRECAO = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", "shift", "e", " ", "q", "x"])
-type Input = { semGas?: boolean; semVoo?: boolean; semJato?: boolean; ambos?: boolean; ambosAntes?: boolean; mods?: string[]; esq: boolean; dir: boolean; gas: boolean; freio: boolean; turbo: boolean; toqueE: boolean; toqueD: boolean; mao: boolean; ultimo: number; pulo?: boolean; ultimoToque?: number; ultimoEspaco?: number; propulsor?: boolean; espacoDesde?: number; propulsorBotao?: boolean; semHolo?: boolean; infinito?: boolean }
+type Input = { semGas?: boolean; semVoo?: boolean; semJato?: boolean; ambos?: boolean; ambosAntes?: boolean; mods?: string[]; esq: boolean; dir: boolean; gas: boolean; freio: boolean; turbo: boolean; toqueE: boolean; toqueD: boolean; mao: boolean; ultimo: number; pulo?: boolean; ultimoToque?: number; ultimoEspaco?: number; propulsor?: boolean; espacoDesde?: number; propulsorBotao?: boolean; semHolo?: boolean; infinito?: boolean; cima?: boolean }
 // mola amortecida crítica (a SmoothDamp da Unity): chega no alvo em ~`tempo`
 // segundos sem passar dele e sem tranco quando o alvo muda. A velocidade fica em o[k]
 function amortece<K extends string>(atual: number, alvo: number, o: Record<K, number>, k: K, tempo: number, dt: number) {
@@ -2933,7 +2969,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     semDirecaoRef.current = semDirecao
     if (!semDirecao) return
     const i = input.current
-    i.esq = i.dir = i.gas = i.freio = i.mao = i.turbo = i.ambos = i.toqueE = i.toqueD = i.propulsorBotao = i.semGas = false
+    i.esq = i.dir = i.gas = i.freio = i.mao = i.turbo = i.ambos = i.toqueE = i.toqueD = i.propulsorBotao = i.semGas = i.cima = false
     i.espacoDesde = 0
     memToque.current.freou = false
     toques.current.clear()
@@ -2952,7 +2988,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         if (on && !ev.repeat) input.current.toqueD = true
         input.current.dir = on
       }
-      else if (k === "arrowup" || k === "w") { input.current.gas = on; if (on) jogo.current.desligada = false }
+      else if (k === "arrowup" || k === "w") { input.current.gas = on; input.current.cima = on; if (on) jogo.current.desligada = false }
       else if (k === "arrowdown" || k === "s") input.current.freio = on
       else if ((k === "shift" || k === "e") && on) input.current.turbo = true
       // (17/10) o espaço é o PULO; o freio de mão fica no Q (e no X)
@@ -4560,14 +4596,27 @@ function CenaBase({
 
     // pilares embaixo de todas as vias (pistaQuadras.ts), em quadras
     const Q = quadraDo(M)
-    const pil = pilaresDoMundo(M)
-    const pilares = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial({ color: "#10122a", roughness: 0.8 }), Math.max(1, pil.length))
+    // (24/12, o dono: "as hastes de toda a cidade tipo uma curva, pra que também tenham
+    // física e sirvam de grind") no disco os pilares retos viraram HASTES CURVAS: uma raiz
+    // que sai deitada do chão, à frente na pista, e chega deitada na beira do asfalto
+    // (grind.ts, formaHaste). Uma malha só, instanciada (escala = a altura); cada uma é
+    // um trilho de grind (trilhosDe). Fora do disco seguem os pilares retos
+    const hastes = "disco" in M ? trilhosDe(M as MundoDisco).hastes : null
+    const pil: [number, number, number][] = hastes ? hastes.map((h) => [h.x, h.y, h.z]) : pilaresDoMundo(M)
+    const pilares = new THREE.InstancedMesh(hastes ? geoHaste() : new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial({ color: "#10122a", roughness: 0.8, emissive: hastes ? "#241a4a" : "#000000", emissiveIntensity: 0.5 }), Math.max(1, pil.length))
     pil.forEach(([x, y, z], i) => {
-      const f = fundoLago(x, z), b = f > 0 ? -18 - f : -12 // (21/12) no lago seco, o pilar desce até o chão do lago (e entra nele)
-      const h = y - b
-      d.position.set(x, b + h / 2 - 1.8, z)
-      d.rotation.set(0, 0, 0)
-      d.scale.set(1, h, 1)
+      if (hastes) {
+        const hs = hastes[i]
+        d.position.set(x, y, z)
+        d.rotation.set(0, hs.rumo, 0)
+        d.scale.setScalar(hs.h)
+      } else {
+        const f = fundoLago(x, z), b = f > 0 ? -18 - f : -12 // (21/12) no lago seco, o pilar desce até o chão do lago (e entra nele)
+        const h = y - b
+        d.position.set(x, b + h / 2 - 1.8, z)
+        d.rotation.set(0, 0, 0)
+        d.scale.set(1, h, 1)
+      }
       d.updateMatrix()
       pilares.setMatrixAt(i, d.matrix)
     })
@@ -4959,6 +5008,23 @@ function CenaBase({
       return bateu ? [ex, ez] : null
     }
   }, [cidade])
+  // (24/12, o dono: "não quero atravessar nada") os sólidos do mapa-disco: lugares, píeres,
+  // canos e casas das centrais, torneiras, torres e a casca da cúpula (disco/solidos.ts)
+  const solidos = useMemo(() => {
+    if (!("disco" in M)) return null
+    const Md = M as MundoDisco
+    const lugaresPista: { id: string; x: number; z: number; y: number; rumo: number }[] = []
+    for (const k of Object.keys(NA_MARGEM)) {
+      const id = k.replace("lugar:", "") as LugarId, l = LUGARES[id]
+      if (!l) continue
+      try { const p = poseLugar(M, l); lugaresPista.push({ id, x: p.centro.x, z: p.centro.z, y: p.chao, rumo: p.rumo }) } catch { /* sem pose: fica sem caixa */ }
+    }
+    let pieres: ReturnType<typeof pieresDoMundo> = []
+    try { pieres = pieresDoMundo(Md) } catch { /* sem píer */ }
+    const S = montarSolidos(Md, { pieres, lugaresPista })
+    if (process.env.NODE_ENV !== "production") (window as unknown as Record<string, unknown>).__solidos = S
+    return S
+  }, [M])
   // (leveza A) no módulo também: ao remontar, o trânsito segue de onde estava
   const trafego = useMemo(() => guardado("trafego", M, "", () => {
     // (06/10: o dobro de carros; batida arremessa pro lado — vx, voo, giro)
@@ -5143,6 +5209,9 @@ function CenaBase({
     return { n, pos, vel, vida, g, prox: 0 }
   }, [])
   useEffect(() => () => soltar(faiscas), [faiscas]) // (leveza A) dispose ao trocar/desmontar
+  // (24/12) o grind (estrada/grind.ts): o estado do trilho em que a Kombi/patins está
+  const grindRef = useRef(novoGrind())
+  const grindVel = useMemo(() => ({ x: 0, y: 0, z: 0 }), [])
 
   // céu de cidade grande à noite: gradiente, poluição luminosa no horizonte
   // (sódio laranja + a cor do bairro), um teto de nuvens baixas acesas POR
@@ -5438,7 +5507,9 @@ function CenaBase({
       // (20/10) quanto mais rápido (múltiplos da pista), menos o volante segura;
       // no hyperlapse o controle sai da mão: ela só vai, na via onde está
       const multV = "disco" in M && j.vBase ? Math.max(1, j.v / j.vBase) : 1
-      if (j.hyper) alvoSteer = 0
+      // (24/12, o dono: "no hyperlapse fazer drift, e grind nos obstáculos") o volante
+      // volta mais fraco (grind.ts, GRIND.hyperVolante): dá pra fintar e ir pra beira
+      if (j.hyper) alvoSteer *= GRIND.hyperVolante
       else if (multV > 1.2) alvoSteer /= Math.sqrt(multV)
       j.steer += (alvoSteer - j.steer) * Math.min(1, dt * 7)
       // nos viadutos entre lugares a pista é expressa
@@ -5480,7 +5551,8 @@ function CenaBase({
       const gas = !j.desligada && !ocioso && !(abAqui && (ab.semGas || ab.fase !== "dirige")) && (auto || inp.gas || (toqueTela && !inp.freio && !inp.semGas))
       if (j.desligada || ocioso) {
         j.v = Math.abs(j.v) < 0.3 ? 0 : j.v - Math.sign(j.v) * FREIO * 0.3 * dt
-      } else if (inp.freio && !auto) {
+      } else if (inp.freio && !auto && !("disco" in M && j.ar)) {
+        // (24/12) no ar do disco o freio é o bico pra baixo (vooFisica.ts), não freia
         if (j.v > 0.8) j.v = Math.max(0, j.v - FREIO * dt)
         else j.v = Math.max(-VRE, j.v - 9 * dt)
       } else if (gas || j.turboT > 0) {
@@ -5507,7 +5579,9 @@ function CenaBase({
           j.v *= 1 + 0.06 * dt
           emb = j.v - vmax
           j.vx = 0
-          if (inp.freio || j.ar || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
+          // (24/12) saltou do trilho no hyperlapse: segue no sonho até pousar
+          if (!j.ar) j.grindAr = false
+          if (inp.freio || (j.ar && !j.grindAr) || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
         }
       }
       j.embalo = emb
@@ -5646,7 +5720,8 @@ function CenaBase({
       }
       const segura = 1 - Math.min(0.75, Math.abs(a.bank) * 2.4)
       // (no hyperlapse ela fica travada na faixa: sem centrífuga, sem muro)
-      if (j.hyper) j.vx = 0
+      // (24/12) com o drift no hyperlapse ela anda de lado, mas devagar (GRIND.hyperLateral)
+      if (j.hyper) { j.vx = Math.max(-GRIND.hyperLateral, Math.min(GRIND.hyperLateral, j.vx)); j.x += j.vx * dt }
       else if (!j.ar) j.x += (j.vx - a.curv * j.v * Math.abs(j.v) * 0.035 * segura) * dt
       else j.x += j.vx * 0.5 * dt
     }
@@ -5707,7 +5782,9 @@ function CenaBase({
         }
       } else j.dRaspa = Math.max(0, j.dRaspa - dt)
       j.wx = nx; j.wz = nz
-      const pr = MR.projetar(nx, nz, j.y, sx, cz)
+      // (24/12) os sólidos do mapa-disco também no chão das ruas
+      if (solidos && !j.hyper && baterNosSolidos(solidos, j, dt)) vib(10)
+      const pr = MR.projetar(j.wx, j.wz, j.y, sx, cz)
       if (pr) {
         if (pr.via !== j.via) { j.via = pr.via; trocou = true; j.pegos.clear() }
         j.u = pr.u; j.x = pr.x; j.livreFora = Math.abs(pr.x) > pr.meia + 3
@@ -5949,6 +6026,52 @@ function CenaBase({
     // embaixo, o deserto ──
     const MD = "disco" in M ? (M as MundoDisco) : null
     let pouso: ReturnType<MundoDisco["pousar"]> = null
+    // (24/12) O GRIND (estrada/grind.ts): no trilho, a física é dele (a gravidade na
+    // tangente, o atrito); sai pela ponta ou com o pulo. Enquanto grinda, o voo e a queda
+    // abaixo não andam (grindou)
+    const gr = grindRef.current
+    const TG = MD ? trilhosDe(MD) : null
+    let grindou = false
+    if (MD && TG) {
+      esperarGrind(gr, dt)
+      if (gr.ativo && (j.encaixar || cine || j.chegadaCasa || j.conduz)) gr.ativo = false
+      if (gr.ativo) {
+        const pulo = !!inp.pulo
+        if (pulo) inp.pulo = false
+        const saiu = passoGrind(TG, gr, dt, { pulo, freio: !!inp.freio && !j.hyper, hyper: !!j.hyper })
+        const sg = gr.v < 0 ? -1 : 1
+        j.voo = true; j.wx = gr.x; j.wz = gr.z; j.y = gr.y
+        j.rumo = Math.atan2(gr.tx * sg, gr.tz * sg)
+        j.v = Math.abs(gr.v); j.vx = 0; j.ar = false; j.tAr = 0; j.pulou = false
+        j.vy = gr.ty * gr.v
+        // o que o trilho deu fica (vira embalo, que cai devagar)
+        j.embalo = Math.max(j.embalo ?? 0, j.v - (j.vBase ?? 0))
+        yPista = j.y
+        if (saiu) {
+          const vs = velSaida(gr, grindVel)
+          j.v = Math.hypot(vs.x, vs.z); j.rumo = Math.atan2(vs.x, vs.z); j.vy = vs.y + (saiu === "pulo" ? GRIND.puloSaida : 0)
+          j.embalo = Math.max(j.embalo ?? 0, j.v - (j.vBase ?? 0))
+          // saiu pela ponta da haste, do lado da pista: entra nela
+          const pp = saiu === "ponta" ? MD.pousar(j.wx, j.wz, j.y + 0.5, vs.x, vs.z, GRIND.pistaMargem) : null
+          if (pp && Math.abs(pp.y - j.y) < 1.5) {
+            j.voo = false
+            const mudou = j.via !== pp.via
+            j.via = pp.via; j.u = pp.u; j.x = Math.max(-MEIA + 1, Math.min(MEIA - 1, pp.x)); j.y = pp.y; j.vy = 0
+            if (mudou) { trocou = true; V = M.vias[j.via]; ev.via(j.via) }
+            // o sentido da via: andando contra, a Kombi vira (no disco não tem ré na pista)
+            j.v = Math.abs(j.v)
+          } else if (saiu === "pulo" || j.y - MD.chaoEm(j.wx, j.wz) > 0.8) {
+            j.ar = true; j.tAr = 0; j.propulsou = true; j.y += 0.05
+            if (j.hyper) j.grindAr = true
+          } else j.y = MD.chaoEm(j.wx, j.wz)
+          motor?.whoosh(); vib(saiu === "pulo" ? [14, 10, 30] : 20)
+        } else {
+          grindou = true
+          gr.faisca -= dt
+          if (gr.faisca <= 0) { gr.faisca = GRIND.faiscaCada; soltarFaiscas(faiscas, carro.current, 1); soltarFaiscas(faiscas, carro.current, -1) }
+        }
+      }
+    }
     if (MD) {
       if (j.encaixar) { j.voo = false; j.propulsou = false }
       j.energia = j.energia ?? 1
@@ -6000,7 +6123,7 @@ function CenaBase({
         const p = carro.current!.position
         j.voo = true; j.wx = p.x; j.wz = p.z; j.rumo = Math.atan2(a.tx, a.tz)
       }
-      if (j.voo) {
+      if (j.voo && !grindou) {
         // (21/12) o freio de mão no voo não segura mais o volante (era pro mortal)
         j.rumo = (j.rumo ?? 0) - (j.steer * dt * (j.ar ? 1.1 : 1.8) * (combRef.current.moto && !j.ar ? MOTO.vira : 1))
         if (j.chegadaCasa && j.wx !== undefined) {
@@ -6058,7 +6181,9 @@ function CenaBase({
         // (23/12, o dono: "impenetrável por enquanto") a cúpula da central barra no chão:
         // Kombi, moto e patins batem na base e deslizam (o mesmo grudar dos prédios). Voando
         // acima da altura da barreira ou nas pistas (as vias), passa. Intangível no hyperlapse
-        const embC = j.hyper || j.chegadaCasa ? null : barreiraCupula(TORRE_CHUVA.x, TORRE_CHUVA.z, j.wx, j.wz, j.y, MD.chaoEm(j.wx, j.wz), 1.6, dt)
+        // (24/12) a casca sólida da cúpula (disco/solidos.ts) substitui esta barreira do chão
+        if (solidos && !j.hyper && !j.chegadaCasa && baterNosSolidos(solidos, j, dt)) vib(10)
+        const embC = j.hyper || j.chegadaCasa || (solidos && SOLIDOS.ligado && SOLIDOS.cupula) ? null : barreiraCupula(TORRE_CHUVA.x, TORRE_CHUVA.z, j.wx, j.wz, j.y, MD.chaoEm(j.wx, j.wz), 1.6, dt)
         if (embC) {
           j.wx += embC[0]; j.wz += embC[1]
           BATEU_EM.x = TORRE_CHUVA.x; BATEU_EM.z = TORRE_CHUVA.z
@@ -6070,6 +6195,8 @@ function CenaBase({
         // no ar a direção é só do player. Pousa onde cair: numa pista (acesa ou
         // apagada) ou nas dunas
         yPista = pouso ? pouso.y : MD.chaoEm(j.wx, j.wz) // (sem pista embaixo: as dunas)
+        // (24/12) em cima de um sólido (telhado de lugar, deck do píer, cano, casa da central) dá pra pousar
+        if (solidos && !j.hyper) { const tS = tetoSolido(solidos, j.wx, j.wz, j.y); if (tS !== null && tS > yPista) { yPista = tS; pouso = null } }
       }
     }
     if (j.encaixar) { j.ar = false; j.y = yPista; j.vy = 0 } // teleporte (dev)
@@ -6104,10 +6231,20 @@ function CenaBase({
       j.v += 14; j.vy = Math.max(j.vy, 2.5)
       j.flash = 0.3; motor?.whoosh(); vib([14, 10, 30])
     }
-    if (j.ar) {
+    if (grindou) {
+      // (24/12) no trilho: quem segura a altura é o grind (acima)
+    } else if (j.ar) {
       j.vy -= (MD ? G_KOMBI : j.pulou ? (j.vy > 0 ? 40.8 : 69) : G) * dt
+      // (24/12, o dono: "mirar a ponta da Kombi pra baixo ou pra cima") o bico no ar:
+      // seta pra cima levanta, seta pra baixo (o freio, no celular o botão) abaixa.
+      // Mergulhar acelera, subir freia (estrada/vooFisica.ts)
+      if (MD && !j.chegadaCasa && !j.conduz && !cine) {
+        j.arPitch = passoPitch(j.arPitch ?? 0, (inp.cima ? 1 : 0) - (inp.freio ? 1 : 0), dt)
+        if (j.arPitch !== 0 && j.v > 0) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
+      }
       // (disco) sem o propulsor, a Kombi plana (desce até 10 m/s): dá tempo de mirar numa pista
-      if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, -10)
+      // (24/12) com o bico pra baixo o planeio não segura: ela mergulha
+      if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, pisoPlaneio(j.v, j.arPitch ?? 0))
       const yAntes = j.y
       j.y += j.vy * dt
       // (23/12) o voo livre não tem teto; só o de segurança (zonas.ts, VOO_KOMBI.tetoSeguranca:
@@ -6135,6 +6272,23 @@ function CenaBase({
       if (j.y <= yPista) {
         const tempoAr = j.tAr
         j.ar = false
+        j.arPitch = 0
+        // (24/12, o dono: "quando eu cair numa rampa, na cratera por exemplo, a velocidade
+        // é aumentada, um embalo") pousou num declive no sentido da descida: a queda vira
+        // velocidade pra frente (vooFisica.ts, EMBALO_RAMPA). Vale no chão (voo) e na pista
+        if (MD && j.v > 0 && !j.chegadaCasa && !j.conduz) {
+          let decl = a.ty
+          if (j.voo && !pouso && j.wx !== undefined) {
+            const sx = Math.sin(j.rumo ?? 0), sz = Math.cos(j.rumo ?? 0)
+            decl = (MD.chaoEm(j.wx + sx * 2, j.wz! + sz * 2) - MD.chaoEm(j.wx, j.wz!)) / 2
+          }
+          const nv = embaloDoPouso(j.v, j.vy, decl)
+          if (nv > j.v + 0.5) {
+            const g = nv - j.v
+            j.v = nv; j.embalo = (j.embalo ?? 0) + g
+            if (g > 4) ev.popup(`embalo · +${Math.round(g * 3.6)} km/h`, "#5dffa0")
+          }
+        }
         j.y = yPista
         j.shake = Math.max(j.shake, Math.min(1.2, 0.3 + tempoAr))
         // pousou de um pulo: um empurrão pra frente (o embalo do inFamous) e um respiro antes do próximo
@@ -6193,6 +6347,21 @@ function CenaBase({
       } else {
         j.vy = trocou ? j.vy : vyPista
         j.y = yPista
+      }
+    }
+
+    // (24/12) O ENCAIXE do grind: caindo ou encostando num trilho (a viga da Linha 9, as
+    // hastes), na altura dele e andando parecido, a Kombi/patins encaixa. Na pista só
+    // no ar (pulou) ou no hyperlapse (o ímã); no chão/voo, sempre
+    if (MD && TG && !grindou && !gr.ativo && !cine && !j.chegadaCasa && !j.conduz && !j.encaixar && (j.ar || j.voo || j.hyper)) {
+      let gx: number, gz: number, gvx: number, gvz: number
+      if (j.voo && j.wx !== undefined) { gx = j.wx; gz = j.wz!; gvx = Math.sin(j.rumo ?? 0) * j.v; gvz = Math.cos(j.rumo ?? 0) * j.v }
+      else { amostra(V, j.u, a); gx = a.x - a.tz * j.x; gz = a.z + a.tx * j.x; gvx = a.tx * j.v; gvz = a.tz * j.v }
+      if (tentarEncaixe(TG, gr, gx, j.y, gz, gvx, j.ar ? j.vy : 0, gvz, !!j.hyper)) {
+        j.voo = true; j.wx = gr.x; j.wz = gr.z; j.y = gr.y; j.ar = false; j.pulou = false; j.tAr = 0; j.vx = 0; j.drift = 0
+        j.shake = Math.max(j.shake, 0.25)
+        motor?.baque(); vib([10, 10, 20])
+        if (carro.current) { soltarFaiscas(faiscas, carro.current, 1); soltarFaiscas(faiscas, carro.current, -1) }
       }
     }
 
@@ -6544,14 +6713,20 @@ function CenaBase({
     // (disco, 20/10) no chão das dunas ela acompanha o terreno: a rampa na
     // frente e a inclinação de lado (duas amostras de 2 m)
     let inclF = 0, inclR = 0
-    if ("disco" in M && j.voo && !j.ar && j.wx !== undefined) {
+    const grP = grindRef.current
+    if (grP.ativo) {
+      // (24/12) no trilho: o nariz segue a inclinação dele
+      inclF = (grP.v < 0 ? -grP.ty : grP.ty) / Math.max(0.05, Math.hypot(grP.tx, grP.tz))
+    } else if ("disco" in M && j.voo && !j.ar && j.wx !== undefined) {
       const MD2 = M as MundoDisco, h0 = MD2.chaoEm(j.wx, j.wz!)
       inclF = (MD2.chaoEm(j.wx + fx * 2, j.wz! + fz * 2) - h0) / 2
       inclR = (MD2.chaoEm(j.wx - fz * 2, j.wz! + fx * 2) - h0) / 2
     }
     const cb = plano ? 1 : Math.cos(a.bank)
     const sb = plano ? -inclR : Math.sin(a.bank)
-    tmp.f.set(fx, j.ar ? Math.max(-0.2, Math.min(0.35, j.vy / Math.max(j.v, 1))) : plano ? inclF : a.ty, fz).normalize()
+    // (24/12) no ar, o bico que o jogador mira (vooFisica.ts) manda na pose
+    const pAr = j.ar ? (j.arPitch ?? 0) : 0
+    tmp.f.set(fx, j.ar ? (pAr !== 0 ? Math.tan(pAr) : Math.max(-0.2, Math.min(0.35, j.vy / Math.max(j.v, 1)))) : plano ? inclF : a.ty, fz).normalize()
     tmp.r.set(-fz * cb, -sb, fx * cb).normalize()
     tmp.up.crossVectors(tmp.r, tmp.f).normalize()
     tmp.r.crossVectors(tmp.f, tmp.up).normalize()
@@ -6566,6 +6741,14 @@ function CenaBase({
     car.quaternion.multiply(tmp.qYaw).multiply(tmp.qRoll)
     if (vivo) car.position.set(j.wx!, j.y + 0.02, j.wz!)
     else car.position.set(a.x - a.tz * j.x * cb, j.y + 0.02, a.z + a.tx * j.x * cb)
+    // (24/12) o impulso eletromagnético embaixo de quem levita no propulsor (ImpulsoEM.tsx)
+    {
+      const pI = combRef.current.aqui ?? car.position
+      IMPULSO.ativo = !!j.ar && !!j.propulsou && !cine
+      IMPULSO.x = pI.x; IMPULSO.y = pI.y; IMPULSO.z = pI.z
+      IMPULSO.chao = "disco" in M ? (M as MundoDisco).chaoEm(pI.x, pI.z) : pI.y - 20
+      IMPULSO.forca = input.current.propulsor ? 1 : 0.45
+    }
     {
       const cb2 = combRef.current
       if (cb2.patins && !cb2.parada && !cb2.semKombi) cb2.parada = { pos: car.position.clone(), quat: car.quaternion.clone(), via: j.via, u: j.u, x: j.x }
@@ -7726,6 +7909,7 @@ function CenaBase({
 
       {/* a Kombi que ficou sem gasolina, esperando o galão */}
       <group ref={kombiParada} visible={false}>{vModelo ? <VeiculoModelo v={vModelo} /> : <Kombi222 turbo={kParadaT} velocidade={kParadaZero} esterco={kParadaZero} />}</group>
+      {"disco" in M && <ImpulsoEM />}
       <group ref={carro}>
         <group ref={corpoK}>
           {/* a Kombi de verdade (escaneada); enquanto carrega, ou se falhar
@@ -7792,6 +7976,36 @@ const FALAS = [
   { de: "Alohan", texto: "repara nas luzes. elas batem junto com a música." },
   { de: "Drew", texto: "sobe a rampa com tudo" },
 ]
+
+// (24/12) a haste curva em unidades da altura (grind.ts, formaHaste): um tubo afinando
+// do pé (a raiz) até a ponta; o centro fica um raio abaixo do topo (o trilho)
+function geoHaste() {
+  const { anel, ao } = HASTE_GEO, f = { x: 0, y: 0, z: 0, r: 0 }
+  const pos: number[] = [], idx: number[] = []
+  const t0 = new THREE.Vector3(), t1 = new THREE.Vector3(), tan = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3(), up = new THREE.Vector3(1, 0, 0)
+  for (let k = 0; k <= ao; k++) {
+    const t = k / ao
+    formaHaste(Math.max(0, t - 0.01), f); t0.set(f.x, f.y - f.r, f.z)
+    formaHaste(Math.min(1, t + 0.01), f); t1.set(f.x, f.y - f.r, f.z)
+    tan.subVectors(t1, t0).normalize()
+    n1.crossVectors(tan, up).normalize(); n2.crossVectors(tan, n1).normalize()
+    formaHaste(t, f)
+    const cy = f.y - f.r
+    for (let r = 0; r < anel; r++) {
+      const a = (r / anel) * Math.PI * 2, c = Math.cos(a) * f.r, sn = Math.sin(a) * f.r
+      pos.push(f.x + n1.x * c + n2.x * sn, cy + n1.y * c + n2.y * sn, f.z + n1.z * c + n2.z * sn)
+    }
+  }
+  for (let k = 0; k < ao; k++) for (let r = 0; r < anel; r++) {
+    const a = k * anel + r, b = k * anel + ((r + 1) % anel), c = a + anel, e = b + anel
+    idx.push(a, c, b, b, c, e)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
 
 // (leveza A, problema 10) o vetor do lado é reaproveitado e os buffers são
 // escritos direto (antes: um new Vector3 e dois arrays por chamada, no quadro)
