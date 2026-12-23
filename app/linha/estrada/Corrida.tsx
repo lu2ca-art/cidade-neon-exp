@@ -166,7 +166,7 @@ import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, terri
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
 import { SOM, SomFoguete } from "./SomFoguete"
 import { MELHORIAS, melhoriaAberta } from "../economia-rascunho"
-import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
+import { acelFoguete, aplicaPitch, embaloDoPouso, FOGUETE, passoPitch, pisoPlaneio, subidaPropulsor } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -487,6 +487,8 @@ type Jogo = {
   // (21/10) há quanto tempo o propulsor está empurrando (o empuxo cresce em ~0,4 s);
   // quique = a última batida de pinball (não quica duas vezes no mesmo encosto)
   tProp?: number; rampaProp?: number; quique?: number
+  // (24/12) a foguetada (vooFisica.ts, FOGUETE): o propulsor no quadro anterior (o chute é na borda)
+  fogAntes?: boolean
   // o modo arcade (17/10, LU2CA: "arcade, divertido, psicodélico, fidget"):
   // o combo de anéis e a onda psicodélica (0–1)
   combo?: number; comboT?: number; psi?: number
@@ -5563,6 +5565,8 @@ function CenaBase({
       // (21/12, o dono: "trocar as acrobacias ... para freio") no ar também é
       // freio (o mortal saiu). Soltou um lado depois de frear: segue no embalo,
       // sem acelerar, até tirar todos os dedos (ver lerToque, controle.ts)
+      // (24/12) a foguetada: voando com o voo livre e o propulsor seguro (vooFisica.ts, FOGUETE)
+      const foguete = "disco" in M && j.ar && !!j.voo && !!inp.propulsor && temVooLivre(inp.mods) && !j.chegadaCasa && !j.conduz && !cine && !j.desligada
       if (inp.ambos) { inp.freio = true; inp.mao = false }
       else if (inp.ambosAntes) inp.freio = false
       inp.ambosAntes = !!inp.ambos
@@ -5576,6 +5580,12 @@ function CenaBase({
         // (24/12) no ar do disco o freio é o bico pra baixo (vooFisica.ts), não freia
         if (j.v > 0.8) j.v = Math.max(0, j.v - FREIO * dt)
         else j.v = Math.max(-VRE, j.v - 9 * dt)
+      } else if (foguete) {
+        // (24/12) a foguetada: o jato empurra pra frente até o supersônico (vooFisica.ts)
+        const vAntes = Math.max(0, j.v)
+        j.v = vAntes + acelFoguete(vAntes) * dt
+        j.shake = Math.max(j.shake, FOGUETE.shakeVoo)
+        if (vAntes < FOGUETE.boom && j.v >= FOGUETE.boom) { SOM.boom = performance.now(); j.soco = true; j.shake = Math.max(j.shake, 1.3); vib([40, 20, 60]) }
       } else if (gas || j.turboT > 0) {
         if (j.v < 0) j.v = Math.min(0, j.v + FREIO * dt)
         else j.v += (ACEL * (deMoto ? MOTO.acel : 1) * Math.max(0, 1 - j.v / vmax) + (j.turboT > 0 ? 16 : 0)) * dt
@@ -5606,6 +5616,8 @@ function CenaBase({
           if (inp.freio || (j.ar && !j.grindAr) || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
         }
       }
+      // (24/12) o que o jato deu fica como embalo (cai devagar depois que solta)
+      if (foguete) emb = Math.max(emb, j.v - vmax)
       j.embalo = emb
       if (j.v > vmax + emb) j.v += (vmax + emb - j.v) * dt * 1.5
       if (encostando) j.v = Math.min(j.v, Math.max(2.5, dVaga * 0.3))
@@ -5647,7 +5659,7 @@ function CenaBase({
         }
         if (ab.fase !== "dirige") j.v = 0
       }
-      j.v = Math.min(j.v, "disco" in M ? vmax * 30 : VTURBO * 1.08) // (disco: o hyperlapse vai longe)
+      j.v = Math.min(j.v, "disco" in M ? Math.max(vmax * 30, foguete ? FOGUETE.vAr : 0) : VTURBO * 1.08) // (disco: o hyperlapse vai longe; 24/12: o jato até vAr)
       if (j.turboT > 0) j.turboT -= dt
       // DRIFT DE VERDADE — sem botão, é a finta (o "pêndulo" do rali):
       // virar pra um lado joga o PESO da Kombi pra aquele lado. Se, com o
@@ -6133,8 +6145,17 @@ function CenaBase({
         const e = Math.min(1, j.tProp / (j.rampaProp ?? 0.4)), suave = e * e * (3 - 2 * e)
         // (23/12) o empuxo equilibra a gravidade da Kombi (G_KOMBI): segurando, sobe como antes
         const teto = vooLivre ? VOO_KOMBI.vSubida : pat ? 13 : 16, cheio = G_KOMBI + (vooLivre ? VOO_KOMBI.empuxoExtra : pat ? 30 : 16)
-        const empuxo = G_KOMBI + 0.8 + (cheio - G_KOMBI - 0.8) * suave * (1 - Math.max(0, j.vy) / (teto * 1.3))
-        j.vy = Math.min(teto, j.vy + empuxo * dt)
+        // (24/12, o dono: "não pode ser um levitar leve, tem que ser uma foguetada") com o
+        // voo livre, o quadro em que aperta é um CHUTE (vooFisica.ts, FOGUETE): a vertical
+        // pula, o empuxo já vem cheio, a câmera soca (FOV) e treme
+        if (vooLivre && !j.fogAntes) {
+          j.vy = Math.max(j.vy, FOGUETE.chute)
+          if (j.voo && j.v >= 0) j.v += FOGUETE.chuteFrente
+          j.tProp = Math.max(j.tProp, j.rampaProp ?? 0.4)
+          j.soco = true; j.shake = Math.max(j.shake, FOGUETE.shakeChute)
+          motor?.whoosh(); vib([30, 10, 40])
+        }
+        j.vy = subidaPropulsor(j.vy, vooLivre ? 1 : suave, teto, cheio, G_KOMBI, dt)
         if (!semFim) j.energia = Math.max(0, j.energia - (pat ? 0.34 : 0.22) * dt * (inp.mods?.includes("tanque") ? 0.65 : 1))
         j.propulsou = true
         if (cobra) j.pagaSubida = true
@@ -6143,6 +6164,7 @@ function CenaBase({
       // preso") no chão do deserto ela segue no modo voo (sem pista embaixo),
       // e a energia não voltava nunca. Lá é sol aberto: recarrega mais rápido
       else if (!j.ar && j.voo) j.energia = Math.min(1, j.energia + (pat ? 0.4 : 0.25) * dt)
+      j.fogAntes = quer && j.energia > 0
       if (j.ar && j.propulsou && !j.voo && j.y - yPista > 3.5) {
         const p = carro.current!.position
         j.voo = true; j.wx = p.x; j.wz = p.z; j.rumo = Math.atan2(a.tx, a.tz)

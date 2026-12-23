@@ -77,3 +77,36 @@ export function embaloDoPouso(v: number, vy: number, decl: number): number {
   const nova = ao * EMBALO_RAMPA.guarda
   return nova > v ? Math.min(v + EMBALO_RAMPA.ganhoMax, nova) : v
 }
+
+// A FOGUETADA (24/12, o dono: "a kombi tem um poder muito maior, tipo um jato que se
+// move supersonicamente. não pode ser um levitar leve, tem que ser uma foguetada").
+// Com o voo livre (zonas.ts, VOO_KOMBI: vSubida e empuxoExtra), segurar o propulsor:
+//   - o CHUTE: no quadro em que aperta, a vertical pula pra `chute` (e pra frente
+//     ganha `chuteFrente`), com o soco da câmera (FOV) e o tremor;
+//   - no ar, o jato empurra pra frente com a curva de `acelFoguete` até `vAr`
+//     (supersônico: o som é 343 m/s); passou de `boom`, o estrondo (SomFoguete.tsx).
+export const FOGUETE = {
+  chute: 55, // m/s: a vertical no primeiro quadro
+  chuteFrente: 30, // m/s somados pra frente no primeiro quadro (já voando)
+  acel: 160, // m/s²: o empurrão pra frente parado
+  vAr: 380, // m/s: o teto pra frente no jato (~1370 km/h)
+  boom: 340, // m/s: a barreira do som
+  shakeChute: 1.1, // o tremor do chute
+  shakeVoo: 0.22, // o tremor de fundo enquanto o jato empurra
+}
+
+/** o empurrão pra frente do jato (m/s²): forte parado, morre perto do teto (vAr) */
+export function acelFoguete(v: number): number {
+  const k = Math.max(0, v) / FOGUETE.vAr
+  return k >= 1 ? 0 : FOGUETE.acel * (1 - k * k)
+}
+
+/**
+ * a subida no propulsor (sem a gravidade, que o Corrida.tsx tira depois): o empuxo
+ * começa equilibrando o peso (g) e cresce com `suave` (0–1) até `cheio`, morrendo
+ * perto do teto. Devolve a vertical nova (nunca passa de `teto`).
+ */
+export function subidaPropulsor(vy: number, suave: number, teto: number, cheio: number, g: number, dt: number): number {
+  const empuxo = g + 0.8 + (cheio - g - 0.8) * suave * (1 - Math.max(0, vy) / (teto * 1.3))
+  return Math.min(teto, vy + empuxo * dt)
+}
