@@ -12,31 +12,16 @@ const alturaParede = (e: number) => (e <= 0 ? 0 : CURVA - Math.sqrt(Math.max(0, 
 export const TRILHO_E = SUBIDA_MAX - 0.05
 export const TRILHO_Y = alturaParede(TRILHO_E)
 
-// ── o portão: o contorno do túnel (o leito, as curvas e as paredes), em neon ──
-const ALTO = TETO - 3, LARG = 0.7
-function contorno(): [number, number][] {
-  const m: [number, number][] = []
-  const dentro = 0.35
-  m.push([LEITO + CURVA - dentro, ALTO])
-  for (let j = 7; j >= 0; j--) {
-    const f = (j / 7) * (Math.PI / 2)
-    m.push([LEITO + (CURVA - dentro) * Math.sin(f), 0.06 + (CURVA - dentro) * (1 - Math.cos(f))])
-  }
-  const esq = m.map(([l, y]) => [-l, y] as [number, number]).reverse()
-  return [...esq, ...m, [-LEITO, 0.06]] // a esquerda sobe, a barra de cima, a direita desce, o leito volta
-}
+// ── o portão (23/12, o dono: "uma pista limpa"): nada pintado atravessando o chão;
+// só duas luzes discretas em pé na parede, uma de cada lado (o portão segue
+// valendo pela distância, corrida.ts) ──
+const ALTO = TETO * 0.62, LARG = 0.5, BAIXO = CURVA + 1.2
 export function geoPortao(p: Portao): THREE.BufferGeometry {
-  const c = contorno(), pos: number[] = [], idx: number[] = []
-  const cx = 0, cy = ALTO / 2
-  for (let i = 0; i < c.length - 1; i++) {
-    const [l0, y0] = c[i], [l1, y1] = c[i + 1]
-    let ml = -(y1 - y0), my = l1 - l0
-    const L = Math.hypot(ml, my) || 1; ml /= L; my /= L
-    // a faixa cresce pra dentro do túnel (pro meio da seção)
-    if (ml * (cx - l0) + my * (cy - y0) < 0) { ml = -ml; my = -my }
-    const q = [[l0, y0], [l1, y1], [l1 + ml * LARG, y1 + my * LARG], [l0 + ml * LARG, y0 + my * LARG]]
-    const b = pos.length / 3
-    for (const [l, y] of q) pos.push(p.x + p.lx * l, y, p.z + p.lz * l)
+  const pos: number[] = [], idx: number[] = []
+  const tx = -p.lz, tz = p.lx // ao longo do túnel
+  for (const s of [-1, 1]) {
+    const l = s * (LEITO + CURVA - 0.3), b = pos.length / 3
+    for (const [u, y] of [[-LARG, BAIXO], [LARG, BAIXO], [LARG, ALTO], [-LARG, ALTO]]) pos.push(p.x + p.lx * l + tx * u, y, p.z + p.lz * l + tz * u)
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
   }
   const g = new THREE.BufferGeometry()
