@@ -28,6 +28,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "lago.seco",
+    nome: "A Kombi voa o quanto quiser, e a gravidade ficou mais forte",
+    data: "2026-12-23",
+    hora: "23:30",
+    tarefa: "voo-livre",
+    olhar: "Segure o propulsor (ou o espaço) e suba: a barra não acaba mais, não tem teto (só um de segurança lá a 2 km, onde o chão some na névoa) e subir até a cidade não cobra água. Solte: a Kombi cai bem mais pesada (gravidade 12,5 → 20) e plana no fim. Dê uns pulos e passe nas dunas e na rampa dos canos do lago.",
+    perguntas: ["Voar sem limite ficou gostoso ou faz falta algum limite?", "A queda mais pesada está no ponto, forte demais ou fraca?", "O pulo e as dunas ainda ficaram bons com a gravidade nova?"],
+  },
+  {
     parte: "hyperlapse",
     nome: "Os túneis de half-pipe: pista limpa com cristais, plantas que brilham, pulo, manobra e loop",
     data: "2026-12-23",
