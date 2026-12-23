@@ -165,7 +165,7 @@ import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, terri
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
 import { IMPULSO, ImpulsoEM } from "./ImpulsoEM"
 import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
-import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
+import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
 import { fita, texAsfalto, texBrilho, texJanelas, texTexto, texTurbo } from "./geo"
@@ -2749,7 +2749,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         // (disco: as barras do módulo são verticais)
         const eixo = "disco" in M ? "scaleY" : "scaleX"
         if (hudTurbo.current) hudTurbo.current.style.transform = `${eixo}(${j.turboT > 0 ? Math.min(1, j.turboT / 2.2) : j.carga})`
-        // (23/12) a Kombi tem o voo livre (zonas.ts, VOO_KOMBI): a barra fica sempre cheia; de patins ela gasta
+        // (24/12) com a melhoria do voo livre (zonas.ts, VOO_KOMBI) a barra fica sempre cheia; sem ela, gasta
         if (hudEnergia.current) hudEnergia.current.style.transform = `${eixo}(${j.energia ?? 1})`
         // a sirene sobe da borda de baixo: quanto mais perto, mais forte
         if (sirene.current) sirene.current.style.opacity = j.cacaGap === undefined ? "0" : String(Math.max(0, Math.min(0.9, 1 - j.cacaGap / 180)))
@@ -5965,13 +5965,15 @@ function CenaBase({
       // (LU2CA 19/10) de patins, o propulsor é o jato de ar das costas: sobe
       // mais seco, gasta mais rápido e recarrega mais rápido (é leve)
       const pat = !!combRef.current.patins
-      // (23/12, o dono) o voo livre da Kombi (zonas.ts, VOO_KOMBI): a energia não acaba
-      const semFim = !pat && VOO_KOMBI.energiaInfinita
+      // (23/12, o dono) o voo livre (zonas.ts, VOO_KOMBI): a energia não acaba.
+      // (24/12) só com a última melhoria ("voo"), e vale pra Kombi e pros patins
+      const vooLivre = temVooLivre(inp.mods)
+      const semFim = vooLivre && VOO_KOMBI.energiaInfinita
       if (semFim) j.energia = 1
       const quer = inp.propulsor && !cine && !j.desligada && !j.conduz
       // (09/11, o dono) o voo é solar; subir do chão até a pista custa água (estrada/zonas.ts)
       if (!j.ar) { j.propChao = !!j.voo; j.pagaSubida = false }
-      const cobra = !!j.propChao && propulsorCobra(faseHistoria) && (pat || VOO_KOMBI.cobraSubida)
+      const cobra = !!j.propChao && propulsorCobra(faseHistoria) && (!vooLivre || VOO_KOMBI.cobraSubida)
       // sem água pra pagar: não passa do teto (vale também no embalo, de botão solto)
       if (cobra && j.ar && j.voo && j.wx !== undefined && evs.current.temAgua?.(PRECO_SUBIDA_AGUA) === false && j.y - MD.chaoEm(j.wx, j.wz!) >= TETO_SEM_AGUA) {
         j.vy = Math.min(j.vy, 0)
@@ -5990,7 +5992,7 @@ function CenaBase({
         j.tProp = (j.tProp ?? 0) + dt
         const e = Math.min(1, j.tProp / (j.rampaProp ?? 0.4)), suave = e * e * (3 - 2 * e)
         // (23/12) o empuxo equilibra a gravidade da Kombi (G_KOMBI): segurando, sobe como antes
-        const teto = pat ? 13 : 16, cheio = G_KOMBI + (pat ? 30 : 16)
+        const teto = vooLivre ? VOO_KOMBI.vSubida : pat ? 13 : 16, cheio = G_KOMBI + (vooLivre ? VOO_KOMBI.empuxoExtra : pat ? 30 : 16)
         const empuxo = G_KOMBI + 0.8 + (cheio - G_KOMBI - 0.8) * suave * (1 - Math.max(0, j.vy) / (teto * 1.3))
         j.vy = Math.min(teto, j.vy + empuxo * dt)
         if (!semFim) j.energia = Math.max(0, j.energia - (pat ? 0.34 : 0.22) * dt * (inp.mods?.includes("tanque") ? 0.65 : 1))
