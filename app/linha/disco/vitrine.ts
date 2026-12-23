@@ -63,7 +63,8 @@ export function trancaSinuca(h: HistoriaDisco | null): string | null {
 // (CENA_CASA_VISITA, pela page.tsx); estas são as outras ──
 // (notas 04/11) a casa da D-Bee saiu daqui: ela não fica numa pista da cidade,
 // só no deserto (o chão "casa"); lá ela abre sozinha quando tem instrumento novo
-export const SALAS_VISITA: LugarId[] = ["balada", "casa-drewboy", "topo", "casa-shows"]
+// (23/12) a casa do Drewboy foi pro chão: a visita dela é pela entrada automática (page.tsx)
+export const SALAS_VISITA: LugarId[] = ["balada", "topo", "casa-shows"]
 export function cenaVisita(id: LugarId, h: HistoriaDisco | null): Cena {
   const L = LUGARES[id]
   const base = cenaDe(id)

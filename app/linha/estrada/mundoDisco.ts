@@ -1022,9 +1022,9 @@ export const geoChaoDisco = geoChao
 // (23/12, o dono: "só a casa da D-Bee continua no deserto, as outras ficam na margem") os
 // lugares de pista na margem da cratera: [pista, ida|volta, fração do comprimento]. O centro
 // do lugar (22 m de lado da pista) fica a 18–34 m fora da beira (scripts/margem-cratera.ts).
-// A Sexta-Feira não chega a menos de 579 m da beira: a casa do Drewboy foi pra DopaminA
+// (23/12, o dono) a casa do Drewboy saiu daqui (estava na DopaminA, rumo 49°): mora no chão
+// da margem (disco/historia.ts, CHAO_LUGARES["casa-drewboy"])
 export const NA_MARGEM: Record<string, [string, "ida" | "volta", number]> = {
-  "lugar:casa-drewboy": ["DopaminA", "ida", 0.28341], // rumo 49° (o lugar vago do ep. 6), y 38; antes Sexta-Feira 0,45
   "lugar:topo": ["DopaminA", "ida", 0.39171], // rumo 93° (o lugar vago do ep. 7), y 35; antes -104°, colado na oficina
   "lugar:escondido": ["CHUVA", "volta", 0.49453], // rumo -85°, y 28 (a pista da Ella mesmo); antes 25°
   "lugar:plataforma": ["Nectar", "ida", 0.1885], // rumo -158°, y 44 (a pista dela mesmo); antes -85°

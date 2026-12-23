@@ -27,7 +27,8 @@ export const MAPA_SO_CRATERA = true
 export const PIER = {
   comprimento: 56, // m da margem pra dentro
   largura: 4.2, // m do deck
-  recuo: 8, // m: onde o píer começa, pra fora da beira (pisa um pouco na terra)
+  // (23/12, o dono: "o píer começa na porta do próprio lugar, sem girar") ele sai daqui
+  porta: 10, // m do ponto do lugar até a porta, do lado da cratera (onde o píer começa, em terra)
   margem: 30, // m pra fora da beira: o ponto da localidade quando encostar nela (scripts/margem-cratera.ts)
   altura: 2.6, // m do deck acima do chão da beira (onde a água batia)
   tabua: 0.8, // m de largura de cada tábua (no sentido do comprimento)
@@ -35,9 +36,10 @@ export const PIER = {
   faltando: 0.06, // fração das tábuas que caíram (o lago secou faz tempo)
   passoEstaca: 4, // m entre os pares de estacas
   estaca: 0.34, // m de lado de cada estaca
-  folgaPista: 25, // m: o píer não nasce embaixo de pista (gira na beira até achar chão livre)
-  separa: 90, // m: no mínimo isso entre dois píeres (localidades no mesmo rumo não empilham)
-  giroMax: 35, // graus que ele pode girar na beira procurando chão livre
+  // pode passar embaixo de pista alta: bloqueia só se a pista mais baixa por cima ficar a
+  // menos disto acima do deck (ou se uma pista passar abaixo dele, ou encostar numa torre)
+  folgaSobPista: 6, // m
+  giroMax: 35, // graus que ele pode girar em volta da porta, só se o rumo direto estiver bloqueado
   lanterna: { altura: 3.2, ponto: 7 }, // o poste na ponta e o tamanho (px) da luz vista de longe
 }
 

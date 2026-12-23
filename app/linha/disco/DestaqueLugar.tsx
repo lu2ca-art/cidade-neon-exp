@@ -17,7 +17,7 @@ import type { MundoDisco } from "../estrada/mundoDisco"
 export function lanternaDoLugar(M: MundoDisco, id: string): { x: number; y: number; z: number } | null {
   const P = pieresDoMundo(M).find((p) => p.id === id)
   if (!P) return null
-  const u = PIER.comprimento + PIER.recuo - 0.6, l = PIER.largura / 2 - 0.25
+  const u = P.comp - 0.6, l = PIER.largura / 2 - 0.25
   return { x: P.x + P.dx * u + P.dz * l, y: P.y + PIER.lanterna.altura + 0.2, z: P.z + P.dz * u - P.dx * l }
 }
 

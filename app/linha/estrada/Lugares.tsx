@@ -510,3 +510,67 @@ export function Lugares({ M, alvo, emCena, revelado = null }: { M: Mundo; alvo: 
     </ModeloSeguro>
   )
 }
+
+// (23/12, o dono: "a casa do Drewboy vai pro chão, na margem da cratera") um lugar das
+// pistas que mudou pro chão (LUGARES[id].soChao, o ponto em CHAO_LUGARES) com o mesmo
+// modelo do lugares-cidade.glb, de frente pra cratera (giro: a frente +Z do modelo olha
+// pra lá, por onde vem o píer). Sem vaga nem calçada: no chão a entrada é pelo raio
+// (disco/abertos.ts, ENTRADA_AUTO). Três malhas mescladas, materiais compartilhados
+function ModeloNoChao({ l, tipo, x, y, z, giro }: { l: Lugar; tipo: Tipo; x: number; y: number; z: number; giro: number }) {
+  const { nodes } = useGLTF(URL_CIDADE) as unknown as { nodes: Record<string, THREE.Object3D> }
+  const d = useMemo(() => {
+    const solido: THREE.BufferGeometry[] = [], brilho: THREE.BufferGeometry[] = [], vidro: THREE.BufferGeometry[] = []
+    const no = nodes[tipo]
+    if (!no) throw new Error(`lugares-cidade.glb sem o nó ${tipo}`)
+    const base = new THREE.Matrix4().makeRotationY(giro).setPosition(x, y, z)
+    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), cor = new THREE.Color(l.cor)
+    no.updateWorldMatrix(true, true)
+    inv.copy(no.matrixWorld).invert()
+    no.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      const g = m.name.slice(m.name.lastIndexOf("_") + 1)
+      const mm = base.clone().multiply(rel.multiplyMatrices(inv, m.matrixWorld))
+      if (g === "solido" || g === "pe" || g === "planta") solido.push(emFloat(m.geometry, mm))
+      else if (g === "neon" || g === "pen") brilho.push(emFloat(m.geometry, mm, cor))
+      else if (g === "vidro") vidro.push(emFloat(m.geometry, mm, cor, 0.45))
+      else brilho.push(emFloat(m.geometry, mm))
+    })
+    const juntar = (gs: THREE.BufferGeometry[]) => {
+      if (!gs.length) return null
+      const r = mergeGeometries(gs, false)
+      for (const g of gs) g.dispose()
+      return r
+    }
+    return { solido: juntar(solido), brilho: juntar(brilho), vidro: juntar(vidro) }
+  }, [nodes, tipo, l.cor, x, y, z, giro])
+  useEffect(() => () => { d.solido?.dispose(); d.brilho?.dispose(); d.vidro?.dispose() }, [d])
+  const letreiro = useMemo(() => texTexto([{ txt: l.letreiro, tam: 150, cor: l.cor }], 1024, 220), [l])
+  useEffect(() => () => letreiro.dispose(), [letreiro])
+  const mats = matsCidade(), L = LET_TIPO[tipo]
+  return (
+    <group>
+      {d.solido && <mesh geometry={d.solido} material={mats.solido} castShadow receiveShadow />}
+      {d.brilho && <mesh geometry={d.brilho} material={mats.brilho} />}
+      {d.vidro && <mesh geometry={d.vidro} material={mats.vidro} renderOrder={1} />}
+      <group position={[x, y, z]} rotation-y={giro}>
+        <mesh position={[L[0], L[1], L[2]]}>
+          <planeGeometry args={[L[3], L[3] * 220 / 1024]} />
+          <meshBasicMaterial map={letreiro} transparent toneMapped={false} depthWrite={false} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+export function LugarNoChao({ id, x, y, z, giro }: { id: LugarId; x: number; y: number; z: number; giro: number }) {
+  const l = LUGARES[id], tipo = TIPO[id]
+  // sem o .glb (ou sem tipo): uma caixa escura com a cor do lugar, pra não sumir do mapa
+  const reserva = (
+    <mesh position={[x, y + 4, z]} rotation-y={giro}>
+      <boxGeometry args={[10, 8, 10]} />
+      <meshStandardMaterial color="#1a1422" emissive={l.cor} emissiveIntensity={0.15} roughness={0.9} />
+    </mesh>
+  )
+  if (!tipo) return reserva
+  return <ModeloSeguro nome={`lugar-chao-${id}`} reserva={reserva}><ModeloNoChao l={l} tipo={tipo} x={x} y={y} z={z} giro={giro} /></ModeloSeguro>
+}

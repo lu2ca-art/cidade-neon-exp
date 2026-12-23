@@ -62,7 +62,7 @@ import { chaoAtivos, chaoDentro, ehPassando, pertoDoChao } from "../disco/achado
 import { IDS_NO_MUNDO, INSTRUMENTOS_MUNDO, NO_MUNDO, PONTOS_NO_MUNDO, temAgora } from "../disco/instrumentosMundo"
 import { InstrumentosNoMundo } from "../disco/InstrumentosNoMundo"
 import type { InstrumentoId } from "../disco/instrumentos"
-import { RAIO2_ENTRADA, ehAberto } from "../disco/abertos"
+import { RAIO2_ENTRADA } from "../disco/abertos"
 import { ANIM_CHEGADA, camChegadaLugar, conferirDestaque, entrarPorta, marcarChegada, mostrarDestaque, revelarPorta, cancelarPorta, iniciarCorte, PORTA } from "../disco/chegadaLugar"
 import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
@@ -1892,7 +1892,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           if (noChao) { const Md = M as MundoDisco; marcarChegada(id, j.wx!, j.wz!, Md.chaoEm(l.x, l.z), Md.chaoEm.bind(Md)) }
           // (vitrine) o bar fora do prólogo não para a Kombi: só aparece o "entrar · o bar"
           // (06/11) nem os lugares que abrem uma experiência (disco/abertos.ts): o botão "entrar"
-          dentro.add(id); if (!ehPassando(id) && ((id !== "bar" && !ehAberto(id)) || alvoChao === id)) j.v = 0
+          dentro.add(id); if (!ehPassando(id) && (!RAIO2_ENTRADA[id] || alvoChao === id)) j.v = 0
           // (30/10, o dono) a Kombi não entra no túnel: fica parada aqui fora, na porta
           if (id === "tuneis") { j.vx = 0; pararNaBoca(j.wx ?? a?.x ?? l.x, j.wz ?? a?.z ?? l.z, j.rumo ?? 0, desembarqueDe(M, combRef.current)) }
           onHistoriaRef.current?.(`chao:${id}`)

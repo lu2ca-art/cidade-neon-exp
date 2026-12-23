@@ -4,8 +4,9 @@
 // (uma malha só pra madeira de todos). O desenho é Pieres.tsx; as medidas, mapaCratera.ts.
 //
 // As localidades vêm das missões (portas.ts, MISSOES13): as do chão (CHAO_LUGARES) e as
-// das pistas (lugares.ts, pela pose na pista). Enquanto as localidades não encostam na
-// beira, o píer fica no ponto da beira mais perto do rumo delas (o lugar proposto).
+// das pistas (lugares.ts, pela pose na pista). (23/12) Todas encostam na margem (30 m da
+// beira): o píer sai da porta delas e vai reto pro centro (pieresDoMundo). A casa da D-Bee
+// (no deserto) não tem píer.
 
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
@@ -16,50 +17,89 @@ import { poseLugar } from "./Lugares"
 import type { Mundo } from "./mundo"
 import { PIER } from "./mapaCratera"
 
-type MundoPier = Mundo & { livre: (x: number, z: number, folga: number) => boolean; chaoEm: (x: number, z: number) => number }
-/** um píer: a localidade, a cor dela, de onde ele sai (na terra) e o rumo (pra dentro da cratera) */
-export type Pier = { id: string; cor: string; x: number; z: number; dx: number; dz: number; y: number; giro: number; livre: boolean }
+type MundoPier = Mundo & {
+  livre: (x: number, z: number, folga: number) => boolean
+  chaoEm: (x: number, z: number) => number
+  teto?: (x: number, z: number, y: number, margem?: number) => number | null
+  torres?: { x: number; z: number; raio: number }[]
+}
+/**
+ * um píer: a localidade, a cor dela, de onde ele sai (na porta dela, em terra) e o rumo
+ * (pra dentro da cratera); `comp` é o comprimento todo (da porta até a ponta, sobre o
+ * lago). `giro` é o rumo do desenho; `girou` (graus) quanto ele saiu do rumo lugar→centro
+ * (0 = direto); `folga` (m) o vão entre o deck e a pista mais baixa por cima (null = céu aberto)
+ */
+export type Pier = { id: string; cor: string; x: number; z: number; dx: number; dz: number; y: number; giro: number; comp: number; girou: number; folga: number | null; livre: boolean }
 
-/** as localidades das missões (sem repetir: o palco do deserto é de duas) */
+/** as localidades das missões (sem repetir: o palco do deserto é de duas). (23/12, o dono)
+ *  a casa da D-Bee não tem píer: ela fica no deserto, longe da beira */
 export function localidadesDasMissoes(M: Mundo): { id: string; cor: string; x: number; z: number }[] {
   const out = new Map<string, { id: string; cor: string; x: number; z: number }>()
   for (const m of Object.values(MISSOES13)) {
     const { chao, lugar } = m.lugar
+    if (chao === "casa") continue
     if (chao) { const l = CHAO_LUGARES[chao as LugarChao]; if (!out.has(chao)) out.set(chao, { id: chao, cor: l.cor, x: l.x, z: l.z }) }
     else if (lugar && !out.has(lugar)) { const c = poseLugar(M, LUGARES[lugar as LugarId]).centro; out.set(lugar, { id: lugar, cor: m.cor, x: c.x, z: c.z }) }
   }
   return [...out.values()]
 }
 
+const GRAU = Math.PI / 180
 const cache = new WeakMap<object, Pier[]>()
-/** onde fica o píer de cada localidade (na beira, no rumo dela; gira até achar chão sem pista) */
+/**
+ * (23/12, o dono: "o píer começa na porta do próprio lugar, no rumo do lugar pro centro da
+ * cratera, sem girar") Sai da porta (PIER.porta m na frente do ponto do lugar, do lado da
+ * cratera; o dos lugares de pista, no chão embaixo dele) e vai reto pro centro até
+ * PIER.comprimento m depois da beira. Pode passar embaixo de pista alta: só conta como
+ * bloqueado se a pista mais baixa por cima do deck ficar a menos de PIER.folgaSobPista m
+ * (ou se encostar numa torre). Bloqueado, gira o mínimo (de grau em grau, até PIER.giroMax)
+ * em volta da porta.
+ */
 export function pieresDoMundo(M: MundoPier): Pier[] {
   const ja = cache.get(M)
   if (ja) return ja
-  const livreAo = (a: number) => {
-    const b = beiraCratera(a)
-    for (let d = -PIER.comprimento; d <= PIER.recuo; d += 8) if (!M.livre(CRATERA.x + Math.cos(a) * (b + d), CRATERA.z + Math.sin(a) * (b + d), PIER.folgaPista)) return false
-    return true
-  }
-  // (localidades no mesmo rumo — o ginásio, a estação 6 e o terraço — não empilham píer:
-  // cada um gira na beira até ficar a PIER.separa m dos que já tem)
-  const postos: { x: number; z: number }[] = []
-  const pontoAo = (a: number, d: number) => { const b = beiraCratera(a); return { x: CRATERA.x + Math.cos(a) * (b + d), z: CRATERA.z + Math.sin(a) * (b + d) } }
-  const separado = (a: number) => { const o = pontoAo(a, PIER.recuo); return postos.every((q) => Math.hypot(q.x - o.x, q.z - o.z) >= PIER.separa) }
+  const W = PIER.largura
   const lista = localidadesDasMissoes(M).map((l) => {
-    const a0 = Math.atan2(l.z - CRATERA.z, l.x - CRATERA.x)
-    // primeiro o rumo dela; depois girando pros dois lados, de grau em grau
-    let a = a0, achou = false
-    for (let k = 0; k <= PIER.giroMax * 2; k++) {
-      const t = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 180)
-      if (separado(t) && livreAo(t)) { a = t; achou = true; break }
+    const a0 = Math.atan2(CRATERA.z - l.z, CRATERA.x - l.x) // do lugar pro centro
+    // (os túneis: a "porta" é a boca do cano, lá embaixo na parede do lago; o píer deles fica
+    // em cima, na beira do mesmo rumo, PIER.porta m pra fora dela)
+    const ra = Math.atan2(l.z - CRATERA.z, l.x - CRATERA.x), dentro = Math.hypot(l.x - CRATERA.x, l.z - CRATERA.z) < beiraCratera(ra)
+    const bb = beiraCratera(ra) + PIER.porta
+    const sx = dentro ? CRATERA.x + Math.cos(ra) * bb : l.x + Math.cos(a0) * PIER.porta
+    const sz = dentro ? CRATERA.z + Math.sin(ra) * bb : l.z + Math.sin(a0) * PIER.porta
+    // monta o píer no rumo `a` (pra dentro): o comprimento, a altura do deck e a folga
+    const tenta = (a: number) => {
+      const dx = Math.cos(a), dz = Math.sin(a)
+      // até a beira (no rumo do ponto, visto do centro) e mais PIER.comprimento
+      let terra = 0
+      for (let u = 0; u < 400; u += 1) {
+        const x = sx + dx * u, z = sz + dz * u
+        if (Math.hypot(x - CRATERA.x, z - CRATERA.z) <= beiraCratera(Math.atan2(z - CRATERA.z, x - CRATERA.x))) { terra = u; break }
+      }
+      const comp = terra + PIER.comprimento
+      // o deck fica PIER.altura acima do chão mais alto da parte em terra (e da beira)
+      let chaoMax = -Infinity
+      for (let u = 0; u <= terra; u += 2) chaoMax = Math.max(chaoMax, M.chaoEm(sx + dx * u, sz + dz * u))
+      const y = chaoMax + PIER.altura
+      let folga: number | null = null, ok = true
+      for (let u = 0; u <= comp; u += 2) for (const lado of [-W / 2, 0, W / 2]) {
+        const x = sx + dx * u - dz * lado, z = sz + dz * u + dx * lado
+        if (M.torres?.some((t) => Math.hypot(x - t.x, z - t.z) < t.raio + W)) ok = false
+        // a pista mais baixa acima do chão aqui (uma pista abaixo do deck também bate nele)
+        const t = M.teto?.(x, z, M.chaoEm(x, z) - 1, 1.2) ?? null
+        if (t === null) continue
+        const f = t - y
+        if (folga === null || f < folga) folga = f
+        if (f < PIER.folgaSobPista) ok = false
+      }
+      return { dx, dz, y, comp, folga, ok }
     }
-    // sem chão livre perto: o primeiro rumo separado (pode ficar embaixo de pista alta)
-    if (!achou) for (let k = 0; k <= 720; k++) { const t = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 360); if (separado(t)) { a = t; break } }
-    const dx = -Math.cos(a), dz = -Math.sin(a) // pra dentro
-    const { x, z } = pontoAo(a, PIER.recuo)
-    postos.push({ x, z })
-    return { id: l.id, cor: l.cor, x, z, dx, dz, y: M.chaoEm(x, z) + PIER.altura, giro: Math.atan2(dx, dz), livre: achou }
+    let k = 0, r = tenta(a0)
+    for (let n = 1; !r.ok && n <= PIER.giroMax * 2; n++) {
+      const kk = (n % 2 ? 1 : -1) * Math.ceil(n / 2), t = tenta(a0 + kk * GRAU)
+      if (t.ok) { k = kk; r = t }
+    }
+    return { id: l.id, cor: l.cor, x: sx, z: sz, dx: r.dx, dz: r.dz, y: r.y, giro: Math.atan2(r.dx, r.dz), comp: r.comp, girou: k, folga: r.folga, livre: r.ok }
   })
   cache.set(M, lista)
   return lista
@@ -91,7 +131,7 @@ export function geoPieres(M: MundoPier, pieres: Pier[]) {
   const c = new THREE.Color()
   pieres.forEach((P, k) => {
     const r = sorteio(1000 + k * 7919)
-    const L = PIER.comprimento + PIER.recuo, W = PIER.largura
+    const L = P.comp, W = PIER.largura
     const em = (u: number, l: number) => ({ x: P.x + P.dx * u + P.dz * l, z: P.z + P.dz * u - P.dx * l }) // u: pra dentro; l: de lado
     // as tábuas (atravessadas), umas faltando, cada uma num tom
     const passo = PIER.tabua + PIER.fresta
