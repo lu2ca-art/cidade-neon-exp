@@ -111,12 +111,13 @@ test("a peça na rua conta eventos e não precisa de lugar", () => {
 
 test("a feira segue a sequência dos episódios: ep. 2, depois o 3, o 4 e o 5 juntos", () => {
   const ini = disponiveis(CARREIRA)
-  expect(ini).toEqual(expect.arrayContaining(["notti", "xeriff"])) // ep. 2 (fliperama) e o Xeriff, que é livre
-  expect(ini).not.toContain("quadra") // ep. 3 ainda não abriu
+  // (23/12, o dono) o ep. 2 é só a oficina (prólogo, feita na carreira): o 3 já abre.
+  // O fliperama ("notti") é segredo: fica no jogo, mas não aparece na feira
+  expect(ini).toEqual(expect.arrayContaining(["quadra", "xeriff"]))
+  expect(ini).not.toContain("notti")
+  expect(ini).not.toContain("mubarak") // ep. 4 ainda não abriu
   expect(ini).not.toContain("final")
-  let h = abrirPorta(CARREIRA, "notti")
-  expect(disponiveis(h)).toContain("quadra")
-  h = abrirPorta(h, "quadra")
+  let h = abrirPorta(CARREIRA, "quadra")
   expect(disponiveis(h)).toEqual(expect.arrayContaining(["mubarak", "tony"])) // 4 e 5: a pessoa escolhe
   expect(disponiveis(h)).not.toContain("drew")
   // tudo feito: só sobra a final
