@@ -6,7 +6,7 @@
 // (T03) as melhorias e os preços moram em economia-rascunho.ts
 import { MELHORIAS, type MelhoriaId } from "../economia-rascunho"
 export type ModId = MelhoriaId
-export const MODS: { id: ModId; nome: string; preco: number; faz: string }[] = MELHORIAS.map((m) => ({ id: m.id, nome: m.nome, preco: m.agua, faz: m.faz }))
+export const MODS: { id: ModId; nome: string; faz: string }[] = MELHORIAS.map((m) => ({ id: m.id, nome: m.nome, faz: m.faz }))
 // o que só a popularidade abre (sem preço)
 export const PALCOS_POP: { nome: string; pop: number }[] = [
   { nome: "o ginásio cheio", pop: 60 },

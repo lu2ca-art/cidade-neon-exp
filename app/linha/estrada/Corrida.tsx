@@ -164,6 +164,7 @@ import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave,
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
 import { IMPULSO, ImpulsoEM } from "./ImpulsoEM"
+import { MELHORIAS, melhoriaAberta } from "../economia-rascunho"
 import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
@@ -385,7 +386,8 @@ interface Props {
   // já passou por ela); no fim avisa "chegou"
   chegada?: boolean
   // (B10) comprar uma modificação na oficina (com água)
-  onComprar?: (id: string, preco: number) => void
+  // (24/12) instala a melhoria (paga com a música salva no KOMBEAT STUDIO)
+  onComprar?: (id: string) => void
   // (B18) o lugar do chão do subúrbio pra onde a história manda agora
   alvoChao?: LugarChao | null
   // (08/11) a missão ativa (a que ele pegou): o único monumento do holo
@@ -1395,7 +1397,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // (leveza A, problema 7) props estáveis pra <Cena> (memo): sem objeto/função nova a cada render
   const floresAsf = useMemo(() => ({ leva, regadas: flores.regadas, regando: regandoFlor, visivel: dePatins || mods.includes("mangueira") }), [leva, flores.regadas, regandoFlor, dePatins, mods])
   const abrirEstante = useCallback(() => setEstante(true), [])
-  useEffect(() => { input.current.mods = mods; mangueiraRef.current = mods.includes("mangueira") }, [mods])
+  useEffect(() => { input.current.mods = historia ? mods : [...mods, "hyperlapse"]; mangueiraRef.current = mods.includes("mangueira") }, [mods])
   const [perfil, setPerfil] = useState(false)
   // (22/10, o Omnitrix) a bolinha (o mapa-mini) e o anel: com a missão recolhida, o toque abre a checklist em volta
   const anelApi = useRef<AnelApi | null>(null)
@@ -2251,7 +2253,26 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     OLHAR_ESTUDIO.pedido = { yaw: Math.PI * 0.92, pitch: -0.22 }
     setEstudio("menu")
   }
+  // (24/12, o dono: "cada modificação se faz uma música em troca, dentro da kombi")
+  // a melhoria que o beat aberto paga; a próxima que dá pra pagar (o menu do estúdio)
+  const [melhoriaPaga, setMelhoriaPaga] = useState<string | null>(null)
+  const proximaMelhoria = MELHORIAS.find((m) => !mods.includes(m.id) && melhoriaAberta(m.id, mods)) ?? null
+  const pagarComMusica = (id: string) => {
+    setOficinaAberta(false); jogo.current.encostando = false
+    if (dePatins || semKombi || quebrou || noConserto) { notch("o estúdio é dentro da Kombi: volta pra ela", "#ff6b6b"); return }
+    setMelhoriaPaga(id)
+    if (!estudio) abrirEstudio()
+    setEstudio("beat")
+  }
+  const instalarComMusica = (id: string) => {
+    onComprar?.(id)
+    setMelhoriaPaga(null)
+    setEstudio("menu")
+    const m = MELHORIAS.find((x) => x.id === id)
+    if (m) notch(`música salva · instalou ${m.nome}`, "#5dffa0")
+  }
   const fecharEstudio = () => {
+    setMelhoriaPaga(null)
     setEstudio(null)
     OLHAR_ESTUDIO.pedido = { yaw: 0, pitch: 0 }
   }
@@ -3406,7 +3427,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       )}
       {discoM && perfil && <Perfil agua={aguaVista} pop={save.popularidade ?? 0} mods={mods} onFechar={() => setPerfil(false)} />}
       {discoM && oficinaAberta && (
-        <OficinaLoja agua={aguaVista} mods={mods} onComprar={(id, preco) => onComprar?.(id, preco)} onFechar={() => { setOficinaAberta(false); jogo.current.encostando = false }} />
+        <OficinaLoja agua={aguaVista} mods={mods} onMusica={pagarComMusica} onFechar={() => { setOficinaAberta(false); jogo.current.encostando = false }} />
       )}
       {discoM && pertoOficina && !oficinaAberta && !pausado && (
         <button type="button" className="l-regar-btn is-pagina" style={{ ["--cor" as string]: CHAO_LUGARES.oficina.cor }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { jogo.current.encostando = true; setOficinaAberta(true) }}>entrar · a oficina</button>
@@ -3724,7 +3745,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       )}
 
       {/* (14/11) KOMBEAT STUDIO: o menu lá atrás (disco, beat, instrumento); a estante de discos é a de sempre */}
-      {estudio && dentro && !estante && <KombeatStudio modo={estudio} onModo={setEstudio} onDiscos={() => setEstante(true)} onSair={fecharEstudio} />}
+      {estudio && dentro && !estante && <KombeatStudio modo={estudio} onModo={(m) => { if (m !== "beat") setMelhoriaPaga(null); setEstudio(m) }} onDiscos={() => setEstante(true)} onSair={fecharEstudio} melhoria={melhoriaPaga ? (MELHORIAS.find((m) => m.id === melhoriaPaga) ?? null) : null} proxima={historia ? proximaMelhoria : null} onMelhoria={pagarComMusica} onInstalar={instalarComMusica} />}
       {estante && (
         <div className="l-estante" onPointerDown={(e) => e.stopPropagation()}>
           <header>
@@ -5506,7 +5527,8 @@ function CenaBase({
       if ("disco" in M) {
         // (21/12, o dono: "é um estado de sonho, fora do tempo") sem flash, sem
         // tremor, sem vibrar: a entrada é o túnel cósmico chegando devagar (brisa/)
-        if (!j.hyper && j.v >= 4 * vmax && !j.ar) { j.hyper = true; j.hyperT = 0; j.v = 10 * vmax; emb = j.v - vmax }
+        // (24/12) o hyperlapse é uma melhoria (economia-rascunho.ts); sem história (o mapa de teste) vem junto (input.mods)
+        if (!j.hyper && j.v >= 4 * vmax && !j.ar && !!inp.mods?.includes("hyperlapse")) { j.hyper = true; j.hyperT = 0; j.v = 10 * vmax; emb = j.v - vmax }
         if (j.hyper) {
           j.hyperT = (j.hyperT ?? 0) + dt
           j.v *= 1 + 0.06 * dt

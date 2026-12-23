@@ -7,6 +7,7 @@
 
 import { BASE_TESTE, CHAVE_SAVE, atalhosLiberados } from "../teste/atalhos"
 import { ligarTeste } from "./chaveSave"
+import { MELHORIAS } from "./economia-rascunho"
 import { pedirDescida, pedirNascerNaPorta } from "./disco/elevadores"
 import { esquecerTerror } from "./disco/terror"
 import { apagarOndeParou, gravarOndeParou } from "./estrada/ondeParou"
@@ -149,7 +150,12 @@ function discoDa(parte: string): Record<string, unknown> | null {
   // "mundo.depois" começa na torre central; ".tuneis" desce direto pras trincheiras;
   // ".floresta" (09/11) nasce na porta do deserto, na beira da floresta
   if (parte === "mundo.depois" || parte === "mundo.depois.tuneis" || parte === "mundo.depois.floresta") return DEPOIS
-  if (parte === "livre" || parte === "rachas") return { fase: "livre", holo: true }
+  // (24/12) o hyperlapse virou melhoria: a cidade livre de teste já vem com ela (quem já tinha)
+  if (parte === "livre" || parte === "rachas") return { fase: "livre", holo: true, mods: ["hyperlapse"] }
+  // (24/12) o voo livre, a última melhoria: "voo.livre" já instalada (todas); "voo.pagar"
+  // com todas menos ela (o estúdio da Kombi oferece "faça uma música pra instalar")
+  if (parte === "voo.livre") return { fase: "livre", holo: true, mods: ["solar", "turbo", "propulsao", ...MELHORIAS.map((m) => m.id)] }
+  if (parte === "voo.pagar") return { fase: "livre", holo: true, mods: ["solar", "turbo", "propulsao", ...MELHORIAS.filter((m) => m.id !== "voo").map((m) => m.id)] }
   // (21/12, o dono) freio e ré: o mesmo mundo livre, a Kombi no deserto aberto
   if (parte === "freio") return { fase: "livre", holo: true }
   // (21/12) o deserto solitário: o mapa aberto, pra rodar o deserto à vontade
@@ -232,7 +238,7 @@ export const OFICINA_PARTES = ["oficina.catar", "oficina.painel", "oficina.banca
 const SEM_SHOW = ANTES_DO_FINAL.filter((id) => id !== "lu2ca")
 const ANTES_DO_SHOW = { ...FINAL, missao: "lu2ca", feitas13: SEM_SHOW, passos13: SEM_SHOW.flatMap((id) => [`${id}:arte`, `${id}:jogo`]) }
 
-export const PARTES_TESTE = ["inicio", "minhoca", "casa", "casa.tambor", "casa.holo", "dunas", "subir.voo", "bar", "oficina", "oficina.show", ...OFICINA_PARTES, "subir", "quebra", "quebra.oficina", "perseguicao", "perseguicao.escolher", "perseguicao.gatilho", "nectar", "carreira.feira", "carreira.meio", "mapa.novo", "amigos", "amigos.missao", "chegada", "loja", "loja.roupas", "brecho", "lago.seco", "deserto.solitario", "palcos", "palcos.topo", "xenom", ...SHOWS_XENOM.map((x) => `xenom.${x.id}`), "xenom.album", ...MISSOES_FEIRA.map((m) => `missao.${m}`), "missao.lu2ca.letra", "missao.lu2ca.show", "missao.quadra.batida", "missao.quadra.basquete", "missao.ella.casa", "missao.tuneis.trincheiras", "hyperlapse", "chuva", ...PECAS_NOVAS, ...MISSOES.map((m) => `missao.${m}`), "livre", "freio", "rachas", "torre", "torre.ponta", "kombi.dentro", "violao", "metro", "metro.tuneis", "grafite", "grafite.livre", "elevador", "elevador.subir", "elevador.terror", "instrumentos", "casa.instrumentos", "recompensa.instrumento", "vitrine.tunel", "vitrine.bar", ...Object.keys(VISITAS), "final", ...MOMENTOS.map((m) => `final.${m}`), "final.show", "mundo.depois", "mundo.depois.tuneis", "mundo.depois.floresta", "instrumentos.kombi", "instrumentos.mundo", "elevador.deserto", "metro.passeio", "metro.violao", "loja.violao", "metro.comprado", "metro.sem-instrumento", "povo.pouco", "povo.meio", "povo.cheio", "entrega.hack", "entrega.incubadoras", "show.bar", "show.tuneis", "show.escada"]
+export const PARTES_TESTE = ["voo.livre", "voo.pagar", "inicio", "minhoca", "casa", "casa.tambor", "casa.holo", "dunas", "subir.voo", "bar", "oficina", "oficina.show", ...OFICINA_PARTES, "subir", "quebra", "quebra.oficina", "perseguicao", "perseguicao.escolher", "perseguicao.gatilho", "nectar", "carreira.feira", "carreira.meio", "mapa.novo", "amigos", "amigos.missao", "chegada", "loja", "loja.roupas", "brecho", "lago.seco", "deserto.solitario", "palcos", "palcos.topo", "xenom", ...SHOWS_XENOM.map((x) => `xenom.${x.id}`), "xenom.album", ...MISSOES_FEIRA.map((m) => `missao.${m}`), "missao.lu2ca.letra", "missao.lu2ca.show", "missao.quadra.batida", "missao.quadra.basquete", "missao.ella.casa", "missao.tuneis.trincheiras", "hyperlapse", "chuva", ...PECAS_NOVAS, ...MISSOES.map((m) => `missao.${m}`), "livre", "freio", "rachas", "torre", "torre.ponta", "kombi.dentro", "violao", "metro", "metro.tuneis", "grafite", "grafite.livre", "elevador", "elevador.subir", "elevador.terror", "instrumentos", "casa.instrumentos", "recompensa.instrumento", "vitrine.tunel", "vitrine.bar", ...Object.keys(VISITAS), "final", ...MOMENTOS.map((m) => `final.${m}`), "final.show", "mundo.depois", "mundo.depois.tuneis", "mundo.depois.floresta", "instrumentos.kombi", "instrumentos.mundo", "elevador.deserto", "metro.passeio", "metro.violao", "loja.violao", "metro.comprado", "metro.sem-instrumento", "povo.pouco", "povo.meio", "povo.cheio", "entrega.hack", "entrega.incubadoras", "show.bar", "show.tuneis", "show.escada"]
 
 // (T37) a parte aberta nesta carga da página: um link de parte leva direto ao
 // momento dele, sem a chegada do login na casinha (menos a própria "chegada")

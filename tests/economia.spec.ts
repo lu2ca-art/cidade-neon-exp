@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { VAZIO, type Save } from "../app/linha/estado"
-import { CATALOGO, VERSAO_ECONOMIA, cacheDoShow, comprar, comprarMelhoria, ganhar, gastar, migrarEconomia, saldo, tem } from "../app/linha/economia"
+import { CATALOGO, VERSAO_ECONOMIA, cacheDoShow, comprar, instalarMelhoria, ganhar, gastar, migrarEconomia, saldo, tem } from "../app/linha/economia"
 import { MELHORIAS, PAGA, PRECO_DISCO, ROUPAS } from "../app/linha/economia-rascunho"
 import { IDS13, recompensaDe } from "../app/linha/disco/portas"
 
@@ -66,18 +66,23 @@ test("gastar: a loja vende discos, instrumentos, carros e roupas", () => {
   expect(comprar(s, "carro:nao-existe")).toEqual({ ok: false, motivo: "nao-existe" })
 })
 
-test("gastar: o mecânico é pago em água, só desempenho", () => {
+test("a oficina: cada melhoria se paga com uma música (24/12), não com água; o voo livre é a última", () => {
   const m = MELHORIAS[0]
-  let s = novo({ agua: m.agua + 7 })
-  const r = comprarMelhoria(s, m.id)
+  let s = novo({ agua: 7 })
+  const r = instalarMelhoria(s, m.id)
   expect(r.ok).toBe(true)
   if (!r.ok) return
   s = r.save
-  expect(saldo(s)).toBe(7) // (§15) a mesma moeda paga a oficina
+  expect(saldo(s)).toBe(7) // a água fica: quem paga é a música
   expect(s.disco?.mods).toContain(m.id)
-  expect(comprarMelhoria(s, m.id)).toEqual({ ok: false, motivo: "ja-tem" })
+  expect(instalarMelhoria(s, m.id)).toEqual({ ok: false, motivo: "ja-tem" })
   // nada estético: a oficina não vende pintura
-  expect(comprarMelhoria(novo({ agua: 999 }), "pintura")).toEqual({ ok: false, motivo: "nao-existe" })
+  expect(instalarMelhoria(novo({ agua: 999 }), "pintura")).toEqual({ ok: false, motivo: "nao-existe" })
+  // o voo livre é a última: fechado até todas as outras
+  expect(MELHORIAS[MELHORIAS.length - 1].id).toBe("voo")
+  expect(instalarMelhoria(s, "voo")).toEqual({ ok: false, motivo: "fechada" })
+  for (const x of MELHORIAS) if (x.id !== "voo" && x.id !== m.id) { const q = instalarMelhoria(s, x.id); if (q.ok) s = q.save }
+  expect(instalarMelhoria(s, "voo").ok).toBe(true)
 })
 
 test("save antigo: migra sem perder nada", () => {
