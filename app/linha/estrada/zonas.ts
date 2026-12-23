@@ -79,7 +79,8 @@ export const propulsorCobra = (fase: string | null | undefined) => fase === "car
 // ela, a energia acaba e a subida paga, como antes. Com ela, a Kombi E os patins voam
 // sem fim e sobem bem mais rápido: vSubida (m/s, era 16 na Kombi e 13 nos patins) e o
 // empuxo cheio = a gravidade + empuxoExtra (era +16 e +30). Do chão aos 2.000 m: ~35 s
-export const VOO_KOMBI = { energiaInfinita: true, cobraSubida: false, tetoSeguranca: 2000, vSubida: 60, empuxoExtra: 55 }
+// (24/12) a foguetada: vSubida 60 → 160 m/s, empuxoExtra 55 → 260 m/s² (o chute e o jato pra frente: vooFisica.ts, FOGUETE)
+export const VOO_KOMBI = { energiaInfinita: true, cobraSubida: false, tetoSeguranca: 2000, vSubida: 160, empuxoExtra: 260 }
 export const MOD_VOO = "voo"
 export const temVooLivre = (mods: readonly string[] | undefined) => !!mods?.includes(MOD_VOO)
 

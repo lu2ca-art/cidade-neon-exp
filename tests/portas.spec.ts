@@ -26,7 +26,8 @@ test("arte e jogo na ordem da missão → porta, com a peça em breve pulando", 
   expect(passoAgora(h, "drew")).toBe("jogo")
   expect(checklist13(h, "drew").map((x) => x.estado)).toEqual(["agora", "depois", "depois"])
   expect(checklist13(h, "drew").map((x) => x.nome.split(" · ")[0])).toEqual(["o jogo", "a arte", "a recompensa"])
-  expect(alvo13(h, "drew")).toEqual({ lugar: "casa-drewboy" })
+  // (23/12, 22ededd) a casa do Drewboy saiu da pista e mora no chão da margem
+  expect(alvo13(h, "drew")).toEqual({ chao: "casa-drewboy" })
   expect(kombiNoConserto(h)).toBe(true)
   h = concluir(h, "drew", "jogo")
   expect(passoAgora(h, "drew")).toBe("arte")

@@ -48,12 +48,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "voo.livre",
-    nome: "A última evolução da Kombi: voar sem limite (Kombi e patins), o bico no ar, o embalo da rampa e o impulso eletromagnético",
-    data: "2026-12-23",
-    hora: "23:30",
+    nome: "O voo mais gostoso: o paredão de som preso na traseira, o bico leve e a câmera de cima",
+    data: "2026-12-24",
+    hora: "00:10",
     tarefa: "voo-evolucao",
-    olhar: "Esta parte já vem com todas as melhorias, até a última (o voo livre). Segure o propulsor: a Kombi sobe bem mais rápido (60 m/s, até 2 km) e embaixo dela saem anéis azuis de energia descendo até o chão. No ar, seta pra cima levanta o bico e seta pra baixo abaixa (no celular, o botão do freio abaixa): mergulhar acelera, subir freia. Mergulhe na parede da cratera: pousando no declive, a queda vira velocidade (aparece \"embalo +X km/h\"). Troque pros patins: eles também voam sem fim. Pra ver o preço em música, abra a parte voo.pagar: no estúdio da Kombi (o widget da batida) aparece \"faça uma música pra instalar: o voo livre\"; toque e mexa no beat e aperte \"salvar a música e instalar\".",
-    perguntas: ["Subir rápido e alto ficou gostoso ou rápido demais?", "Mirar o bico com as setas no ar ficou natural (cima levanta, baixo mergulha) ou quer ao contrário?", "Os anéis de energia embaixo mostram a força que levita, ou quer mais forte/outra cor?"],
+    olhar: "Esta parte já vem com todas as melhorias. 1) AS CAIXAS: olhe a traseira da Kombi: agora tem um paredão de som de verdade preso no porta-malas, 6 caixas pretas (3 × 2) num suporte, cada uma com o cone grande e o agudo. Com o voo livre instalado elas ficam sempre lá. Segure o propulsor: os cones bombeiam no grave e as ondas saem das caixas pra trás e pra baixo, batem no chão e espalham. 2) O BICO: no ar, segure a seta pra cima (ou pra baixo) e solte: o bico sobe e desce macio, começa devagar, chega devagar e volta pro reto sem parada seca (o máximo ficou um pouco menor, ~34°). 3) A CÂMERA: suba alto com o propulsor e mire o bico pra cima: a câmera sobe junto e fica de cima e de trás, olhando a Kombi e o chão, nunca só o céu. Quanto mais alto e mais rápido, mais alta e mais longe ela fica. Pouse: ela volta pra câmera do chão devagar, sem pulo. O chute (o soco e o tremor) e o estrondo dos 340 m/s continuam.",
+    perguntas: ["As caixas na traseira têm cara de paredão de sound system? Quer maior, mais caixas ou outra cor nos cones?", "O bico ficou leve no ponto, ou agora está lento demais?", "Lá no alto dá pra ver o chão e o que acontece em volta? A câmera está alta ou longe demais (a Kombi some pequena)?", "A troca da câmera do chão pro voo (decolando e pousando) ficou suave?"],
   },
   {
     parte: "lago.seco",

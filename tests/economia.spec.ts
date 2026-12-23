@@ -66,14 +66,14 @@ test("gastar: a loja vende discos, instrumentos, carros e roupas", () => {
   expect(comprar(s, "carro:nao-existe")).toEqual({ ok: false, motivo: "nao-existe" })
 })
 
-test("a oficina: cada melhoria se paga com uma música (24/12), não com água; o voo livre é a última", () => {
+test("a oficina: cada melhoria é de graça (24/12), não custa água; o voo livre é a última", () => {
   const m = MELHORIAS[0]
   let s = novo({ agua: 7 })
   const r = instalarMelhoria(s, m.id)
   expect(r.ok).toBe(true)
   if (!r.ok) return
   s = r.save
-  expect(saldo(s)).toBe(7) // a água fica: quem paga é a música
+  expect(saldo(s)).toBe(7) // a água fica: não tem pagamento
   expect(s.disco?.mods).toContain(m.id)
   expect(instalarMelhoria(s, m.id)).toEqual({ ok: false, motivo: "ja-tem" })
   // nada estético: a oficina não vende pintura

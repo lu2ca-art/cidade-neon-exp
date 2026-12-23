@@ -164,9 +164,9 @@ import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
 import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave, type Pista } from "./pista"
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
-import { IMPULSO, ImpulsoEM } from "./ImpulsoEM"
-import { MELHORIAS, melhoriaAberta } from "../economia-rascunho"
-import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
+import { ParedaoKombi, SOM, SomFoguete } from "./SomFoguete"
+import { MELHORIAS } from "../economia-rascunho"
+import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, passoPitch, pisoPlaneio, subidaPropulsor, vooMixAlvo } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -389,7 +389,7 @@ interface Props {
   // já passou por ela); no fim avisa "chegou"
   chegada?: boolean
   // (B10) comprar uma modificação na oficina (com água)
-  // (24/12) instala a melhoria (paga com a música salva no KOMBEAT STUDIO)
+  // (24/12) instala a melhoria (de graça, na oficina)
   onComprar?: (id: string) => void
   // (B18) o lugar do chão do subúrbio pra onde a história manda agora
   alvoChao?: LugarChao | null
@@ -473,6 +473,8 @@ type Jogo = {
   voo?: boolean; energia?: number; propulsou?: boolean
   // (24/12) o bico no ar (rad, + = pra cima): estrada/vooFisica.ts
   arPitch?: number
+  // (24/12) o giro do bico (a mola: vooFisica.ts, passoPitch)
+  arBico?: { p: number; w: number }
   // (09/11) saiu do chão (lá embaixo) e, com o propulsor, está subindo: paga ao pousar na pista
   propChao?: boolean; pagaSubida?: boolean
   // (22/10, 2.1/2.3) a chegada do buraco de minhoca: a Kombi vem numa
@@ -487,6 +489,8 @@ type Jogo = {
   // (21/10) há quanto tempo o propulsor está empurrando (o empuxo cresce em ~0,4 s);
   // quique = a última batida de pinball (não quica duas vezes no mesmo encosto)
   tProp?: number; rampaProp?: number; quique?: number
+  // (24/12) a foguetada (vooFisica.ts, FOGUETE): o propulsor no quadro anterior (o chute é na borda)
+  fogAntes?: boolean
   // o modo arcade (17/10, LU2CA: "arcade, divertido, psicodélico, fidget"):
   // o combo de anéis e a onda psicodélica (0–1)
   combo?: number; comboT?: number; psi?: number
@@ -2285,26 +2289,13 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     OLHAR_ESTUDIO.pedido = { yaw: Math.PI * 0.92, pitch: -0.22 }
     setEstudio("menu")
   }
-  // (24/12, o dono: "cada modificação se faz uma música em troca, dentro da kombi")
-  // a melhoria que o beat aberto paga; a próxima que dá pra pagar (o menu do estúdio)
-  const [melhoriaPaga, setMelhoriaPaga] = useState<string | null>(null)
-  const proximaMelhoria = MELHORIAS.find((m) => !mods.includes(m.id) && melhoriaAberta(m.id, mods)) ?? null
-  const pagarComMusica = (id: string) => {
-    setOficinaAberta(false); jogo.current.encostando = false
-    if (dePatins || semKombi || quebrou || noConserto) { notch("o estúdio é dentro da Kombi: volta pra ela", "#ff6b6b"); return }
-    setMelhoriaPaga(id)
-    if (!estudio) abrirEstudio()
-    setEstudio("beat")
-  }
-  const instalarComMusica = (id: string) => {
+  // (24/12, o dono: "não tem pagamento") a melhoria instala de graça, na oficina
+  const instalarMelhoriaJa = (id: string) => {
     onComprar?.(id)
-    setMelhoriaPaga(null)
-    setEstudio("menu")
     const m = MELHORIAS.find((x) => x.id === id)
-    if (m) notch(`música salva · instalou ${m.nome}`, "#5dffa0")
+    if (m) notch(`instalou ${m.nome}`, "#5dffa0")
   }
   const fecharEstudio = () => {
-    setMelhoriaPaga(null)
     setEstudio(null)
     OLHAR_ESTUDIO.pedido = { yaw: 0, pitch: 0 }
   }
@@ -3459,7 +3450,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       )}
       {discoM && perfil && <Perfil agua={aguaVista} pop={save.popularidade ?? 0} mods={mods} onFechar={() => setPerfil(false)} />}
       {discoM && oficinaAberta && (
-        <OficinaLoja agua={aguaVista} mods={mods} onMusica={pagarComMusica} onFechar={() => { setOficinaAberta(false); jogo.current.encostando = false }} />
+        <OficinaLoja agua={aguaVista} mods={mods} onInstalar={instalarMelhoriaJa} onFechar={() => { setOficinaAberta(false); jogo.current.encostando = false }} />
       )}
       {discoM && pertoOficina && !oficinaAberta && !pausado && (
         <button type="button" className="l-regar-btn is-pagina" style={{ ["--cor" as string]: CHAO_LUGARES.oficina.cor }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { jogo.current.encostando = true; setOficinaAberta(true) }}>entrar · a oficina</button>
@@ -3777,7 +3768,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       )}
 
       {/* (14/11) KOMBEAT STUDIO: o menu lá atrás (disco, beat, instrumento); a estante de discos é a de sempre */}
-      {estudio && dentro && !estante && <KombeatStudio modo={estudio} onModo={(m) => { if (m !== "beat") setMelhoriaPaga(null); setEstudio(m) }} onDiscos={() => setEstante(true)} onSair={fecharEstudio} melhoria={melhoriaPaga ? (MELHORIAS.find((m) => m.id === melhoriaPaga) ?? null) : null} proxima={historia ? proximaMelhoria : null} onMelhoria={pagarComMusica} onInstalar={instalarComMusica} />}
+      {estudio && dentro && !estante && <KombeatStudio modo={estudio} onModo={setEstudio} onDiscos={() => setEstante(true)} onSair={fecharEstudio} />}
       {estante && (
         <div className="l-estante" onPointerDown={(e) => e.stopPropagation()}>
           <header>
@@ -4198,6 +4189,8 @@ function CenaBase({
   // respira com a aceleração, olha pra dentro da curva, deita um pouco com ela,
   // e parada dá uma volta lenta de cinema
   const camDin = useRef({ re: false, reA: 0, vReA: 0, pil: 0, f: new THREE.Vector3(0, 0, -1), vAnt: 0, puxa: 0, parada: 0, orbita: 0, roll: 0, lado: 0, ok: false, carF: new THREE.Vector3(), dir: new THREE.Vector3(), off: new THREE.Vector3(), offOk: false, yS: 0, ySok: false, enc: 1,
+    // (24/12) a câmera do voo (vooFisica.ts, CAM_VOO): quanto vale (0–1), o enquadramento suavizado e o rumo no plano
+    voo: 0, vooE: 0, vooQ: { dist: CAM_VOO.dist, ang: CAM_VOO.angMin, frente: 0 }, vooAlvo: { dist: 0, ang: 0, frente: 0 }, vooDir: new THREE.Vector3(0, 0, -1),
     cz: { ok: false, ant: false, patins: false, t: 1, yaw: 0, vYaw: 0, dist: 8, vDist: 0, alt: 3, vAlt: 0, y: 0, vY: 0, de: new THREE.Vector3(), deOlhar: new THREE.Vector3() } })
   useEffect(() => {
     const el = gl.domElement
@@ -5563,6 +5556,8 @@ function CenaBase({
       // (21/12, o dono: "trocar as acrobacias ... para freio") no ar também é
       // freio (o mortal saiu). Soltou um lado depois de frear: segue no embalo,
       // sem acelerar, até tirar todos os dedos (ver lerToque, controle.ts)
+      // (24/12) a foguetada: voando com o voo livre e o propulsor seguro (vooFisica.ts, FOGUETE)
+      const foguete = "disco" in M && j.ar && !!j.voo && !!inp.propulsor && temVooLivre(inp.mods) && !j.chegadaCasa && !j.conduz && !cine && !j.desligada
       if (inp.ambos) { inp.freio = true; inp.mao = false }
       else if (inp.ambosAntes) inp.freio = false
       inp.ambosAntes = !!inp.ambos
@@ -5576,6 +5571,12 @@ function CenaBase({
         // (24/12) no ar do disco o freio é o bico pra baixo (vooFisica.ts), não freia
         if (j.v > 0.8) j.v = Math.max(0, j.v - FREIO * dt)
         else j.v = Math.max(-VRE, j.v - 9 * dt)
+      } else if (foguete) {
+        // (24/12) a foguetada: o jato empurra pra frente até o supersônico (vooFisica.ts)
+        const vAntes = Math.max(0, j.v)
+        j.v = vAntes + acelFoguete(vAntes) * dt
+        j.shake = Math.max(j.shake, FOGUETE.shakeVoo)
+        if (vAntes < FOGUETE.boom && j.v >= FOGUETE.boom) { SOM.boom = performance.now(); j.soco = true; j.shake = Math.max(j.shake, 1.3); vib([40, 20, 60]) }
       } else if (gas || j.turboT > 0) {
         if (j.v < 0) j.v = Math.min(0, j.v + FREIO * dt)
         else j.v += (ACEL * (deMoto ? MOTO.acel : 1) * Math.max(0, 1 - j.v / vmax) + (j.turboT > 0 ? 16 : 0)) * dt
@@ -5606,6 +5607,8 @@ function CenaBase({
           if (inp.freio || (j.ar && !j.grindAr) || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
         }
       }
+      // (24/12) o que o jato deu fica como embalo (cai devagar depois que solta)
+      if (foguete) emb = Math.max(emb, j.v - vmax)
       j.embalo = emb
       if (j.v > vmax + emb) j.v += (vmax + emb - j.v) * dt * 1.5
       if (encostando) j.v = Math.min(j.v, Math.max(2.5, dVaga * 0.3))
@@ -5647,7 +5650,7 @@ function CenaBase({
         }
         if (ab.fase !== "dirige") j.v = 0
       }
-      j.v = Math.min(j.v, "disco" in M ? vmax * 30 : VTURBO * 1.08) // (disco: o hyperlapse vai longe)
+      j.v = Math.min(j.v, "disco" in M ? Math.max(vmax * 30, foguete ? FOGUETE.vAr : 0) : VTURBO * 1.08) // (disco: o hyperlapse vai longe; 24/12: o jato até vAr)
       if (j.turboT > 0) j.turboT -= dt
       // DRIFT DE VERDADE — sem botão, é a finta (o "pêndulo" do rali):
       // virar pra um lado joga o PESO da Kombi pra aquele lado. Se, com o
@@ -6133,8 +6136,17 @@ function CenaBase({
         const e = Math.min(1, j.tProp / (j.rampaProp ?? 0.4)), suave = e * e * (3 - 2 * e)
         // (23/12) o empuxo equilibra a gravidade da Kombi (G_KOMBI): segurando, sobe como antes
         const teto = vooLivre ? VOO_KOMBI.vSubida : pat ? 13 : 16, cheio = G_KOMBI + (vooLivre ? VOO_KOMBI.empuxoExtra : pat ? 30 : 16)
-        const empuxo = G_KOMBI + 0.8 + (cheio - G_KOMBI - 0.8) * suave * (1 - Math.max(0, j.vy) / (teto * 1.3))
-        j.vy = Math.min(teto, j.vy + empuxo * dt)
+        // (24/12, o dono: "não pode ser um levitar leve, tem que ser uma foguetada") com o
+        // voo livre, o quadro em que aperta é um CHUTE (vooFisica.ts, FOGUETE): a vertical
+        // pula, o empuxo já vem cheio, a câmera soca (FOV) e treme
+        if (vooLivre && !j.fogAntes) {
+          j.vy = Math.max(j.vy, FOGUETE.chute)
+          if (j.voo && j.v >= 0) j.v += FOGUETE.chuteFrente
+          j.tProp = Math.max(j.tProp, j.rampaProp ?? 0.4)
+          j.soco = true; j.shake = Math.max(j.shake, FOGUETE.shakeChute)
+          motor?.whoosh(); vib([30, 10, 40])
+        }
+        j.vy = subidaPropulsor(j.vy, vooLivre ? 1 : suave, teto, cheio, G_KOMBI, dt)
         if (!semFim) j.energia = Math.max(0, j.energia - (pat ? 0.34 : 0.22) * dt * (inp.mods?.includes("tanque") ? 0.65 : 1))
         j.propulsou = true
         if (cobra) j.pagaSubida = true
@@ -6143,6 +6155,7 @@ function CenaBase({
       // preso") no chão do deserto ela segue no modo voo (sem pista embaixo),
       // e a energia não voltava nunca. Lá é sol aberto: recarrega mais rápido
       else if (!j.ar && j.voo) j.energia = Math.min(1, j.energia + (pat ? 0.4 : 0.25) * dt)
+      j.fogAntes = quer && j.energia > 0
       if (j.ar && j.propulsou && !j.voo && j.y - yPista > 3.5) {
         const p = carro.current!.position
         j.voo = true; j.wx = p.x; j.wz = p.z; j.rumo = Math.atan2(a.tx, a.tz)
@@ -6263,7 +6276,9 @@ function CenaBase({
       // seta pra cima levanta, seta pra baixo (o freio, no celular o botão) abaixa.
       // Mergulhar acelera, subir freia (estrada/vooFisica.ts)
       if (MD && !j.chegadaCasa && !j.conduz && !cine) {
-        j.arPitch = passoPitch(j.arPitch ?? 0, (inp.cima ? 1 : 0) - (inp.freio ? 1 : 0), dt)
+        // (24/12, o dono: "mais leve") o bico é uma mola (vooFisica.ts, passoPitch)
+        const bico = (j.arBico ??= { p: 0, w: 0 }); bico.p = j.arPitch ?? 0
+        j.arPitch = passoPitch(bico, (inp.cima ? 1 : 0) - (inp.freio ? 1 : 0), dt)
         if (j.arPitch !== 0 && j.v > 0) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
       }
       // (disco) sem o propulsor, a Kombi plana (desce até 10 m/s): dá tempo de mirar numa pista
@@ -6297,6 +6312,7 @@ function CenaBase({
         const tempoAr = j.tAr
         j.ar = false
         j.arPitch = 0
+        if (j.arBico) j.arBico.w = 0
         // (24/12, o dono: "quando eu cair numa rampa, na cratera por exemplo, a velocidade
         // é aumentada, um embalo") pousou num declive no sentido da descida: a queda vira
         // velocidade pra frente (vooFisica.ts, EMBALO_RAMPA). Vale no chão (voo) e na pista
@@ -6765,13 +6781,19 @@ function CenaBase({
     car.quaternion.multiply(tmp.qYaw).multiply(tmp.qRoll)
     if (vivo) car.position.set(j.wx!, j.y + 0.02, j.wz!)
     else car.position.set(a.x - a.tz * j.x * cb, j.y + 0.02, a.z + a.tx * j.x * cb)
-    // (24/12) o impulso eletromagnético embaixo de quem levita no propulsor (ImpulsoEM.tsx)
+    // (24/12) o paredão de som de quem levita no propulsor (SomFoguete.tsx; era o
+    // impulso eletromagnético). Na Kombi as caixas ficam na traseira (ParedaoKombi,
+    // dentro do corpoK); com o voo livre instalado, sempre lá. Nos patins só as ondas
     {
       const pI = combRef.current.aqui ?? car.position
-      IMPULSO.ativo = !!j.ar && !!j.propulsou && !cine
-      IMPULSO.x = pI.x; IMPULSO.y = pI.y; IMPULSO.z = pI.z
-      IMPULSO.chao = "disco" in M ? (M as MundoDisco).chaoEm(pI.x, pI.z) : pI.y - 20
-      IMPULSO.forca = input.current.propulsor ? 1 : 0.45
+      SOM.ativo = !!j.ar && !!j.propulsou && !cine
+      SOM.x = pI.x; SOM.y = pI.y; SOM.z = pI.z
+      SOM.chao = "disco" in M ? (M as MundoDisco).chaoEm(pI.x, pI.z) : pI.y - 20
+      SOM.forca = input.current.propulsor ? 1 : 0.45
+      SOM.paredao = !combRef.current.patins
+      SOM.instalado = temVooLivre(input.current.mods)
+      SOM.q.copy(car.quaternion)
+      SOM.rumo = j.rumo ?? 0
     }
     {
       const cb2 = combRef.current
@@ -7238,6 +7260,28 @@ function CenaBase({
     // na posição do mundo: perseguir um ponto com atraso fixo deixava a câmera
     // a 15–27 m a 250 km/h e colada parada. Assim a distância é a mesma em
     // qualquer velocidade e só as curvas e os balanços demoram a chegar
+    // (24/12, o dono: "a camera subir e ver sempre a kombi de cima") no ar, a câmera
+    // sobe e deita: de cima e de trás, olhando 35°–55° pra baixo (vooFisica.ts, CAM_VOO).
+    // O rumo é o do plano: o bico pra cima não leva o olhar pro céu. Entra e sai misturada
+    {
+      const cv = camDin.current
+      const vooCam = "disco" in M && !cine && !primeira && !cl
+      const hAr = vooCam ? car.position.y - (M as MundoDisco).chaoEm(car.position.x, car.position.z) : 0
+      const alvoV = vooCam ? vooMixAlvo(!!j.ar, hAr) : 0
+      cv.voo += (alvoV - cv.voo) * Math.min(1, dt * (alvoV > cv.voo ? CAM_VOO.entra : CAM_VOO.sai))
+      if (cv.voo < 0.001) cv.voo = 0
+      cv.vooE = cv.voo * cv.voo * (3 - 2 * cv.voo)
+      if (cv.vooE > 0) {
+        enquadraVoo(Math.max(0, hAr), j.v, cv.vooAlvo)
+        const ks = Math.min(1, dt * CAM_VOO.suave), q = cv.vooQ, a2 = cv.vooAlvo
+        q.dist += (a2.dist - q.dist) * ks; q.ang += (a2.ang - q.ang) * ks; q.frente += (a2.frente - q.frente) * ks
+        cv.vooDir.copy(cv.dir).setY(0)
+        if (cv.vooDir.lengthSq() < 1e-6) cv.vooDir.copy(cv.carF)
+        cv.vooDir.normalize()
+        tmp.p.copy(car.position).addScaledVector(cv.vooDir, -q.dist * Math.cos(q.ang)).addScaledVector(tmp.y0, q.dist * Math.sin(q.ang))
+        tmp.alvo.lerp(tmp.p, cv.vooE)
+      } else { cv.vooQ.dist = CAM_VOO.dist; cv.vooQ.ang = CAM_VOO.angMin; cv.vooQ.frente = 0 }
+    }
     const cdx = camDin.current
     if (calma) { cdx.offOk = false; camera.position.copy(tmp.alvo) }
     else if (!primeira && !cl && !cine) {
@@ -7265,8 +7309,10 @@ function CenaBase({
       const cp = Math.cos(o.pitch)
       tmp.olhar.copy(tmp.p.set(OLHO.x - Math.sin(o.yaw) * cp * 10, OLHO.y - 0.9 + Math.sin(o.pitch) * 10, OLHO.z - Math.cos(o.yaw) * cp * 10)).applyMatrix4(car.matrixWorld)
     }
+    // (24/12) a câmera do voo: o olhar na Kombi (um pouco à frente, no plano), nunca no bico
+    if (camDin.current.vooE > 0) { const cv = camDin.current; tmp.p.copy(car.position).addScaledVector(cv.vooDir, cv.vooQ.frente); tmp.olhar.lerp(tmp.p, cv.vooE) }
     tmp.camOlhar.lerp(tmp.olhar, cl || primeira || calma ? 1 : camInit.current ? 1 - Math.exp(-dt * 9) : 1)
-    tmp.upMix.copy(tmp.up).lerp(tmp.y0, calma ? 1 : 0.45).normalize()
+    tmp.upMix.copy(tmp.up).lerp(tmp.y0, calma ? 1 : 0.45 + 0.55 * camDin.current.vooE).normalize()
     tmp.camUp.lerp(tmp.upMix, camInit.current ? 1 - Math.exp(-dt * 4) : 1).normalize()
     camera.up.copy(tmp.camUp)
     camInit.current = true
@@ -7933,7 +7979,7 @@ function CenaBase({
 
       {/* a Kombi que ficou sem gasolina, esperando o galão */}
       <group ref={kombiParada} visible={false}>{vModelo ? <VeiculoModelo v={vModelo} /> : <Kombi222 turbo={kParadaT} velocidade={kParadaZero} esterco={kParadaZero} />}</group>
-      {"disco" in M && <ImpulsoEM />}
+      {"disco" in M && <SomFoguete />}
       <group ref={carro}>
         <group ref={corpoK}>
           {/* a Kombi de verdade (escaneada); enquanto carrega, ou se falhar
@@ -7947,6 +7993,8 @@ function CenaBase({
             </Suspense>
           </Seguro>
           )}
+          {/* (24/12) o paredão de som na traseira (SomFoguete.tsx): gira com a Kombi e o bico */}
+          {"disco" in M && !vModelo && <ParedaoKombi />}
         </group>
         <group ref={patinador} visible={false} rotation-y={Math.PI}>
           <Patinador vel={() => jogo.current.v} steer={() => -jogo.current.steer} ar={() => !!jogo.current.ar} jato={() => !!(jogo.current.ar && input.current.propulsor && (jogo.current.energia ?? 0) > 0)} />

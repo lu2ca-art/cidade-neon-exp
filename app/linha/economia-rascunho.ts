@@ -46,9 +46,8 @@ export const AGUA_DESERTO = { pontos: 18, noCaminho: 4, porPonto: 3, espaco: 9 }
 
 // ── as melhorias da Kombi ── RASCUNHO
 // Só desempenho. A Kombi não compra nada estético (decidido 27/10).
-// (24/12, o dono: "cada modificação se faz uma música em troca, dentro da kombi")
-// o preço de cada melhoria é UMA MÚSICA: abrir o KOMBEAT STUDIO (o estúdio dentro da
-// Kombi), tocar, mexer e salvar o beat. Salvou, instalou. Não custa mais água.
+// (24/12, o dono: "não tem pagamento") a melhoria é de graça: instala na oficina.
+// (a música como preço, do mesmo dia, saiu.) Não custa água.
 // A ordem é a da evolução: o HYPERLAPSE é uma melhoria e o VOO LIVRE é a última
 // (só aparece depois de todas as outras: "a kombi evolui pra voar sem limites")
 export type MelhoriaId = "mangueira" | "tanque" | "turbo2" | "hyperlapse" | "voo"
