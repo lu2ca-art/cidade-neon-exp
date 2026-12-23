@@ -68,3 +68,15 @@ export const chegadaNoLugar = (id: LugarChao, missao: MissaoId | null | undefine
  * Trocou, ligam os anéis dos lugares da nova (anelLigado lê a ativa)
  */
 export const trocarMissao = <H extends { missao?: string }>(h: H, id: MissaoId): H => (h.missao === id ? h : { ...h, missao: id })
+
+/**
+ * (23/12, o dono) A CONFIRMAÇÃO DA MISSÃO: o anel leva pra dentro sozinho (a condução e o
+ * corte da chegada), mas não aceita sozinho. Depois do filminho, sempre um balão com
+ * "começar" / "agora não" (disco/IntroMissao.tsx). A fala é a da introdução quando há
+ * (introMissoes.ts); senão, o que a missão apresenta. Nunca null: toda missão confirma
+ */
+export function confirmacaoDaMissao(id: MissaoId, fala: { quem: string; texto: string } | null): { quem: string; texto: string } {
+  if (fala) return fala
+  const m = MISSOES13[id]
+  return { quem: m.quem, texto: `${m.apresenta}. começar agora?` }
+}

@@ -2,7 +2,9 @@
 // o destaque (acende uma vez por chegada), a porta (entra → segura → sai → nada), a luz
 // na tela (os avisos) e a câmera (dolly até a porta e de volta; o corte da missão).
 // bun scripts/sim-chegada-lugar.ts → código 0 se tudo bate
-import { anelLigado, chegadaNoLugar, LUGARES_DA_MISSAO, trocarMissao } from "../app/linha/disco/aneis"
+import { IDS13 } from "../app/linha/disco/portas"
+import { introDe } from "../app/linha/disco/introMissoes"
+import { anelLigado, chegadaNoLugar, confirmacaoDaMissao, LUGARES_DA_MISSAO, trocarMissao } from "../app/linha/disco/aneis"
 import { ANIM_CHEGADA, CORTE, DESTAQUE, PORTA, camChegadaLugar, conferirDestaque, entrarPorta, iniciarCorte, kCorte, kDestaque, kPorta, mostrarDestaque, ouvirPorta, revelarPorta, sairPorta, zerarDestaques, type AvisoPorta } from "../app/linha/disco/chegadaLugar"
 
 let falhas = 0
@@ -72,6 +74,11 @@ ok(h1.missao === "tony" && h1.passos13 === h0.passos13 && h1.conta13 === h0.cont
 ok(chegadaNoLugar("feira", h1.missao as "tony", null) === "abre" && chegadaNoLugar("ginasio", h1.missao as "tony", null) === "botao", "trocou: liga a feira, desliga o ginásio")
 const h2 = trocarMissao(h1, "quadra")
 ok(h2.missao === "quadra" && h2.passos13.includes("quadra:arte"), "voltou pra quadra: a arte segue feita")
+
+// 5) (23/12) toda missão confirma depois do filminho: "começar" / "agora não" (nunca começa sozinha)
+const semConfirmar = IDS13.filter((id) => { const c = confirmacaoDaMissao(id, introDe(id, true)); return !c.quem || !c.texto })
+ok(semConfirmar.length === 0, `toda missão tem a confirmação (${IDS13.length}); sem: ${semConfirmar.join(", ") || "nenhuma"}`)
+ok(confirmacaoDaMissao("xeriff", null).texto.endsWith("começar agora?"), "sem fala escrita: a confirmação usa o que a missão apresenta")
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)

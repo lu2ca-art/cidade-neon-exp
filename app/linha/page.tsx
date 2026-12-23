@@ -49,7 +49,7 @@ import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
 import { Loja } from "./loja"
 import { ENTRADAS, IDS_ABERTOS, ehAberto, type LugarAberto } from "./disco/abertos"
-import { chegadaNoLugar, trocarMissao } from "./disco/aneis"
+import { chegadaNoLugar, confirmacaoDaMissao, trocarMissao } from "./disco/aneis"
 import { CHEGOU, PORTA, agora as agoraPorta, entrarPorta, revelarPorta, sairPorta } from "./disco/chegadaLugar"
 import { PortaLuz } from "./disco/PortaLuz"
 import { Cadeado, PARAM_TRANCA } from "./Trancado"
@@ -1456,21 +1456,25 @@ export default function LinhaPage() {
     if (!como || como.t === "historia" || como.t === "evento") return
     // (09/11, ep. 5) sem o dinheiro de um saco, a feira espera: o aviso só diz quanto falta
     if (como.t === "feira" && faltaProBolso(saveRef.current.agua ?? 0) > 0) { avisar("A FEIRA", avisoSemAgua(saveRef.current.agua ?? 0), CHAO_LUGARES.feira.cor); return }
+    // (trilha sonora, 05/11; bíblia 9) nenhum jogo surge do nada: antes da peça, quem
+    // pede fala o porquê (disco/introMissoes.ts), no mundo, com a música tocando. Toque pra começar
+    // (23/12, o dono) TODA missão pede confirmação depois do filminho da chegada (o corte de
+    // chegadaLugar): "começar" abre o puzzle/o show; "agora não" devolve o volante e nada se
+    // perde (a fala volta no notch: INTRO_ADIADA). Sem fala escrita, a confirmação usa o
+    // "apresenta" da missão (disco/aneis.ts, confirmacaoDaMissao). Antes era só na 1ª vez
+    if (!semIntro && como.t !== "chegar") {
+      const h = hist13(saveRef.current)
+      // (14/11) "chegar" feita não conta como já ter ouvido a pessoa: a fala de entrada
+      // (o Xeriff: quem ele é) vem logo depois de chegar, não é pulada
+      const jaViu = introVista.current.has(id) || ordemDe(id).some((q) => pecaFeita(h, id, q) && MISSOES13[id][q]?.como?.t !== "chegar")
+      const fala = confirmacaoDaMissao(id, introDe(id, jaViu))
+      if (fala) { setAoVivo(null); setIntroMissao({ id, ...fala, m0: lerGuia().metros, ativa0: missaoDoSave(saveRef.current) }); return }
+    }
     // (16/11, o dono) chegou no palco do deserto pro show do ep. 9 com o resto feito: antes
     // do show, todo mundo é capturado (disco/final.ts: captura → incubadoras → sala de controle)
     if (id === "lu2ca" && capturaAntesDoShow(hist13(saveRef.current))) { abrirFinal("captura"); return }
     // (bloco 1 · D) chegar já é a peça (o caminho de patins e jetpack até o Drew): fica feita e a próxima segue
     if (como.t === "chegar") { pecaFeitaNaMissao(id, pc.qual); return }
-    // (trilha sonora, 05/11; bíblia 9) nenhum jogo surge do nada: antes da peça, quem
-    // pede fala o porquê (disco/introMissoes.ts), no mundo, com a música tocando. Toque pra começar
-    if (!semIntro) {
-      const h = hist13(saveRef.current)
-      // (14/11) "chegar" feita não conta como já ter ouvido a pessoa: a fala de entrada
-      // (o Xeriff: quem ele é) vem logo depois de chegar, não é pulada
-      const jaViu = introVista.current.has(id) || ordemDe(id).some((q) => pecaFeita(h, id, q) && MISSOES13[id][q]?.como?.t !== "chegar")
-      const fala = introDe(id, jaViu)
-      if (fala) { setAoVivo(null); setIntroMissao({ id, ...fala, m0: lerGuia().metros, ativa0: missaoDoSave(saveRef.current) }); return }
-    }
     pecaAberta.current = { missao: id, qual: pc.qual }
     if (como.t === "pingpong") setPingpong(true)
     else if (como.t === "show") setSave((s) => comHistoria(s, (x) => ({ ...x, show: `missao:${id}` })))
