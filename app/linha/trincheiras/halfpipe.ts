@@ -109,3 +109,22 @@ export function passoTruque(tr: Truque | null, dt: number): { tr: Truque | null;
 }
 /** o ângulo da manobra de agora (rad, 0 → 2π) */
 export const anguloTruque = (tr: Truque | null) => (tr ? (Math.min(1, tr.t / HALFPIPE.durTruque) ** 0.8) * Math.PI * 2 : 0)
+
+// (23/12, o dono: "nem o embalo, nem o drift funcionam, nem os pulos e manobras, e o
+// teto está invertendo a direção") O TUBO, simples: andar no tubo é andar num
+// cilindro. Pra frente o embalo automático (e o drift, que acende o turbo); virar
+// leva pro lado do piloto pela volta do tubo (dá a volta inteira, pelo teto, sem
+// cair); um toque (ou espaço) pula pra dentro do tubo e, no ar, cada toque é uma
+// manobra; pousa sempre limpo, mais rápido. Tudo o que é gosto fica aqui.
+export const TUBO = {
+  lado: 9, // m/s: virando devagar (sem drift), anda pro lado assim
+  ladoDrift: 16, // m/s: no drift, anda pro lado assim (dá a volta no tubo em ~6 s)
+  resposta: 5, // 1/s: quão rápido o lado responde ao dedo
+  angDrift: (32 * Math.PI) / 180, // rad: no drift o nariz fica assim de lado
+  giraDrift: 7, // 1/s: o nariz vai pro lado assim
+  voltaNariz: 5, // 1/s: soltou, o nariz volta pro rumo assim
+  g: 0.35, // × G: devagar, a gravidade puxa de leve pro fundo (o pêndulo)
+  vGruda: 30, // m/s: acima disto a gravidade não puxa mais (gruda em qualquer lugar)
+  pulo: 9, // m/s: o pulo sai pra dentro do tubo assim
+  gPulo: 1.1, // × G: no pulo, a força que traz de volta pra superfície
+} as const

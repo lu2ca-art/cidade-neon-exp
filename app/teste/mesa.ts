@@ -66,12 +66,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "hyperlapse",
-    nome: "Os túneis: drift → turbo → hyperlapse, e um tubo só, sem quebra",
+    nome: "Os túneis: embalo, drift → turbo → hyperlapse, pulo e manobra, e o teto sem inverter",
     data: "2026-12-24",
     hora: "23:59",
     tarefa: "half-pipe",
-    olhar: "Segure ← e → alternando (ou arraste pros lados): a traseira solta e acende TURBO embaixo do velocímetro, igual à Kombi. Continue no drift: lá pelos 10 s a velocidade sobe uns 50%, e por volta dos 20 s entra o HYPERLAPSE, que fica fluindo. Sem faísca e sem texto de pulo ou manobra na tela. O túnel é um tubo redondo e contínuo: passa por dentro das torres, do metrô, do grafite e das bocas sem degrau, sem buraco, sem aro. Dá pra andar pela parede toda e ninguém cai.",
-    perguntas: ["Chegou no hyperlapse só no drift? Quanto tempo levou?", "O TURBO aparece na hora certa, como na Kombi?", "O tubo está redondo e liso a volta toda, ou ainda quebra em algum lugar? Onde?", "Andar pela parede toda ficou livre ou trava em algum ponto?"],
+    olhar: "Solto, o piloto acelera sozinho (o embalo). Vire pra um lado: a traseira solta, aparece TURBO, e ele anda pra esse lado pela parede. Segurando, dá a volta pelo teto e desce do outro lado: a câmera gira junto, então a esquerda continua sendo a esquerda (não inverte mais). Trocando de lado sem parar (zigue-zague), lá pelos 10 s a velocidade sobe uns 50% e por volta dos 20 s entra o HYPERLAPSE. Um toque rápido na tela (ou espaço) pula; no ar, cada toque é uma manobra; pousa sempre limpo e mais rápido. No hyperlapse vale o mesmo: dá a volta no tubo e pula.",
+    perguntas: ["O embalo (acelerar sozinho) está bom?", "Virar pegou na hora? O TURBO acende como na Kombi?", "Chegou no hyperlapse? Quanto tempo levou?", "Passando pelo teto, a direção ficou certa?", "O toque pra pular e as manobras no ar: fácil de fazer?"],
   },
   {
     parte: "lago.seco",

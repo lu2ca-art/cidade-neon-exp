@@ -105,24 +105,6 @@ function piloto(v: number, angParede: number): Estado {
 const ENT: Entrada = { frente: true, re: false, esq: false, dir: false, pulo: false, jato: false }
 const TOQUE: Entrada = { ...ENT, pulo: true }
 
-// 2. rápido + toque na parede: o loop pelo teto, de volta pro leito do outro lado
-{
-  const s = piloto(48, 1.2)
-  s.drift.t = 7.5; s.drift.fora = 0
-  // (23/12, o tubo) a volta inteira pelo círculo, de volta ao fundo
-  let tocou = false, yMax = 0, loopD = 0, voltou = false, ar = false, pegou = false
-  for (let i = 0; i < 120 * 8 && !voltou; i++) {
-    const e = s.muro && !tocou && Math.abs(s.hp) > 2 ? TOQUE : ENT
-    if (e.pulo) tocou = true
-    passo(s, e, dt, V, false, i * dt)
-    yMax = Math.max(yMax, s.y); if (s.loop) { pegou = true; loopD = s.loopD } if (s.ar) ar = true
-    if (pegou && !s.loop && !s.ar && s.y < 1) voltou = true
-  }
-  ok(tocou && loopD >= PLOOP - 2 * BANDA, `rápido (48 m/s) + toque: deu a volta inteira no tubo (${loopD.toFixed(1)} m de ${PLOOP.toFixed(1)} de perímetro)`)
-  ok(yMax > TETO - 0.5, `passou pelo vidro do teto (y máx ${yMax.toFixed(1)} m)`)
-  ok(voltou && !ar, "voltou pro fundo do tubo, de pé, sem cair")
-  ok(s.drift.t >= 7.5, `a corrente do drift não quebrou no loop (t = ${s.drift.t} s)`)
-}
 // 3. (23/12, o dono: "fluxo livre por toda a superfície") rápido sem o toque: no tubo
 // ninguém cai: sobe a parede, passa pelo vidro se tiver embalo, e volta, sempre grudado
 {
@@ -131,48 +113,21 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   for (let i = 0; i < 120 * 6; i++) { passo(s, ENT, dt, V, false, i * dt); if (s.ar) ar = true; if (s.muro) hpMax = Math.max(hpMax, Math.abs(s.hp)) }
   ok(!ar && hpMax > A1, `rápido sem toque: anda pela superfície do tubo sem cair (até ${hpMax.toFixed(1)} m de perímetro)`)
 }
-// 4. devagar: sobe um pouco a curva e volta pro leito sozinho
-{
-  const s = piloto(12, 0.5)
-  let subiu = false, voltou = false, ar = false, yMax = 0
-  for (let i = 0; i < 120 * 6; i++) {
-    passo(s, ENT, dt, V, false, i * dt)
-    if (s.y > 0.5) subiu = true; if (s.ar) ar = true; yMax = Math.max(yMax, s.y)
-    if (subiu && s.y < 0.1 && !s.ar) { voltou = true; break }
-  }
-  ok(subiu && voltou && !ar, `devagar (12 m/s): subiu a curva (até ${yMax.toFixed(2)} m) e voltou pro leito, sem voar`)
-}
-// 6. lento demais com o toque na parede: nada de loop (precisa de velocidade)
-{
-  const s = piloto(20, 1.3)
-  let loop = false
-  for (let i = 0; i < 120 * 3; i++) { passo(s, s.muro ? TOQUE : ENT, dt, V, false, i * dt); if (s.loop) loop = true }
-  ok(!loop, `a 20 m/s (abaixo de ${HALFPIPE.vLoop} m/s) o toque não dá loop`)
-}
-// 7. no hyperlapse: virar leva pra parede; o toque lá dá o loop; sem toque, o pulinho
+// 7. (23/12, o dono: "o teto está invertendo a direção") no hyperlapse o mesmo cilindro:
+// segurando um lado dá a volta pelo teto sem cair (segue no hyperlapse); o toque pula e pousa
 {
   const s = piloto(60, 0)
   s.hyper = true; s.hyperD = 1000; s.hyperLado = 0; s.vx = 0; s.vz = DRIFT.vHyper
   const dir: Entrada = { ...ENT, dir: true }
-  let i = 0
-  for (; i < 120 * 4 && Math.abs(s.hyperLado) < 16; i++) passo(s, dir, dt, V, false, i * dt)
-  ok(Math.abs(s.hyperLado) >= 16 && !s.ar, `hyperlapse: virando chegou na parede (p = ${s.hyperLado.toFixed(1)})`)
-  passo(s, { ...ENT, pulo: true }, dt, V, false, i * dt)
-  let completou = false, yMax = 0
-  for (let j = 0; j < 120 * 8; j++) { passo(s, ENT, dt, V, false, (i + j) * dt); yMax = Math.max(yMax, s.y); if (!s.loop) { completou = true; break } }
-  ok(completou && yMax > TETO - 1 && s.hyper && !s.ar, `hyperlapse + toque: o loop pelo teto (y máx ${yMax.toFixed(1)}) e de volta pro leito, ainda no hyperlapse`)
-  const h = piloto(60, 0)
-  h.hyper = true; h.hyperD = 1000; h.hyperLado = 0; h.vx = 0; h.vz = DRIFT.vHyper
-  let voou = 0, pousos = 0, naRampa = 0
-  for (let j = 0; j < 120 * 6; j++) {
-    const tinha = h.ar
-    passo(h, dir, dt, V, false, j * dt); if (h.ar) voou += dt
-    if (tinha && !h.ar) { pousos++; if (Math.abs(h.hyperLado) > LEITO - 0.5 && Math.abs(h.hyperLado) < A1 && h.hyperV * h.hyperLado <= 0) naRampa++ }
-  }
-  ok(pousos > 0 && naRampa === pousos, `hyperlapse: os pulos pousam na rampa, descendo (${naRampa}/${pousos})`)
-  ok(voou > 0.2 && h.hyper, `hyperlapse sem toque: passou da beira e voou ${voou.toFixed(2)} s (segue no hyperlapse)`)
+  let yMax = 0, ar = false
+  for (let i = 0; i < 120 * 8; i++) { passo(s, dir, dt, V, false, i * dt); yMax = Math.max(yMax, s.y - 0); if (s.ar) ar = true }
+  ok(yMax > TETO - 1 && !ar && s.hyper, `hyperlapse segurando →: a volta pelo teto (y máx ${yMax.toFixed(1)}), sem cair, ainda no hyperlapse`)
+  passo(s, TOQUE, dt, V, false, 0)
+  const pulou = s.ar
+  let pousou = false
+  for (let i = 0; i < 120 * 3 && !pousou; i++) { passo(s, ENT, dt, V, false, i * dt); if (!s.ar) pousou = true }
+  ok(pulou && pousou && s.hyper, "hyperlapse: o toque pula e pousa, ainda no hyperlapse")
 }
-
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)
