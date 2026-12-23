@@ -2,14 +2,14 @@
 // tela, a Kombi dirigindo até cada boca do lago seco por vários caminhos, com as MESMAS
 // regras do chão da Corrida (estrada/Corrida.tsx, o laço do chão no disco): no chão segue
 // chaoEm; o chão caiu mais rápido que a gravidade a mais de 20 m/s → sai do chão; no ar
-// cai com G_DISCO e, sem o propulsor, plana (desce no máx. 10 m/s); pousa quando y ≤ chão.
+// cai com G_KOMBI (a gravidade da Kombi, 23/12) e, sem o propulsor, plana (desce no máx. 10 m/s); pousa quando y ≤ chão.
 // O gatilho é o da Corrida (de 150 em 150 ms): pertoDoChao("tuneis", x, z, y) (= naBoca).
 //   bun scripts/tuneis-canos-sim.ts           (sai 1 se alguma chegada falha)
 //   bun scripts/tuneis-canos-sim.ts --antigo  (o gatilho de antes: 20 m na frente, só no chão)
 import { CRATERA, LAGO, beiraLago, bocaDoLago } from "../app/linha/disco/historia"
 import { chaoEm, naBoca } from "../app/linha/estrada/chao"
 import { bocasDoLago, naBocaDoLago, yDaBoca } from "../app/linha/estrada/lago"
-import { G_DISCO } from "../app/linha/estrada/atropelo"
+import { G_KOMBI } from "../app/linha/estrada/atropelo"
 import { CONTROLE } from "../app/linha/estrada/controle"
 
 const G = 24, DT = 1 / 60, V = CONTROLE.vChao
@@ -25,7 +25,7 @@ function dirigir(c: Caminho, alvo: { x: number; z: number }, maxT = 60) {
     x += Math.sin(c.rumo) * V * DT; z += Math.cos(c.rumo) * V * DT
     const yc = chaoEm(x, z)
     if (ar) {
-      vy -= G_DISCO * DT; vy = Math.max(vy, -10); y += vy * DT
+      vy -= G_KOMBI * DT; vy = Math.max(vy, -10); y += vy * DT
       if (y <= yc) { ar = false; y = yc }
     } else {
       const vyP = Math.max(-40, Math.min(40, (yc - y) / DT))
