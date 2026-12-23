@@ -42,16 +42,16 @@ void main() {
   float w = fbm(q + vec3(0.0, 0.0, uT * 0.04));
   float f = fbm(q * 1.4 + w * 2.6 + vec3(sin(uT * 0.13), cos(uT * 0.11), 0.0));
   // os FILAMENTOS: as linhas de nível do ruído torcido, finas e brilhantes
-  float l1 = abs(fract(f * 7.0 + uT * 0.02) - 0.5) * 2.0;
+  float l1 = abs(fract(f * 5.0 + uT * 0.02) - 0.5) * 2.0;
   float fio = pow(1.0 - l1, 22.0);
   float l2 = abs(fract(w * 11.0 - uT * 0.015) - 0.5) * 2.0;
-  float fio2 = pow(1.0 - l2, 40.0) * 0.6;
+  float fio2 = pow(1.0 - l2, 48.0) * 0.45;
   // o véu: um brilho fraco onde o ruído junta (a névoa do reino, bem escura)
-  float veu = smoothstep(0.55, 0.85, f) * 0.18;
+  float veu = smoothstep(0.6, 0.9, f) * 0.12;
   float resp = 0.65 + 0.35 * sin(uT * 0.4 + f * 6.2831);
   vec3 cor = luz(f * 1.2 + vUv.y * 0.6 + uT * 0.01);
   vec3 cor2 = luz(w * 0.9 + 0.4 - uT * 0.008);
-  vec3 c = vec3(0.008, 0.004, 0.03); // o fundo: quase preto
+  vec3 c = vec3(0.004, 0.002, 0.016); // o fundo: quase preto
   c += cor * veu * resp;
   c += cor * fio * 1.6 * resp + cor2 * fio2 * 1.3;
   // as faíscas: pontinhos de luz que piscam devagar
@@ -88,7 +88,7 @@ vec3 luz(float t) { return 0.55 + 0.45 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.
 void main() {
   float r = length(gl_PointCoord - 0.5);
   float a = smoothstep(0.5, 0.0, r);
-  a = a * a * uA * smoothstep(${CUBO / 2}.0, ${CUBO / 4}.0, vLonge) * smoothstep(0.5, 3.0, vLonge);
+  a = a * a * uA * smoothstep(${(CUBO / 2).toFixed(1)}, ${(CUBO / 4).toFixed(1)}, vLonge) * smoothstep(0.5, 3.0, vLonge);
   gl_FragColor = vec4(mix(vec3(1.0), luz(vSem), 0.55) * a * 1.4, 1.0);
 }
 `
@@ -165,7 +165,9 @@ export function TunelCosmico({ apagaMundo = false }: { apagaMundo?: boolean } = 
     } else {
       if (!base.current || base.current.fog !== fog) base.current = { fog, cor: fog ? fog.color.clone() : new THREE.Color(), near: fog?.near ?? 0, far: fog?.far ?? 0, bg: scene.background instanceof THREE.Color ? scene.background.clone() : null }
       const b = base.current, e = apagou(a)
-      if (fog) { fog.color.copy(b.cor).lerp(escuro, e); fog.near = b.near * (1 - e); fog.far = b.far + (3 - b.far) * e }
+      // (o mundo já saiu na 2ª metade: a névoa volta a ficar longe, senão o piloto ficaria preto)
+      const fe = soSonho(a) ? 0 : e
+      if (fog) { fog.color.copy(b.cor).lerp(escuro, e); fog.near = b.near * (1 - fe); fog.far = b.far + (3 - b.far) * fe }
       if (scene.background instanceof THREE.Color && b.bg) scene.background.copy(b.bg).lerp(escuro, e)
       // no meio, o mundo sai da câmera: só a camada do sonho fica
       camera.layers.enable(SONHO)

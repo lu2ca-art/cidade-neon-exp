@@ -17,9 +17,9 @@ export type PortalFlashback = {
 
 export const PORTAIS_CFG = {
   cicloS: 16, // s: a lista se repete neste ritmo enquanto durar o hyperlapse
-  longe: 95, // m à frente da câmera quando aparece
-  perto: 30, // m à frente quando some (vem chegando devagar)
-  afasta: 8, // m pro lado
+  longe: 55, // m à frente da câmera quando aparece
+  perto: 16, // m à frente quando some (vem chegando devagar)
+  afasta: 6.5, // m pro lado
   largura: 7, // m (a moldura oval)
   altura: 9.5,
   entraS: 1.6, // s do aparecer e do sumir
