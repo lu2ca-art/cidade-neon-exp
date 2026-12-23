@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "hyperlapse",
+    nome: "Grind: a viga do metrô e as hastes curvas viraram trilho",
+    data: "2026-12-24",
+    hora: "23:40",
+    tarefa: "grind",
+    olhar: "Os pilares retos embaixo das pistas viraram raízes curvas que saem do chão e chegam na beira do asfalto. Pule da beira da pista em cima de uma: a Kombi encaixa, solta faísca e desce ganhando velocidade até o chão; de baixo, rápido, ela sobe e sai na pista. Voe até a viga da Linha 9 e caia em cima dela. No hyperlapse dá pra fintar (drift) e ir pra beira: o ímã puxa pra haste.",
+    perguntas: ["A forma das hastes (raiz em S) combina com a cidade ou prefere outro desenho?", "O grind tá rápido/grudento no ponto, ou devia encaixar mais fácil?", "No hyperlapse, o volante mais fraco pro drift ficou bom ou tira o sonho?"],
+    mais: [{ parte: "metro", nome: "A Linha 9 (a viga)" }],
+  },
+  {
     parte: "lago.seco",
     nome: "A Kombi voa o quanto quiser, e a gravidade ficou mais forte",
     data: "2026-12-23",
