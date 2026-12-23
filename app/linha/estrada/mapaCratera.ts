@@ -1,0 +1,52 @@
+// O MAPA DA CRATERA (23/12, o dono): as chaves e as medidas num lugar só, pra
+// ajustar sem caçar número pelo Corrida.tsx.
+//
+// A) "as pistas com menos suportes e hastes de apoio, isso suja muito a cidade,
+//    deixa mais afastado pra ter menos. E assim as torres vão ficar em maior destaque"
+// B) "pra definir o tamanho certinho do mapa vamos tirar tudo que é prédio e ruínas e
+//    subúrbio, vamos deixar só deserto, cratera, torres, pistas, e as localidades das
+//    missões nas margens da cratera. Todas as localidades têm um píer"
+
+/** (A) metros entre os pilares embaixo das pistas (pistaQuadras.ts, pilaresDoMundo). Era 40. */
+export const PASSO_PILAR_M = 120
+
+/**
+ * (B) O MAPA SÓ DA CRATERA. Ligada: a cidade não monta os prédios procedurais (nem as
+ * placas do Núcleo e as luzes de aviação, que moram neles), as ruínas do subúrbio (e a
+ * gente andando nelas), as casas do anel e o bairro antigo (Suburbio, os 101 prédios).
+ * Ficam: deserto, cratera, torres, pistas, os lugares das missões (chão e pista), os
+ * portões, a Linha 9, a corrida de rua. `false` volta tudo como era (nada foi apagado).
+ */
+export const MAPA_SO_CRATERA = true
+
+/**
+ * (B) O PÍER de cada localidade de missão (pier.ts, Pieres.tsx): da margem pra dentro da
+ * cratera, do tempo em que o lago tinha água (e que volta a servir depois do final e no
+ * volume 2). Tábuas e estacas de madeira gasta, uma lanterna na ponta.
+ */
+export const PIER = {
+  comprimento: 56, // m da margem pra dentro
+  largura: 4.2, // m do deck
+  recuo: 8, // m: onde o píer começa, pra fora da beira (pisa um pouco na terra)
+  margem: 30, // m pra fora da beira: o ponto da localidade quando encostar nela (scripts/margem-cratera.ts)
+  altura: 2.6, // m do deck acima do chão da beira (onde a água batia)
+  tabua: 0.8, // m de largura de cada tábua (no sentido do comprimento)
+  fresta: 0.12, // m entre as tábuas
+  faltando: 0.06, // fração das tábuas que caíram (o lago secou faz tempo)
+  passoEstaca: 4, // m entre os pares de estacas
+  estaca: 0.34, // m de lado de cada estaca
+  folgaPista: 25, // m: o píer não nasce embaixo de pista (gira na beira até achar chão livre)
+  separa: 90, // m: no mínimo isso entre dois píeres (localidades no mesmo rumo não empilham)
+  giroMax: 35, // graus que ele pode girar na beira procurando chão livre
+  lanterna: { altura: 3.2, ponto: 7 }, // o poste na ponta e o tamanho (px) da luz vista de longe
+}
+
+/**
+ * (B) Ver o outro lado da cratera (2,0–2,3 km de beira a beira). Com MAPA_SO_CRATERA a
+ * névoa da cidade vai de 70–950 m pra isto (no deserto continua 250–3000). A pista, os
+ * postes e os pilares vão pra placa até far + 400 m (atualizarPerto), então o custo
+ * cresce com o far: medido sem navegador (scripts/contar-quadras.ts, vista típica),
+ * 950 → ~208 mil vértices da pista; 2600 → ~568 mil. Os prédios que saíram pagam parte.
+ * As localidades do outro lado aparecem pela lanterna do píer (sem névoa, Pieres.tsx).
+ */
+export const NEVOA_CRATERA = { near: 200, far: 2600 }
