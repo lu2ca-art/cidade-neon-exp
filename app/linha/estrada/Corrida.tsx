@@ -492,6 +492,8 @@ type Jogo = {
   // controle sai da mão (só vai, na via onde está); hyperT = há quanto tempo.
   // tresT = há quanto tempo acima de 3× (8 s despista o helicóptero)
   hyper?: boolean; hyperT?: number; tresT?: number; fugaGrande?: boolean
+  // (24/12) saiu do grind pro ar no hyperlapse (o salto não tira do hyperlapse)
+  grindAr?: boolean
   // (21/10) a Kombi indo sozinha pra missão pegada (ninguém tocou faz 6 s)
   piloto?: boolean
   // (piloto, 05/11) o piloto do botão: o último destino visto (segue nele com o
@@ -5455,7 +5457,9 @@ function CenaBase({
       // (20/10) quanto mais rápido (múltiplos da pista), menos o volante segura;
       // no hyperlapse o controle sai da mão: ela só vai, na via onde está
       const multV = "disco" in M && j.vBase ? Math.max(1, j.v / j.vBase) : 1
-      if (j.hyper) alvoSteer = 0
+      // (24/12, o dono: "no hyperlapse fazer drift, e grind nos obstáculos") o volante
+      // volta mais fraco (grind.ts, GRIND.hyperVolante): dá pra fintar e ir pra beira
+      if (j.hyper) alvoSteer *= GRIND.hyperVolante
       else if (multV > 1.2) alvoSteer /= Math.sqrt(multV)
       j.steer += (alvoSteer - j.steer) * Math.min(1, dt * 7)
       // nos viadutos entre lugares a pista é expressa
@@ -5524,7 +5528,9 @@ function CenaBase({
           j.v *= 1 + 0.06 * dt
           emb = j.v - vmax
           j.vx = 0
-          if (inp.freio || j.ar || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
+          // (24/12) saltou do trilho no hyperlapse: segue no sonho até pousar
+          if (!j.ar) j.grindAr = false
+          if (inp.freio || (j.ar && !j.grindAr) || j.v < 3 * vmax) { j.hyper = false; emb *= 0.5; j.v = vmax + emb }
         }
       }
       j.embalo = emb
@@ -5663,7 +5669,8 @@ function CenaBase({
       }
       const segura = 1 - Math.min(0.75, Math.abs(a.bank) * 2.4)
       // (no hyperlapse ela fica travada na faixa: sem centrífuga, sem muro)
-      if (j.hyper) j.vx = 0
+      // (24/12) com o drift no hyperlapse ela anda de lado, mas devagar (GRIND.hyperLateral)
+      if (j.hyper) { j.vx = Math.max(-GRIND.hyperLateral, Math.min(GRIND.hyperLateral, j.vx)); j.x += j.vx * dt }
       else if (!j.ar) j.x += (j.vx - a.curv * j.v * Math.abs(j.v) * 0.035 * segura) * dt
       else j.x += j.vx * 0.5 * dt
     }
@@ -6002,6 +6009,7 @@ function CenaBase({
             j.v = Math.abs(j.v)
           } else if (saiu === "pulo" || j.y - MD.chaoEm(j.wx, j.wz) > 0.8) {
             j.ar = true; j.tAr = 0; j.propulsou = true; j.y += 0.05
+            if (j.hyper) j.grindAr = true
           } else j.y = MD.chaoEm(j.wx, j.wz)
           motor?.whoosh(); vib(saiu === "pulo" ? [14, 10, 30] : 20)
         } else {
