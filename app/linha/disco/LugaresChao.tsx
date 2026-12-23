@@ -22,7 +22,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { BOCA, BOCA_SUBURBIO, GABARITO_S, QUADRA, geoBoca } from "../estrada/chao"
 import { materialAreia } from "../estrada/areia"
 import { AGUAS_CHAO, PECAS_CHAO, chaoAtivos, ehAgua, ehPeca, ouvirChaoAtivos, type PecaChao } from "./achados"
-import { CHAO_ABERTOS, CHAO_FIXOS, CHAO_LUGARES, GIRO_BAR, SUBURBIO, giroPraCratera, type LugarChao } from "./historia"
+import { CHAO_ABERTOS, CHAO_FIXOS, CHAO_LUGARES, GIRO_BAR, GIRO_PALCO_DESERTO, SUBURBIO, giroPraCratera, type LugarChao } from "./historia"
 import { URL_CIDADE, matsCidade } from "../estrada/Lugares"
 
 // (09/11, ep. 5) a feira: só baixa quando chega perto (o <Perto> já tem Suspense)
@@ -38,7 +38,7 @@ function PalcoDesertoGlb({ chao }: { chao: (x: number, z: number) => number }) {
     const l = CHAO_LUGARES.palcoDeserto, no = nodes.palco
     if (!no) throw new Error("lugares-cidade.glb sem o palco")
     const cor = new THREE.Color(l.cor), solido: THREE.BufferGeometry[] = [], brilho: THREE.BufferGeometry[] = []
-    const base = new THREE.Matrix4().compose(new THREE.Vector3(l.x, chao(l.x, l.z), l.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-l.x, -l.z), 0)), new THREE.Vector3(ESCALA_PALCO_DESERTO, ESCALA_PALCO_DESERTO, ESCALA_PALCO_DESERTO))
+    const base = new THREE.Matrix4().compose(new THREE.Vector3(l.x, chao(l.x, l.z), l.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, GIRO_PALCO_DESERTO, 0)), new THREE.Vector3(ESCALA_PALCO_DESERTO, ESCALA_PALCO_DESERTO, ESCALA_PALCO_DESERTO))
     no.updateWorldMatrix(true, true)
     const inv = new THREE.Matrix4().copy(no.matrixWorld).invert()
     no.traverse((o) => {

@@ -474,7 +474,7 @@ export const LAGO = {
   centrais: { rumos: [166.1, -49.9, 94.1], cano: 9 /* m, o raio do cano */ },
   // AS 9 MISSÕES na margem, viradas pro lago, igualmente espaçadas pelo comprimento da beira
   // (na ordem do vol. 1, começando pelo bar): `fora` m pra fora da beira; desvia de pista/torre até `desvio` m
-  missoes: { rumo0: -142.5, fora: 70, desvio: 95 },
+  missoes: { rumo0: -142.5, fora: 30, desvio: 95 }, // (23/12) fora 70 → 30 (a margem, PIER.margem)
 }
 const GRAU = Math.PI / 180
 // a profundidade do lago (m, positiva) a `d` m do centro, no rumo `a` (radianos)
@@ -494,27 +494,32 @@ export function bocaDoLago(n: number) {
 const BOCA_PRINCIPAL = bocaDoLago(LAGO.bocas.principal)
 // os lugares do chão do subúrbio (longe das pistas e das torres)
 export const CHAO_LUGARES = {
+  // (23/12, o dono: "só a casa da D-Bee continua no deserto, as outras ficam na margem") todos os
+  // lugares do chão (menos a casa e os túneis, que entram pelo cano na parede do lago) a PIER.margem
+  // (30 m) pra fora da beira, no rumo de antes; os que caíam em pista ou a menos de 200 m de outro
+  // lugar giraram na beira (scripts/margem-cratera.ts). Os pontos de antes estão no commit do dia
   // (09/11, bíblia §13) o bar fica bem na porta: na beira do subúrbio do lado do
   // deserto, no caminho de quem vem da casa da D-Bee (GIRO_BAR, abaixo)
   // (19/11) os lugares do anel: os pontos do mapa ilustrado (abertos ×1.22 da cratera, como o
   // disco); os que caíam em pista/torre (M.livre) ou na rua da corrida andaram até 95 m
   // (a peças do lixão abriram junto; o pé da torre 1, o destino do final, foi com a torre)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 1: o ponto da margem (scripts/lago-missoes.ts; antes -640, -826)
-  bar: { x: -561, z: -766, nome: "O COPO", cor: "#ff6a35" },
+  bar: { x: -529, z: -742, nome: "O COPO", cor: "#ff6a35" },
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 2: o ponto da margem (scripts/lago-missoes.ts; antes 215, 1393)
-  oficina: { x: 80, z: -1267, nome: "OFICINA", cor: "#ff9000" },
-  palco: { x: 1067, z: -1157, nome: "PALCO", cor: "#e0ff4f" },
+  oficina: { x: 88, z: -1228, nome: "OFICINA", cor: "#ff9000" },
+  palco: { x: 1040, z: -806, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11, o dono) o último show é no centro do deserto: o trecho mais plano entre a
   // casa da D-Bee e a borda do mapa, longe das pistas e dos morros (disco/final.ts)
   // (19/11) a 3 km da cratera, dentro da ilha (antes a 3,4 km, que agora é o céu)
-  palcoDeserto: { x: -2539, z: -1017, nome: "PALCO", cor: "#e0ff4f" },
+  // (23/12) foi pra margem do lago, no lugar vago do ep. 9 (166,6°; antes -2539, -1017)
+  palcoDeserto: { x: -207, z: 30, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11) o destino do GPS depois do show, quando a pessoa dirige até as torres: o pé
   // da torre 1, a mais perto do deserto. Vale chegar em qualquer torre (estrada/FinalPovo.tsx)
   torresFinal: { x: -1341, z: 315, nome: "TORRE", cor: "#ff6a35" },
   // (T02) as missões do subúrbio: a quadra do Alohan e a entrada dos túneis (RASCUNHO de onde ficam)
   // (T57) a quadra é um lugar de verdade (o piso, as cestas, o alambrado) e os
   // túneis, uma boca no chão: o ponto é a porta, no fundo da rampa (estrada/chao.ts, BOCA)
-  quadra: { x: -330, z: -1520, nome: "QUADRA", cor: "#ff6a35" },
+  quadra: { x: -225, z: -1226, nome: "QUADRA", cor: "#ff6a35" },
   // (21/12, o dono: "a boca atual no subúrbio sai") os túneis entram pelos canos na parede do
   // lago seco (LAGO.bocas): o ponto é a frente da boca principal, no patamar
   tuneis: { x: BOCA_PRINCIPAL.x - BOCA_PRINCIPAL.ax * 8, z: BOCA_PRINCIPAL.z - BOCA_PRINCIPAL.az * 8, nome: "TÚNEIS", cor: "#9b8cff" },
@@ -547,16 +552,16 @@ export const CHAO_LUGARES = {
   // (disco/abertos.ts). Longe uns dos outros (90 m ou mais), fora da rua da
   // corrida (40 m ou mais) e das pistas (conferido com M.livre). docs/suburbio-lugares.md
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 3 (a quadra do Alohan): o ponto da margem (scripts/lago-missoes.ts; antes 413, -1309)
-  ginasio: { x: 949, z: -1012, nome: "GINÁSIO", cor: "#ff9000" },
-  galeria: { x: 1586, z: 32, nome: "GALERIA", cor: "#3d7bff" },
+  ginasio: { x: 926, z: -979, nome: "GINÁSIO", cor: "#ff9000" },
+  galeria: { x: 1215, z: 73, nome: "GALERIA", cor: "#3d7bff" },
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 4 (o Mubarak): o ponto da margem (scripts/lago-missoes.ts; antes -386, 223)
-  discos: { x: 1252, z: -140, nome: "DISCOS", cor: "#ffc857" },
-  batida: { x: -383, z: 899, nome: "BATIDA", cor: "#ff6b6b" },
-  flores: { x: 1370, z: -572, nome: "FLORES", cor: "#5dffa0" },
-  brecho: { x: 1005, z: 418, nome: "BRECHÓ", cor: "#ff3fb0" },
+  discos: { x: 1212, z: -138, nome: "DISCOS", cor: "#ffc857" },
+  batida: { x: -301, z: 785, nome: "BATIDA", cor: "#ff6b6b" },
+  flores: { x: 1212, z: -493, nome: "FLORES", cor: "#5dffa0" },
+  brecho: { x: 897, z: 345, nome: "BRECHÓ", cor: "#ff3fb0" },
   // (09/11, ep. 5) a feira do Tony Gordo: a rua das barracas, entre o bar e a oficina (disco/FeiraRua.tsx)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 5 (o Tony Gordo): o ponto da margem (scripts/lago-missoes.ts; antes 882, 1230)
-  feira: { x: 658, z: 23, nome: "FEIRA", cor: "#ff3fb0" },
+  feira: { x: 621, z: 10, nome: "FEIRA", cor: "#ff3fb0" },
 } as const
 export type LugarChao = keyof typeof CHAO_LUGARES
 // (09/11) a porta do bar vira pro deserto (quem chega vem de lá), e não pro centro da cidade
@@ -564,7 +569,11 @@ export type LugarChao = keyof typeof CHAO_LUGARES
 export const GIRO_BAR = giroPraCratera(CHAO_LUGARES.bar.x, CHAO_LUGARES.bar.z)
 // onde a Kombi reaparece na fase do bar: na margem, de frente pra porta dele
 // (21/12: 40 m na frente, entre a porta e a beira do lago; antes 90 m, que agora cai no buraco)
-export const PONTO_BAR = { x: CHAO_LUGARES.bar.x + Math.sin(GIRO_BAR) * 40, z: CHAO_LUGARES.bar.z + Math.cos(GIRO_BAR) * 40, rumo: GIRO_BAR + Math.PI }
+// (23/12: o bar a 30 m da beira; 18 m na frente, ainda em terra)
+export const PONTO_BAR = { x: CHAO_LUGARES.bar.x + Math.sin(GIRO_BAR) * 18, z: CHAO_LUGARES.bar.z + Math.cos(GIRO_BAR) * 18, rumo: GIRO_BAR + Math.PI }
+// (23/12) o palco do deserto foi pra margem: vira de COSTAS pro lago (a plateia, o povo do final
+// e a Kombi do ?parte=final ficam em terra, na frente dele). Antes olhava pro centro do mapa (0, 0)
+export const GIRO_PALCO_DESERTO = giroPraCratera(CHAO_LUGARES.palcoDeserto.x, CHAO_LUGARES.palcoDeserto.z) + Math.PI
 // (T09) os que não são lugar (não têm fachada nem ponto fixo no mapa)
 // (lote D) a torre também: é só a porta (o gatilho), sem fachada
 export const CHAO_ACHADOS: readonly LugarChao[] = ["painel", "lavadora", "ventilador", "radio", "agua1", "agua2", "agua3", "torre", "casa", "torresFinal"]

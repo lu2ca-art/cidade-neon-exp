@@ -54,7 +54,7 @@ import { VELO, intensidade } from "./velo"
 import { geoJoia, matJoia } from "./joia"
 import { ILHA } from "../disco/historia"
 import { Ilha } from "./DesenhoIlha"
-import { CASA, RAIO_CASA, SAIDA_CASA, CHEGADA, PARADA_CASA, ENTRA_CHEGADA, CAM_CHEGADA, FALAS_DUNAS, FALAS_DUNAS_SUB, SUBURBIO, CHAO_LUGARES, RAIO_CHAO, foraDoSuburbio, semVoo, type HistoriaDisco, type LugarChao } from "../disco/historia"
+import { CASA, RAIO_CASA, SAIDA_CASA, CHEGADA, PARADA_CASA, ENTRA_CHEGADA, CAM_CHEGADA, FALAS_DUNAS, FALAS_DUNAS_SUB, SUBURBIO, CHAO_LUGARES, GIRO_PALCO_DESERTO, RAIO_CHAO, foraDoSuburbio, semVoo, type HistoriaDisco, type LugarChao } from "../disco/historia"
 import { lerPoseTutorial } from "../disco/tutorialConf"
 import { trilhaEnsina } from "../disco/trilhaPedras"
 import { LugaresChao } from "../disco/LugaresChao"
@@ -796,7 +796,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     // (09/11, ?parte=elevador.deserto) começa na frente da porta do deserto, olhando pra ela
     // (09/11, atalho de teste) ?parte=final: a Kombi na frente do palco do deserto
     if ("disco" in M && nascerNoPalcoDeserto()) {
-      const MD = M as MundoDisco, L = CHAO_LUGARES.palcoDeserto, dx = -L.x, dz = -L.z, dl = Math.hypot(dx, dz)
+      const MD = M as MundoDisco, L = CHAO_LUGARES.palcoDeserto, dx = Math.sin(GIRO_PALCO_DESERTO), dz = Math.cos(GIRO_PALCO_DESERTO), dl = 1
       const x = L.x + (dx / dl) * 34, z = L.z + (dz / dl) * 34
       j.voo = true; j.wx = x; j.wz = z; j.rumo = Math.atan2(dx, dz); j.propulsou = true; j.encaixar = false
       j.ar = false; j.y = MD.chaoEm(x, z) + 0.3; j.v = 0

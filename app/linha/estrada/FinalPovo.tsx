@@ -34,7 +34,7 @@ import { FLORESTA_FRENTE } from "./Floresta"
 import { CHUVA_MANIFESTO } from "./manifestos/ceu"
 import { MEIA_PISTA, densidadeRua } from "./manifestos/comum"
 import { texturaDeAgua } from "../trincheiras/RioDepois"
-import { CASA, CHAO_LUGARES, ROT_CASA } from "../disco/historia"
+import { CASA, CHAO_LUGARES, GIRO_PALCO_DESERTO, ROT_CASA } from "../disco/historia"
 import { CAM_ROTEIRO, FINAL_CFG, FINAL_VIVO, FOCOS, NOVE, lerFinal, marcarChegouNasTorres, ouvirFinal } from "../disco/final"
 import type { Pessoa } from "../interior/comum"
 import type { Andante } from "./FinalMultidao"
@@ -61,7 +61,7 @@ export function FinalPovo({ M }: { M: MundoDisco }) {
 // ── a plateia, os focos, o povo do Núcleo e o caminho da água (uma vez por mundo, só quando o final abre) ──
 function montarCena(M: MundoDisco) {
   const L = CHAO_LUGARES.palcoDeserto
-  const rot = Math.atan2(-L.x, -L.z), fx = Math.sin(rot), fz = Math.cos(rot) // a frente do palco
+  const rot = GIRO_PALCO_DESERTO, fx = Math.sin(rot), fz = Math.cos(rot) // a frente do palco
   const chaoL = M.chaoEm(L.x, L.z)
   const de = FINAL_CFG
   let sem = 31

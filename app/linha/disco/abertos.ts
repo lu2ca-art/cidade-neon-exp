@@ -46,6 +46,8 @@ export const ehAberto = (id: string): id is LugarAberto => id in ENTRADAS
 // Kombi não para. Antes era o RAIO_CHAO (22 m) e um botão por 8 s.
 // Só reabre depois de sair do raio de saída (histerese) e voltar. Os lugares do
 // chão ficam a mais de 480 m um do outro: os raios não se encostam.
+// (23/12, na margem do lago) agora a 200 m ou mais um do outro (e dos de pista): o
+// maior raio de saída é 55 × 1,5 = 82,5 m, dois somam 165 m. Conferir: scripts/margem-cratera.ts
 // O lugar da missão de agora não entra aqui (a missão tem a chegada dela)
 export const ENTRADA_AUTO = {
   // em metros: a Kombi a 100 km/h anda ~4 m a cada conferida (150 ms); 45 m dá folga
