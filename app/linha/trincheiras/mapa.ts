@@ -140,7 +140,8 @@ function reamostrar(d: P2[], passo: number): P2[] {
   return out
 }
 
-export const AVENIDAS: Avenida[] = AVENIDAS_BASE.map((b, i) => {
+// a linha de cada rio (densa), ainda reta e radial nas pontas (do meio de um salão ao outro)
+const DENSAS = AVENIDAS_BASE.map((b) => {
   const a = SALOES[b.de].c, c = SALOES[b.ate].c
   let amp = b.amp, densa = linhaRio(a, c, amp, b.fase)
   for (let it = 0; it < 12; it++) {
@@ -149,7 +150,64 @@ export const AVENIDAS: Avenida[] = AVENIDAS_BASE.map((b, i) => {
     amp *= Math.max(0.5, (r / RAIO_MIN) * 0.97)
     densa = linhaRio(a, c, amp, b.fase)
   }
-  const pts = reamostrar(densa, PASSO)
+  return densa
+})
+// (23/12, o dono: "os canos parem de quebrar, fluxo livre por toda a superfície") o tubo
+// NÃO acaba no salão: a linha do meio atravessa cada salão numa curva lisa (Hermite) que
+// passa pelo meio dele, tangente ao rio que chega e ao que sai. A volta inteira vira um
+// tubo só, sem boca, sem aro, sem degrau; o salão fica em volta (o enfeite, fora do tubo).
+// JUNTA_R = até onde (do meio do salão) a curva da junta vai
+export const JUNTA_R = (s: Salao) => s.r * JUNTA.k
+export const JUNTA = { k: 4, teto: 0.48, alisa: 1000 } // teto: a fração do rio (de meio a meio) que cada junta pode pegar
+const corteDe = (d: P2[], c: P2, R: number, doFim: boolean) => {
+  // o índice onde a linha passa de R m do meio do salão (do começo ou do fim)
+  if (!doFim) { let k = 0; while (k < d.length - 2 && Math.hypot(d[k].x - c.x, d[k].z - c.z) < R) k++; return k }
+  let k = d.length - 1; while (k > 1 && Math.hypot(d[k].x - c.x, d[k].z - c.z) < R) k--; return k
+}
+const dirEm = (d: P2[], k: number) => unit(d[Math.min(d.length - 1, k + 4)].x - d[Math.max(0, k - 4)].x, d[Math.min(d.length - 1, k + 4)].z - d[Math.max(0, k - 4)].z)
+function hermite(p0: P2, t0: P2, p1: P2, t1: P2, passo = 0.25): P2[] {
+  const L = Math.hypot(p1.x - p0.x, p1.z - p0.z), n = Math.max(2, Math.ceil((L * 1.3) / passo)), out: P2[] = []
+  for (let j = 0; j <= n; j++) {
+    const t = j / n, t2 = t * t, t3 = t2 * t
+    const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2
+    out.push({ x: h00 * p0.x + h10 * L * t0.x + h01 * p1.x + h11 * L * t1.x, z: h00 * p0.z + h10 * L * t0.z + h01 * p1.z + h11 * L * t1.z })
+  }
+  return out
+}
+const CORTES = AVENIDAS_BASE.map((b, i) => {
+  const d = DENSAS[i], de = SALOES[b.de], ate = SALOES[b.ate]
+  const L = Math.hypot(ate.c.x - de.c.x, ate.c.z - de.c.z) * JUNTA.teto
+  const k0 = corteDe(d, de.c, Math.min(L, JUNTA_R(de)), false), k1 = corteDe(d, ate.c, Math.min(L, JUNTA_R(ate)), true)
+  return { k0, k1, t0: dirEm(d, k0), t1: dirEm(d, k1) }
+})
+// no meio de cada salão, o rumo da junta: a bissetriz entre o rio que chega e o que sai
+// (a curva passa pelo meio do salão: a largada, a torre, o elevador e a porta seguem ali)
+const RUMO_JUNTA = SALOES.map((s) => {
+  const ent = AVENIDAS_BASE.findIndex((b) => b.ate === s.i), sai = AVENIDAS_BASE.findIndex((b) => b.de === s.i)
+  if (ent < 0 || sai < 0) return null
+  return unit(CORTES[ent].t1.x + CORTES[sai].t0.x, CORTES[ent].t1.z + CORTES[sai].t0.z)
+})
+// a junta inteira de cada salão (o fim do rio que chega + o começo do que sai), alisada:
+// a curva se espalha pela junta toda (sem pico de curva no meio do salão, onde as duas
+// metades se encontram); as pontas ficam presas no corte (tangentes ao rio)
+const JUNTAS = SALOES.map((s, si) => {
+  const r = RUMO_JUNTA[si]
+  if (!r) return null
+  const ent = AVENIDAS_BASE.findIndex((b) => b.ate === s.i), sai = AVENIDAS_BASE.findIndex((b) => b.de === s.i)
+  const ce = CORTES[ent], cs = CORTES[sai]
+  const a = reamostrar(hermite(DENSAS[ent][ce.k1], ce.t1, s.c, r), 1), b = reamostrar(hermite(s.c, r, DENSAS[sai][cs.k0], cs.t0), 1)
+  const J = [...a, ...b.slice(1)].map((p) => ({ ...p })), n = J.length - 1, m = a.length - 1
+  for (let it = 0; it < JUNTA.alisa; it++) {
+    const L = J.map((p, k) => (k === 0 || k === n ? { x: 0, z: 0 } : { x: (J[k - 1].x + J[k + 1].x) / 2 - p.x, z: (J[k - 1].z + J[k + 1].z) / 2 - p.z }))
+    for (let k = 1; k < n; k++) { const w = Math.sin((Math.PI * k) / n) ** 4 * 0.5; J[k].x += L[k].x * w; J[k].z += L[k].z * w }
+  }
+  return { chega: J.slice(1, m + 1), sai: J.slice(m, n) }
+})
+export const AVENIDAS: Avenida[] = AVENIDAS_BASE.map((b, i) => {
+  const d = DENSAS[i], { k0, k1 } = CORTES[i], j0 = JUNTAS[b.de], j1 = JUNTAS[b.ate]
+  const ini = j0 ? j0.sai : d.slice(0, k0)
+  const fim = j1 ? j1.chega : d.slice(k1 + 1)
+  const pts = reamostrar([...ini, ...d.slice(k0, k1 + 1), ...fim], PASSO)
   let comp = 0
   for (let k = 1; k < pts.length; k++) comp += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z)
   return { i, de: b.de, ate: b.ate, nome: b.nome, cor: b.cor, volta: b.volta, pts, comp }
@@ -225,7 +283,8 @@ export function ondeEsta(x: number, z: number): Onde {
     if (e < melhor.e) melhor = { e, nx: dx / r, nz: dz / r, tipo: "praca", i: t.i, s: 0 }
   }
   const salao = melhor
-  if (salao.e > -0.5) melhor = { ...salao, e: Infinity }
+  // (23/12, a junta) o tubo atravessa o salão: dentro do raio do tubo, quem manda é o rio
+  melhor = { ...salao, e: Infinity }
   // os rios: só os trechos em volta do ponto (de 4 em 4 e refina)
   let achou = false
   for (const tr of TRECHOS_RIO) {
@@ -237,7 +296,7 @@ export function ondeEsta(x: number, z: number): Onde {
   // longe de tudo (a câmera, um teste): procura em todos
   if (!achou) for (const a of AVENIDAS) melhor = rioMaisPerto(a, x, z, 0, a.pts.length - 1, melhor)
   // fora do corredor do rio (passou do raio do tubo) volta pra parede do salão
-  if (melhor.tipo === "avenida" && melhor.e > CURVA && salao.e !== Infinity && salao.e < melhor.e) return salao
+  if (melhor.tipo === "avenida" && melhor.e > CURVA && salao.e < melhor.e) return salao
   if (melhor.e === Infinity) return salao
   return melhor
 }

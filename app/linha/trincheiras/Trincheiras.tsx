@@ -572,7 +572,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       if (ondeRef.current) ondeRef.current.textContent = nomeDe(s.onde)
       if (ponto.current) { ponto.current.setAttribute("cx", s.x.toFixed(0)); ponto.current.setAttribute("cy", s.z.toFixed(0)) }
       if (torreRef.current) {
-        const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.torre.x, s.z - t.torre.z) < 16) : undefined
+        const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.c.x, s.z - t.c.z) < 24) : undefined // (23/12, a junta) no tubo que passa pelo meio do salão
         const naPorta = c.fase === "livre" && PORTAS.some((p) => Math.hypot(s.x - p.c.x, s.z - p.c.z) < 18) // (21/12) qualquer boca
         // (elevadores) as torres viraram elevador: sobem pra torre da ponta (no jogo); fora dele, o texto de antes
         const n = perto && noJogo?.elevador ? TORRES.indexOf(perto) + 1 : 0

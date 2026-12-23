@@ -64,7 +64,7 @@ export function estadoInicial(onde: "largada" | "descida" | number = "largada"):
   // de entrada, lá no fundo), virado pra rampa que leva à TORRE 1
   // (elevadores, 06/11) um número (1–3): desceu pelo elevador, na frente da TORRE N, de costas pra ela
   const el = typeof onde === "number" ? TORRES[onde - 1] : undefined
-  const desc = onde === "descida", t = el ? { x: el.torre.x - el.fora.x * 12, z: el.torre.z - el.fora.z * 12 } : desc ? SALAO_DESCIDA.c : SALAO_LARGADA.c
+  const desc = onde === "descida", t = el ? el.c : desc ? SALAO_DESCIDA.c : SALAO_LARGADA.c
   const rampa = AVENIDAS.find((a) => a.de === SALAO_DESCIDA.i)!
   const a = el ? el.c : desc ? rampa.pts[20] : AVENIDAS[0].pts[20]
   const yaw = Math.atan2(a.x - t.x, a.z - t.z)

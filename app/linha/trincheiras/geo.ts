@@ -57,8 +57,8 @@ function trecho(av: Avenida, folga: (s: Salao) => number) {
 }
 // a parede e o vidro do rio encostam na parede do salão (o raio dele)
 // (23/12, o tubo) o tubo começa no pé da parede curva do salão (a boca é do tamanho dele)
-const folgaParede = (s: Salao) => inicioTubo(s)
-const folgaChao = (s: Salao) => inicioTubo(s)
+const folgaParede = (_s: Salao) => -1 // (23/12, a junta) o tubo não acaba no salão: atravessa
+const folgaChao = (_s: Salao) => -1
 
 // uma "fita" ao longo de uma linha: de lateral l0 a l1, altura y0 a y1
 function fita(pts: P2[], nrm: P2[], k0: number, k1: number, l0: number, l1: number, y0: number, y1: number, cor: THREE.Color | ((k: number) => THREE.Color)) {
@@ -126,7 +126,9 @@ function caixaAo(x: number, z: number, ax: number, az: number, c: number, l: num
 
 // as bocas de um salão (o ângulo de cada rio que chega nele)
 function bocas(s: Salao): number[] {
-  return AVENIDAS.flatMap((a) => (a.de === s.i ? [a.pts[3]] : a.ate === s.i ? [a.pts[a.pts.length - 4]] : []))
+  // (23/12, a junta) onde o tubo cruza a parede do salão
+  const R = inicioTubo(s), fora = (p: P2) => Math.hypot(p.x - s.c.x, p.z - s.c.z) >= R
+  return AVENIDAS.flatMap((a) => (a.de === s.i ? [a.pts.find(fora) ?? a.pts[3]] : a.ate === s.i ? [a.pts.findLast(fora) ?? a.pts[a.pts.length - 4]] : []))
     .map((p) => Math.atan2(p.z - s.c.z, p.x - s.c.x))
 }
 // os arcos da parede do salão que não são boca de rio
@@ -499,21 +501,6 @@ function casca(pts: P2[], nrm: P2[], k0: number, k1: number, a0: number, a1: num
   g.setIndex(idx)
   return g
 }
-// o aro da boca: um quadrado 2·CURVA × 2·CURVA menos o círculo, em pé no começo do tubo
-// (fecha os cantos entre o tubo redondo e a abertura da parede do salão)
-function aroBoca(p: P2, n: P2, cor: THREE.Color, seg = 48) {
-  const pos: number[] = [], col: number[] = [], idx: number[] = []
-  for (let j = 0; j <= seg; j++) {
-    const a = (j / seg) * Math.PI * 2, dl = Math.sin(a), dy = -Math.cos(a), q = CURVA / Math.max(Math.abs(dl), Math.abs(dy))
-    for (const [l, y] of [[CURVA * dl, CURVA + CURVA * dy], [q * dl, CURVA + q * dy]]) { pos.push(p.x + n.x * l, y, p.z + n.z * l); col.push(cor.r, cor.g, cor.b) }
-    if (j < seg) { const b = j * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3) }
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3))
-  g.setIndex(idx)
-  return g
-}
 const A_CHAO = HALFPIPE.leitoAng, A_VIDRO = (2 * Math.PI) / 3 // o chão até 50°; do 120° pra cima, o vidro
 
 // um trecho de rio, de k0 a k1
@@ -529,7 +516,7 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
     const sol = (k: number) => { const v = 0.5 + 0.5 * Math.sin(k * 0.07 + av.i) * Math.sin(k * 0.023 + 1.3); return C("#ff9a3c").multiplyScalar(0.02 + v * 0.07 + h3(av.i, k, 11) * 0.015) }
     L.vidro.push(casca(pts, nrm, lo, hi, A_VIDRO, 2 * Math.PI - A_VIDRO, 16, sol))
     // o aro das duas bocas (só onde o trecho encosta no salão)
-    for (const k of [ka, kb]) if (k >= lo && k <= hi && k > 0 && k < pts.length - 1) L.concreto.push(aroBoca(pts[k], nrm[k], PAREDE_COR))
+    // (23/12, a junta) sem aro: o tubo segue pelo salão
   }
   const nlo = Math.max(k0, kn0), nhi = Math.min(k1, kn1)
   if (nhi > nlo) for (const l of [-1, 1]) {
@@ -572,7 +559,7 @@ function salao(s: Salao, L: Camadas) {
   const cT = C(COR_TORRE)
   // o chão e a parede em volta
   // (o chão vai um pouco além do leito: cobre também os cantos das bocas, até onde o rio começa)
-  const fp = folgaParede(s), chao = new THREE.CircleGeometry(Math.max(s.r - CURVA + 2, Math.hypot(fp, LEITO) + 0.5), 64); chao.rotateX(-Math.PI / 2); chao.translate(s.c.x, -0.01, s.c.z)
+  const fp = folgaParede(s), chao = new THREE.CircleGeometry(Math.max(s.r - CURVA + 2, Math.hypot(fp, LEITO) + 0.5), 64); chao.rotateX(-Math.PI / 2); chao.translate(s.c.x, -0.4, s.c.z) // (23/12, a junta) abaixo do fundo do tubo, que atravessa o salão
   L.chao.push(pintar(semUV(chao), LEITO_COR))
   L.concreto.push(...paredeSalao(s))
   for (const [a0, a1] of arcosDoSalao(s)) L.neon.push(anelChao(s.c.x, s.c.z, s.r - CURVA - 0.25, s.r - CURVA + 0.2, 0.04, a0, a1, cT, Math.max(8, Math.round((a1 - a0) * 24))))
