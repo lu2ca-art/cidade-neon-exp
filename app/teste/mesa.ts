@@ -63,8 +63,8 @@ export const MESA: Cartao[] = [
     nome: "A brisa: drift nos túneis e o hyperlapse",
     data: "2026-12-21",
     tarefa: "hyperlapse",
-    olhar: "Abre nos túneis, na largada, e no \"VAI!\" já entra no hyperlapse: o túnel cósmico (roxo, rosa, laranja, azul, estrelas) chega devagar em volta de você; nada te derruba. Freie (os dois lados ou ↓) pra voltar pro mundo. Depois, na corrida de verdade (o outro botão): acelerar é sozinho, um lado vira, os dois freiam; vire de um lado e de outro em drift e veja a velocidade crescer até o hyperlapse (uns 8 s de drift seguido). São 100 voltas.",
-    perguntas: ["O túnel cósmico parece um sonho tranquilo, ou está agitado/forte demais?", "A entrada e a saída (uns 3–4 s) estão suaves?", "Fazer drift nos túneis ficou gostoso e dá pra sentir a velocidade crescendo?", "Chegar no hyperlapse em ~8 s de drift está bom, ou quer mais difícil?"],
+    olhar: "Abre nos túneis, na largada, e a corrida começa normal: o hyperlapse só vem pelo drift. Acelerar é sozinho, um lado vira, os dois freiam; vire de um lado e de outro em drift (o zigue-zague emendado conta como seguido): com 10 s de drift a velocidade está 50% acima da máxima e com 20 s você entra no hyperlapse. Lá dentro é um fluxo constante: você continua dentro do túnel escuro, as raízes, os neons e as lâmpadas viram riscos de luz pra trás, mandalas de luz passam nas paredes; dá pra continuar virando e driftando (vai pro lado do túnel). Freie (os dois lados ou ↓) pra voltar pro mundo. São 100 voltas.",
+    perguntas: ["Os riscos de luz e as mandalas nas paredes passam a sensação de velocidade, dentro do túnel?", "10 s pra 1,5× e 20 s pro hyperlapse está bom, ou quer mais fácil/difícil?", "Virar e driftar lá dentro está gostoso?", "A entrada e a saída (uns 3–4 s) estão suaves?"],
     mais: [{ parte: "missao.tuneis.trincheiras", nome: "a corrida de verdade (100 voltas, com drift)" }],
   },
   {

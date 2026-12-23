@@ -285,9 +285,9 @@ export function aplicarParteDeTeste(): boolean {
   // (T06) a cena da casa começa no tambor (ela senta no tapete e chama)
   if (parte === "casa.tambor") url.searchParams.set("cena", "tambor")
   // (T63) as trincheiras: entrou no jogo, desce direto pela boca do túnel
-  // (21/12) a brisa: desce pros túneis e larga a corrida já no hyperlapse (?brisa, Trincheiras.tsx)
+  // (21/12) a brisa: desce pros túneis e larga a corrida (?brisa, Trincheiras.tsx); (23/12) o hyperlapse vem pelo drift (?brisa=direto entra direto, só pra testar)
   if (parte === "chuva") url.searchParams.set("chuva", "1")
-  if (parte === "hyperlapse") { url.searchParams.set("descer", "tuneis"); url.searchParams.set("brisa", "1") }
+  if (parte === "hyperlapse") { url.searchParams.set("descer", "tuneis"); if (!url.searchParams.has("brisa")) url.searchParams.set("brisa", "1") }
   if (parte === "missao.tuneis.trincheiras" || parte === "mundo.depois.tuneis" || parte === "grafite" || parte === "grafite.livre" || parte === "metro.tuneis" || parte === "elevador.subir" || parte === "elevador.terror" || parte === "show.tuneis") url.searchParams.set("descer", "tuneis")
   if (parte === "elevador.subir") pedirDescida(1, null)
   if (parte === "elevador.deserto" || parte === "mundo.depois.floresta") pedirNascerNaPorta()

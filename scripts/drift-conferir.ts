@@ -1,18 +1,22 @@
 // confere a lógica pura do drift dos túneis (21/12: o drift é a onda):
 // bun scripts/drift-conferir.ts (sai com código 1 se algo falhar)
-import { DRIFT, batida, ganhoK, memDrift, passoDrift, tempoAte } from "../app/linha/trincheiras/drift"
+import { DRIFT, batida, fatorDrift, memDrift, passoDrift, tempoAte } from "../app/linha/trincheiras/drift"
 
 const GRAU = Math.PI / 180, dt = 1 / 120
 let falhas = 0
 const ok = (cond: boolean, txt: string) => { console.log(cond ? "ok  " : "FALHOU", txt); if (!cond) falhas++ }
 
-// 1. drift bom e seguido: cresce exponencialmente (o ganho por segundo aumenta)
+// 1. (23/12) a curva do dono: 10 s de drift seguido = 1,5× a máxima; 20 s = hyperlapse
 {
-  const m = memDrift(); let v = 30; const marcas: number[] = []
-  for (let i = 0; i < 120 * 9; i++) { v = passoDrift(v, 30 * GRAU, true, 30, dt, m); if (i % 360 === 359) marcas.push(v) }
-  const r1 = marcas[1] / marcas[0], r2 = marcas[2] / marcas[1]
-  ok(r2 > r1 && r1 > 1, `exponencial: a cada 3 s ×${r1.toFixed(2)} e depois ×${r2.toFixed(2)} (k agora ${m.k.toFixed(3)})`)
-  ok(ganhoK(1e6) === DRIFT.kMax, `o k tem teto (${DRIFT.kMax}/s)`)
+  const vmax = 30, m = memDrift(); let v = vmax
+  for (let i = 0; i < 120 * 10; i++) v = passoDrift(v, 30 * GRAU, true, vmax, dt, m)
+  ok(Math.abs(v / vmax - 1.5) < 0.01, `10 s de drift: ${(v / vmax).toFixed(3)}× a máxima (quer 1,5×)`)
+  for (let i = 0; i < 120 * 10; i++) v = passoDrift(v, 30 * GRAU, true, vmax, dt, m)
+  ok(m.t >= DRIFT.tHyper - 1e-6, `20 s de drift: t = ${m.t.toFixed(2)} s ≥ ${DRIFT.tHyper} s, entra no hyperlapse (a ${(v / vmax).toFixed(2)}× a máxima)`)
+  ok(fatorDrift(0) === 1 && fatorDrift(10) === 1.5 && fatorDrift(20) === DRIFT.fatorHyper, "a curva: 1× → 1,5× (10 s) → 2× (20 s)")
+  const w = memDrift(); let q = vmax
+  for (let i = 0; i < 120 * 9.9; i++) q = passoDrift(q, 30 * GRAU, true, vmax, dt, w)
+  ok(w.t < DRIFT.tHyper, "antes dos 20 s não entra")
 }
 // 2. fora da faixa (ângulo pequeno ou grande demais) não ganha
 {
@@ -27,7 +31,7 @@ const ok = (cond: boolean, txt: string) => { console.log(cond ? "ok  " : "FALHOU
   for (let i = 0; i < 240; i++) v = passoDrift(v, 30 * GRAU, true, 30, dt, m)
   const t = m.t
   for (let i = 0; i < Math.floor(DRIFT.junta * 120) - 2; i++) v = passoDrift(v, 0, true, 30, dt, m)
-  ok(m.t === t, `emendou em menos de ${DRIFT.junta} s: o drift seguido continua (${t.toFixed(1)} s)`)
+  ok(m.t > t, `emendou em menos de ${DRIFT.junta} s: o drift seguido continua correndo (${t.toFixed(1)} → ${m.t.toFixed(1)} s)`)
   for (let i = 0; i < 60; i++) v = passoDrift(v, 0, false, 30, dt, m)
   ok(m.t === 0, "parou de vez: o drift seguido zera")
 }
@@ -43,7 +47,31 @@ const ok = (cond: boolean, txt: string) => { console.log(cond ? "ok  " : "FALHOU
   const v = batida(90, 30, m)
   ok(v > 30 && v < 90 && m.t === 0 && m.k === 0, `bateu a 90 m/s: fica com ${v.toFixed(1)} m/s e o ganho zera`)
 }
-// 6. os números que o dono vai sentir
-const vh = (v: number) => tempoAte(v, DRIFT.multHyper * v)
-console.log(`drift seguido até o hyperlapse (${DRIFT.multHyper}× a máxima): patins/BMX ~${vh(30).toFixed(1)} s, moto ~${vh(35).toFixed(1)} s`)
+// 6. (23/12) o zigue-zague: trocar de lado emendado é um fluxo contínuo que
+// guarda o embalo e ainda soma o FLOW (o ganho fica maior a cada troca)
+{
+  const m = memDrift(); let v = 30, lado = 1, minimo = Infinity
+  const trocar = (n: number) => { for (let i = 0; i < n; i++) v = passoDrift(v, 0, true, 30, dt, m) } // o nariz atravessando o meio
+  const deLado = (s: number) => { for (let i = 0; i < s * 120; i++) { v = passoDrift(v, lado * 30 * GRAU, true, 30, dt, m); minimo = Math.min(minimo, m.t) } }
+  deLado(1.2)
+  for (let i = 0; i < 6; i++) { trocar(30); lado = -lado; deLado(1.2) }
+  ok(m.flow === 6, `6 trocas emendadas: flow ${m.flow}`)
+  ok(m.t > 7, `o drift seguido não zerou no zigue-zague (${m.t.toFixed(1)} s)`)
+  ok(Math.abs(m.t - (1.2 * 7 + 6 * 0.25)) < 0.05, `o zigue-zague conta como drift seguido: ${m.t.toFixed(2)} s de drift = o tempo todo`)
+  // 10 s de zigue-zague (troca a cada 1,2 s) = 1,5× também
+  const z = memDrift(); let vzz = 30, ld = 1, noLado = 0
+  for (let i = 0; i < 1200; i++) { noLado += dt; if (noLado >= 1.2) { ld = -ld; noLado = -0.25 } vzz = passoDrift(vzz, noLado < 0 ? 0 : ld * 30 * GRAU, noLado >= 0, 30, dt, z) }
+  ok(Math.abs(vzz / 30 - 1.5) < 0.01, `10 s de zigue-zague: ${(vzz / 30).toFixed(3)}× a máxima`)
+  // troca rápida demais (menos que trocaMin) não conta
+  const r = memDrift(); let q = 30
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 10; i++) q = passoDrift(q, (j % 2 ? -1 : 1) * 30 * GRAU, true, 30, dt, r)
+  ok(r.flow === 0, `tremer de um lado pro outro (${(10 / 120).toFixed(2)} s) não conta flow`)
+  // parou de vez: o flow zera; bateu: também
+  trocar(Math.ceil(DRIFT.junta * 120) + 2)
+  ok(m.flow === 0, "parou de vez: o flow zera")
+  const b = memDrift(); b.flow = 4; batida(90, 30, b)
+  ok(b.flow === 0, "bateu: o flow zera")
+}
+// 7. os números que o dono vai sentir
+console.log(`drift seguido até o hyperlapse: ~${tempoAte(30, Infinity).toFixed(1)} s (um lado só), ~${tempoAte(30, Infinity, 30, dt, 1.2).toFixed(1)} s (zigue-zague)`)
 process.exit(falhas ? 1 : 0)

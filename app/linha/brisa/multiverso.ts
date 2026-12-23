@@ -1,0 +1,106 @@
+// OS PORTAIS DO FLASHBACK (23/12, o dono: "enquanto está no hyperlapse, vão
+// passando flashbacks, como a TV que a gente criou no quarto do LU2CA: flashes
+// aparecendo e sumindo, o bloquinho, os cadernos, a TV, os ingressos, tudo;
+// como um easter egg. Aparece em moldura oval, como um portal, e dá pra entrar
+// naquele quarto se clicar no portal (a gente não vai avisar); aí o tempo da
+// corrida para e você vai pra esse multiverso, que vem de dentro do hyperlapse").
+// Aqui mora a lógica: os pedaços do quarto (o que aparece), o toque (raycast)
+// e abrir/fechar o multiverso (pausa a corrida). O desenho dos portais (adesivos
+// ovais na parede do túnel) mora em trincheiras/PortaisParede.tsx; o quarto (a sala do multiverso) em SalaMultiverso.tsx. Sem texto
+// de dica em lugar nenhum.
+import * as THREE from "three"
+
+const Q = "/multiverso/quarto/"
+export type PortalFlashback = {
+  id: string
+  img: string // em public/
+  /** recorte da imagem em px [x, y, w, h] (de cima pra baixo), opcional */
+  rect?: [number, number, number, number]
+  crt?: number // 0..1: quanto parece TV velha (chiado, linhas, imagem tremida)
+  papel?: boolean // o caderno: pauta azul e margem vermelha por cima
+}
+
+// os pedaços do quarto que passam como flashback
+export const PORTAIS_FLASHBACK: PortalFlashback[] = [
+  { id: "tv", img: Q + "tex/tvcima.jpg", crt: 1 },
+  { id: "mural", img: Q + "tex/mural.jpg", crt: 0.25 },
+  { id: "caderno", img: Q + "tex/papel.jpg", crt: 0.15, papel: true },
+  { id: "ingressos", img: Q + "3d/fundo.jpg", rect: [173, 153, 120, 122], crt: 0.3 },
+  { id: "tv-baixo", img: Q + "tex/tvbaixo.jpg", crt: 1 },
+  { id: "livros", img: Q + "tex/livros.jpg", crt: 0.25 },
+  { id: "tablet", img: Q + "tex/tablet.jpg", crt: 0.45 },
+  { id: "posters", img: Q + "tex/posters.jpg", crt: 0.25 },
+  { id: "guitarra", img: Q + "3d/guitarra.webp", crt: 0.3 },
+]
+
+// (o desenho e o lugar deles: adesivos na parede do túnel, trincheiras/PortaisParede.tsx)
+export const PORTAIS_CFG = {
+  toqueMin: 0.35, // abaixo deste brilho não dá pra clicar
+} as const
+
+// ---------- o estado do multiverso ----------
+export type FaseMultiverso = "fora" | "entrando" | "dentro" | "saindo"
+/** a moldura na tela (px) de onde a sala sai e para onde volta */
+export type Origem = { x: number; y: number; rx: number; ry: number }
+export const MULTIVERSO = {
+  aberto: null as string | null, // portal aberto (null = correndo); enquanto aberto a corrida pausa
+  abertoEm: 0,
+  fase: "fora" as FaseMultiverso,
+  origem: null as Origem | null,
+}
+const OUVINTES = new Set<() => void>()
+let versao = 0
+const avisar = () => { versao++; for (const f of OUVINTES) f() }
+export function ouvirMultiverso(f: () => void) { OUVINTES.add(f); return () => { OUVINTES.delete(f) } }
+export const versaoMultiverso = () => versao
+export function faseMultiverso(f: FaseMultiverso) { if (MULTIVERSO.fase !== f) { MULTIVERSO.fase = f; avisar() } }
+
+type Alvo = { id: string; malha: THREE.Object3D; a: number }
+const ALVOS: Alvo[] = []
+let CAMERA: THREE.Camera | null = null
+export function registrarPortais(cam: THREE.Camera, alvos: Alvo[]) { CAMERA = cam; ALVOS.length = 0; ALVOS.push(...alvos) }
+
+/** abre o multiverso pelo portal `id`: a corrida pausa (física e relógio) e a sala entra (SalaMultiverso) */
+export function abrirMultiverso(id: string, origem?: Origem) {
+  if (MULTIVERSO.aberto) return
+  MULTIVERSO.aberto = id
+  MULTIVERSO.abertoEm = performance.now()
+  MULTIVERSO.origem = origem ?? null
+  MULTIVERSO.fase = "entrando"
+  avisar()
+}
+/** volta pra corrida (a sala chama isto quando a volta termina) */
+export function fecharMultiverso() { MULTIVERSO.aberto = null; MULTIVERSO.fase = "fora"; avisar() }
+
+const ray = new THREE.Raycaster()
+ray.layers.enableAll()
+const ndc = new THREE.Vector2()
+const v = new THREE.Vector3(), b = new THREE.Vector3()
+/** a moldura `m` (um plano largura × altura) na tela, em px */
+function naTela(m: THREE.Object3D, w: number, h: number): Origem | undefined {
+  if (!CAMERA) return
+  v.setFromMatrixPosition(m.matrixWorld).project(CAMERA)
+  const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h
+  b.set(0.5, 0.5, 0) // (a moldura é um plano 1 × 1 escalado).applyMatrix4(m.matrixWorld).project(CAMERA)
+  const bx = (b.x + 1) / 2 * w, by = (1 - b.y) / 2 * h
+  return { x, y, rx: Math.max(8, Math.abs(bx - x)), ry: Math.max(8, Math.abs(by - y)) }
+}
+/** o portal `id` agora na tela (px), se estiver aparecendo */
+export function portalNaTela(id: string, w: number, h: number): Origem | undefined {
+  const al = ALVOS.find((a) => a.id === id)
+  return al && al.a > 0 && al.malha.visible ? naTela(al.malha, w, h) : undefined
+}
+/** o toque na tela (px) acertou um portal visível? abre e devolve true */
+export function tocarPortal(px: number, py: number, w: number, h: number): boolean {
+  if (!CAMERA || MULTIVERSO.aberto) return false
+  const vivos = ALVOS.filter((a) => a.a >= PORTAIS_CFG.toqueMin && a.malha.visible)
+  if (!vivos.length) return false
+  ndc.set((px / w) * 2 - 1, -(py / h) * 2 + 1)
+  ray.setFromCamera(ndc, CAMERA)
+  for (const al of vivos) {
+    const hit = ray.intersectObject(al.malha, false)[0]
+    // a moldura é oval: o canto do quadrado não conta
+    if (hit?.uv && ((hit.uv.x - 0.5) / 0.5) ** 2 + ((hit.uv.y - 0.5) / 0.5) ** 2 <= 1) { abrirMultiverso(al.id, naTela(al.malha, w, h)); return true }
+  }
+  return false
+}

@@ -9,7 +9,7 @@ import {
   type Fisica, type Pose, type Recorde, type Rival, type Veiculo,
 } from "./corrida"
 import { DRIFT, batida, memDrift, passoDrift, type MemDrift } from "./drift"
-import { AVENIDAS, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SUBIDA_MAX, TORRES, VOLTA, batenaTorre, ondeEsta, perfil } from "./mapa"
+import { AVENIDAS, LEITO, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SUBIDA_MAX, TORRES, VOLTA, batenaTorre, ondeEsta, perfil } from "./mapa"
 import { tranco } from "./moto"
 import { CONTROLE, lerToque, pedal, type MemToque } from "../estrada/controle"
 
@@ -147,7 +147,7 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
   a *= Math.exp(-DRIFT.atritoLado * Math.sin(s.deriva) ** 2 * dt)
   // O DRIFT É A ONDA: na faixa boa, a velocidade cresce exponencialmente
   if (v > 0 && !travado) a = passoDrift(a, s.deriva, solta, teto, dt, s.drift)
-  a = Math.min(a, DRIFT.vHyperMax)
+  a = Math.min(a, teto * DRIFT.fatorHyper)
   s.vx = Math.sin(rumo) * a; s.vz = Math.cos(rumo) * a
   // subindo a parede curva, a gravidade puxa de volta pro leito
   if (s.onde.e > 0) {
@@ -185,39 +185,45 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
   s.nx = o.nx; s.nz = o.nz
   s.dist += Math.hypot(s.vx, s.vz) * dt
   s.iVolta = acompanhar(s.iVolta, s.x, s.z)
-  // o flow: passou de multHyper × a máxima (perto da volta), entra no hyperlapse
-  const vv = Math.hypot(s.vx, s.vz)
-  if (!travado && vv >= DRIFT.multHyper * teto) {
+  // (23/12) só o drift leva ao hyperlapse: tHyper s de drift seguido (o zigue-zague conta)
+  if (!travado && s.drift.t >= DRIFT.tHyper) {
     const p = VOLTA[s.iVolta], q = VOLTA[(s.iVolta + 1) % VOLTA.length], L = Math.hypot(q.x - p.x, q.z - p.z) || 1
     const lado = ((s.x - p.x) * (q.z - p.z) - (s.z - p.z) * (q.x - p.x)) / L
     if (Math.abs(lado) < MEIA) {
-      s.hyper = true; s.hyperT = 0; s.hyperD = CUM[s.iVolta]; s.hyperLado = lado; s.drift.bom = false
+      s.hyper = true; s.hyperT = 0; s.hyperD = CUM[s.iVolta]; s.hyperLado = lado
       avisar(s, "HYPERLAPSE", agora, 2.5)
-    } else { s.vx *= (DRIFT.multHyper * teto * 0.999) / vv; s.vz *= (DRIFT.multHyper * teto * 0.999) / vv }
+    }
   }
 }
 
 /**
  * O HYPERLAPSE nos túneis (21/12, o dono: "entra num hyperlapse dentro do
- * túnel [...] fica intangível"): segue a linha do meio da volta sozinho, sem
- * muro, sem torre, sem rival (atravessa tudo). A velocidade segue subindo, mansa;
- * frear (os dois lados ou ↓) solta o flow e, abaixo de saiHyper, volta pro mundo.
+ * túnel [...] fica intangível"): segue a volta sozinho, sem muro, sem torre,
+ * sem rival (atravessa tudo). (23/12) É um FLUXO CONSTANTE: a velocidade vai
+ * até vHyper e fica firme até frear (os dois lados ou ↓); abaixo de saiHyper
+ * volta pro mundo. O mesmo controle continua: virar leva pro lado do túnel com
+ * o nariz de lado (o drift), e o drift segue contando (o flow no painel).
  */
 export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: number) {
   let vv = Math.hypot(s.vx, s.vz)
-  vv = e.re ? vv * Math.exp(-DRIFT.freioHyper * dt) : Math.min(DRIFT.vHyperMax, vv * (1 + DRIFT.kHyper * dt))
+  vv = e.re ? vv * Math.exp(-DRIFT.freioHyper * dt) : vv + (DRIFT.vHyper - vv) * (1 - Math.exp(-dt / DRIFT.rampaHyper))
   s.hyperT += dt
   s.hyperD += vv * dt
-  s.hyperLado *= Math.exp(-1.2 * dt) // vai pro meio, devagar
+  const virar = e.re ? 0 : (e.esq ? 1 : 0) - (e.dir ? 1 : 0)
+  if (virar) s.hyperLado = Math.max(-LEITO * 0.9, Math.min(LEITO * 0.9, s.hyperLado - virar * DRIFT.ladoHyper * dt))
+  else s.hyperLado *= Math.exp(-0.6 * dt) // solto, volta pro meio devagar
+  // o nariz de lado (o drift) enquanto vira; o drift segue contando
+  s.deriva += (virar * DRIFT.derivaHyper - s.deriva) * (1 - Math.exp(-5 * dt))
+  passoDrift(vv, s.deriva, virar !== 0, V.vmax, dt, s.drift)
   naVolta(s.hyperD, s.hyperLado, POSE)
   s.x = POSE.x; s.z = POSE.z; s.y = POSE.y; s.incl = Math.min(POSE.incl, 1)
-  s.yaw += ang(POSE.yaw - s.yaw) * (1 - Math.exp(-3 * dt))
+  s.yaw += ang(POSE.yaw + s.deriva - s.yaw) * (1 - Math.exp(-6 * dt))
   s.vx = Math.sin(POSE.yaw) * vv; s.vz = Math.cos(POSE.yaw) * vv
-  s.deriva = 0; s.ar = false
+  s.ar = false
   s.onde = ondeEsta(s.x, s.z); s.nx = s.onde.nx; s.nz = s.onde.nz
   s.dist += vv * dt
   s.iVolta = indiceEm(s.hyperD)
-  if (vv < DRIFT.saiHyper * DRIFT.multHyper * V.vmax) {
+  if (vv < DRIFT.saiHyper * DRIFT.fatorHyper * V.vmax) {
     s.hyper = false; s.hyperT = 0
     Object.assign(s.drift, memDrift())
     avisar(s, "de volta", agora, 1.2)
