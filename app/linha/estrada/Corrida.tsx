@@ -163,6 +163,7 @@ import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
 import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave, type Pista } from "./pista"
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
+import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -464,6 +465,8 @@ type Jogo = {
   // (disco, passo 3) o voo: solta da pista e voa livre (wx, wz, rumo); a energia
   // do propulsor (0–1, volta andando na pista); propulsou = este voo usou o propulsor
   voo?: boolean; energia?: number; propulsou?: boolean
+  // (24/12) o bico no ar (rad, + = pra cima): estrada/vooFisica.ts
+  arPitch?: number
   // (09/11) saiu do chão (lá embaixo) e, com o propulsor, está subindo: paga ao pousar na pista
   propChao?: boolean; pagaSubida?: boolean
   // (22/10, 2.1/2.3) a chegada do buraco de minhoca: a Kombi vem numa
@@ -590,7 +593,7 @@ type Evs = {
 // freio: freia e, parada, dá ré. Drift não tem botão: é a finta (ver Cena)
 // (09/11) o que move a Kombi: fora daqui (F, C, H) segue como sempre
 const TECLAS_DIRECAO = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", "shift", "e", " ", "q", "x"])
-type Input = { semGas?: boolean; semVoo?: boolean; semJato?: boolean; ambos?: boolean; ambosAntes?: boolean; mods?: string[]; esq: boolean; dir: boolean; gas: boolean; freio: boolean; turbo: boolean; toqueE: boolean; toqueD: boolean; mao: boolean; ultimo: number; pulo?: boolean; ultimoToque?: number; ultimoEspaco?: number; propulsor?: boolean; espacoDesde?: number; propulsorBotao?: boolean; semHolo?: boolean; infinito?: boolean }
+type Input = { semGas?: boolean; semVoo?: boolean; semJato?: boolean; ambos?: boolean; ambosAntes?: boolean; mods?: string[]; esq: boolean; dir: boolean; gas: boolean; freio: boolean; turbo: boolean; toqueE: boolean; toqueD: boolean; mao: boolean; ultimo: number; pulo?: boolean; ultimoToque?: number; ultimoEspaco?: number; propulsor?: boolean; espacoDesde?: number; propulsorBotao?: boolean; semHolo?: boolean; infinito?: boolean; cima?: boolean }
 // mola amortecida crítica (a SmoothDamp da Unity): chega no alvo em ~`tempo`
 // segundos sem passar dele e sem tranco quando o alvo muda. A velocidade fica em o[k]
 function amortece<K extends string>(atual: number, alvo: number, o: Record<K, number>, k: K, tempo: number, dt: number) {
@@ -2933,7 +2936,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     semDirecaoRef.current = semDirecao
     if (!semDirecao) return
     const i = input.current
-    i.esq = i.dir = i.gas = i.freio = i.mao = i.turbo = i.ambos = i.toqueE = i.toqueD = i.propulsorBotao = i.semGas = false
+    i.esq = i.dir = i.gas = i.freio = i.mao = i.turbo = i.ambos = i.toqueE = i.toqueD = i.propulsorBotao = i.semGas = i.cima = false
     i.espacoDesde = 0
     memToque.current.freou = false
     toques.current.clear()
@@ -2952,7 +2955,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         if (on && !ev.repeat) input.current.toqueD = true
         input.current.dir = on
       }
-      else if (k === "arrowup" || k === "w") { input.current.gas = on; if (on) jogo.current.desligada = false }
+      else if (k === "arrowup" || k === "w") { input.current.gas = on; input.current.cima = on; if (on) jogo.current.desligada = false }
       else if (k === "arrowdown" || k === "s") input.current.freio = on
       else if ((k === "shift" || k === "e") && on) input.current.turbo = true
       // (17/10) o espaço é o PULO; o freio de mão fica no Q (e no X)
@@ -5480,7 +5483,8 @@ function CenaBase({
       const gas = !j.desligada && !ocioso && !(abAqui && (ab.semGas || ab.fase !== "dirige")) && (auto || inp.gas || (toqueTela && !inp.freio && !inp.semGas))
       if (j.desligada || ocioso) {
         j.v = Math.abs(j.v) < 0.3 ? 0 : j.v - Math.sign(j.v) * FREIO * 0.3 * dt
-      } else if (inp.freio && !auto) {
+      } else if (inp.freio && !auto && !("disco" in M && j.ar)) {
+        // (24/12) no ar do disco o freio é o bico pra baixo (vooFisica.ts), não freia
         if (j.v > 0.8) j.v = Math.max(0, j.v - FREIO * dt)
         else j.v = Math.max(-VRE, j.v - 9 * dt)
       } else if (gas || j.turboT > 0) {
@@ -6106,8 +6110,16 @@ function CenaBase({
     }
     if (j.ar) {
       j.vy -= (MD ? G_KOMBI : j.pulou ? (j.vy > 0 ? 40.8 : 69) : G) * dt
+      // (24/12, o dono: "mirar a ponta da Kombi pra baixo ou pra cima") o bico no ar:
+      // seta pra cima levanta, seta pra baixo (o freio, no celular o botão) abaixa.
+      // Mergulhar acelera, subir freia (estrada/vooFisica.ts)
+      if (MD && !j.chegadaCasa && !j.conduz && !cine) {
+        j.arPitch = passoPitch(j.arPitch ?? 0, (inp.cima ? 1 : 0) - (inp.freio ? 1 : 0), dt)
+        if (j.arPitch !== 0 && j.v > 0) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
+      }
       // (disco) sem o propulsor, a Kombi plana (desce até 10 m/s): dá tempo de mirar numa pista
-      if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, -10)
+      // (24/12) com o bico pra baixo o planeio não segura: ela mergulha
+      if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, pisoPlaneio(j.v, j.arPitch ?? 0))
       const yAntes = j.y
       j.y += j.vy * dt
       // (23/12) o voo livre não tem teto; só o de segurança (zonas.ts, VOO_KOMBI.tetoSeguranca:
@@ -6135,6 +6147,7 @@ function CenaBase({
       if (j.y <= yPista) {
         const tempoAr = j.tAr
         j.ar = false
+        j.arPitch = 0
         j.y = yPista
         j.shake = Math.max(j.shake, Math.min(1.2, 0.3 + tempoAr))
         // pousou de um pulo: um empurrão pra frente (o embalo do inFamous) e um respiro antes do próximo
@@ -6551,7 +6564,9 @@ function CenaBase({
     }
     const cb = plano ? 1 : Math.cos(a.bank)
     const sb = plano ? -inclR : Math.sin(a.bank)
-    tmp.f.set(fx, j.ar ? Math.max(-0.2, Math.min(0.35, j.vy / Math.max(j.v, 1))) : plano ? inclF : a.ty, fz).normalize()
+    // (24/12) no ar, o bico que o jogador mira (vooFisica.ts) manda na pose
+    const pAr = j.ar ? (j.arPitch ?? 0) : 0
+    tmp.f.set(fx, j.ar ? (pAr !== 0 ? Math.tan(pAr) : Math.max(-0.2, Math.min(0.35, j.vy / Math.max(j.v, 1)))) : plano ? inclF : a.ty, fz).normalize()
     tmp.r.set(-fz * cb, -sb, fx * cb).normalize()
     tmp.up.crossVectors(tmp.r, tmp.f).normalize()
     tmp.r.crossVectors(tmp.f, tmp.up).normalize()
