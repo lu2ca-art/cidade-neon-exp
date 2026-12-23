@@ -36,6 +36,8 @@ export const HT = {
   // (23/12, o dono: "o efeito do hyperlapse tem que ser bem mais forte") os ganhos
   rastro: 2.2, // × o comprimento dos riscos (o puxão pra trás)
   densidade: 1.6, // × quantas faixas de raiz/cristal acendem
+  cristais: 0.28, // (23/12, o dono: "menos cristais") a fração das trilhas de cristal do leito (era ~0,95)
+  brilhoCristal: 1.9, // e cada risco de cristal, mais aceso
   brilho: 1.9, // × o brilho de tudo
   mandalaEstica: 0.009, // o quanto as mandalas esticam por m/s
 } as const
@@ -111,12 +113,12 @@ void main() {
   if (chao > 0.5) {
     float lat = S - S_MAX, lg = 0.3, fl = floor(lat / lg), fx = fract(lat / lg) - 0.5;
     float hc = h(vec2(fl, 13.0));
-    if (hc < min(0.95, 0.7 * DENS)) {
+    if (hc < CRIST_Q) {
       float P = 7.0 + Ls * 0.8 + hc * 14.0, off = h(vec2(fl, 17.0)) * P;
       float cel = floor((D + off) / P);
       float liga = step(h(vec2(fl, cel + 2.0)), 0.8);
       float w = exp(-fx * fx * 90.0);
-      c += pal(hc * 5.0 + cel * 0.21 + uT * 0.05) * risco(D, off, P, Ls * 0.8) * w * liga * 1.2;
+      c += pal(hc * 5.0 + cel * 0.21 + uT * 0.05) * risco(D, off, P, Ls * 0.8) * w * liga * CRIST_B;
     }
   }
   // (23/12) AS PLANTAS DAS BORDAS: um facho contínuo de cada lado do leito
@@ -166,7 +168,7 @@ void main() {
 `
   .replace(/RASTRO/g, HT.rastro.toFixed(2)).replace(/DENS/g, HT.densidade.toFixed(2)).replace(/BRILHO/g, HT.brilho.toFixed(2)).replace(/MEST/g, HT.mandalaEstica.toFixed(4))
   .replace(/MAND_P/g, HT.mandalaCada.toFixed(1)).replace(/MAND_R/g, HT.mandalaRaio.toFixed(2)).replace(/MAND_S/g, ((S_QUINA + S_CURVA) / 2).toFixed(3))
-  .replace(/S_MAX/g, S_MAX.toFixed(3)).replace(/S_FIM/g, S_FIM.toFixed(3)).replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
+  .replace(/CRIST_Q/g, HT.cristais.toFixed(3)).replace(/CRIST_B/g, HT.brilhoCristal.toFixed(2)).replace(/S_MAX/g, S_MAX.toFixed(3)).replace(/S_FIM/g, S_FIM.toFixed(3)).replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
 
 /** distancia: o metro da volta do piloto; velocidade: m/s */
 export function HyperTunel({ distancia, velocidade }: { distancia: () => number; velocidade: () => number }) {

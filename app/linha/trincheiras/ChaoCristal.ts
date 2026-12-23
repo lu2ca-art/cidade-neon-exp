@@ -13,12 +13,12 @@ import * as THREE from "three"
 
 export const CRISTAL = {
   grao: 0.16, // m: o tamanho da célula de um grão
-  quantos: 0.22, // a fração das células com cristal
+  quantos: 0.065, // a fração das células com cristal ((23/12, o dono: "menos cristais no chão") era 0,22: ~1/3)
   raio: 0.13, // do cristal, na célula (0–0,5)
   longe: 55, // m: depois disto os grãos somem (sem cintilar de longe)
   base: "#0c0a12", // a cor do chão limpo
-  brilho: 1.6,
-  hyper: 4, // × o brilho no hyperlapse
+  brilho: 2.1, // (23/12) menos cristais, cada um um pouco mais aceso
+  hyper: 5, // × o brilho no hyperlapse
 } as const
 
 const FOG_PARS = /* glsl */ `
