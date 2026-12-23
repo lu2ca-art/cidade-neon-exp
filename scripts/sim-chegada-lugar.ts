@@ -2,6 +2,7 @@
 // o destaque (acende uma vez por chegada), a porta (entra → segura → sai → nada), a luz
 // na tela (os avisos) e a câmera (dolly até a porta e de volta; o corte da missão).
 // bun scripts/sim-chegada-lugar.ts → código 0 se tudo bate
+import { anelLigado, chegadaNoLugar, LUGARES_DA_MISSAO, trocarMissao } from "../app/linha/disco/aneis"
 import { ANIM_CHEGADA, CORTE, DESTAQUE, PORTA, camChegadaLugar, conferirDestaque, entrarPorta, iniciarCorte, kCorte, kDestaque, kPorta, mostrarDestaque, ouvirPorta, revelarPorta, sairPorta, zerarDestaques, type AvisoPorta } from "../app/linha/disco/chegadaLugar"
 
 let falhas = 0
@@ -56,6 +57,21 @@ const sr = entrarPorta("museu", "#2fe8ff", 0, 10, 0, 30, 0, chao, 500, true)
 cam.position.set(40, 14, 0)
 camChegadaLugar(cam, { x: 20, y: 11, z: 0 }, 500 + sr)
 ok(sr === ANIM_CHEGADA.reduzido.dolly && cam.position.x === 40, "prefers-reduced-motion: sem dolly, só a luz (0,35 s)")
+
+// 4) (23/12) os anéis da missão (disco/aneis.ts): só os lugares da missão ativa abrem sozinhos
+ok(LUGARES_DA_MISSAO.quadra.principal === "ginasio" && LUGARES_DA_MISSAO.quadra.extra === "quadra", "tabela: quadra → ginásio + quadra")
+ok(LUGARES_DA_MISSAO.ella.extra === "galeria" && LUGARES_DA_MISSAO.tony.principal === "feira", "tabela: ella → galeria (extra); tony → feira")
+ok(chegadaNoLugar("ginasio", "quadra", null) === "abre" && chegadaNoLugar("quadra", "quadra", null) === "abre", "missão quadra ativa: o ginásio e a quadra abrem sozinhos")
+ok(chegadaNoLugar("feira", "quadra", null) === "botao" && chegadaNoLugar("galeria", "quadra", null) === "botao", "lugar de outra missão (feira, galeria): não abre, só o botão entrar")
+ok(!anelLigado("ginasio", null, null) && !anelLigado("bar", null, null), "sem missão ativa: nenhum anel")
+ok(anelLigado("bar", null, "bar"), "o alvo da história (o bar do prólogo) tem anel")
+// a troca no meio: a quadra com a arte feita e a feira contando; troca pro Tony e volta
+const h0 = { missao: "quadra", passos13: ["quadra:arte"], conta13: { "nizzy:jogo": 1 }, feitas13: ["oficina"] }
+const h1 = trocarMissao(h0, "tony")
+ok(h1.missao === "tony" && h1.passos13 === h0.passos13 && h1.conta13 === h0.conta13 && h1.feitas13 === h0.feitas13, "trocou pro Tony: o progresso fica igual")
+ok(chegadaNoLugar("feira", h1.missao as "tony", null) === "abre" && chegadaNoLugar("ginasio", h1.missao as "tony", null) === "botao", "trocou: liga a feira, desliga o ginásio")
+const h2 = trocarMissao(h1, "quadra")
+ok(h2.missao === "quadra" && h2.passos13.includes("quadra:arte"), "voltou pra quadra: a arte segue feita")
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)
