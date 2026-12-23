@@ -49,6 +49,7 @@ import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
 import { Loja } from "./loja"
 import { ENTRADAS, IDS_ABERTOS, ehAberto, type LugarAberto } from "./disco/abertos"
+import { chegadaNoLugar } from "./disco/aneis"
 import { CHEGOU, PORTA, agora as agoraPorta, entrarPorta, revelarPorta, sairPorta } from "./disco/chegadaLugar"
 import { PortaLuz } from "./disco/PortaLuz"
 import { Cadeado, PARAM_TRANCA } from "./Trancado"
@@ -2134,7 +2135,8 @@ export default function LinhaPage() {
     barFechou.current = Date.now()
   }
   // (06/11) os lugares do chão que abrem uma experiência: a porta perto e a página aberta
-  const [portaChao, setPortaChao] = useState<LugarAberto | null>(null)
+  // (23/12, os anéis da missão) também o bar e a casa do Drew: o "entrar" dos lugares com o anel desligado
+  const [portaChao, setPortaChao] = useState<LugarAberto | "bar" | "casa-drewboy" | null>(null)
   // (§11) o ginásio aberto: indo pra lá (marca no mapa, Corrida) ou na porta, o Alohan está no banco do carona
   const ginasioAberto = !!HIST && !trancado(h13, "ginasio")
   const alohanNaPorta = ginasioAberto && (portaChao === "ginasio" || portaChao === "quadra")
@@ -2146,13 +2148,16 @@ export default function LinhaPage() {
   // (23/12, entrada automática) o lugar que abriu sozinho: fechou e a Kombi ainda está na
   // porta, o "entrar" fica uns segundos pra voltar sem sair do raio e chegar de novo
   const ultimoChao = useRef<LugarAberto | null>(null)
+  const mostrarEntrar = (id: LugarAberto | "bar" | "casa-drewboy") => {
+    setPortaChao(id)
+    clearTimeout(portaChaoT.current)
+    portaChaoT.current = setTimeout(() => setPortaChao(null), 8000)
+  }
   const portaDeVolta = () => {
     const id = ultimoChao.current
     ultimoChao.current = null
     if (!id) return
-    setPortaChao(id)
-    clearTimeout(portaChaoT.current)
-    portaChaoT.current = setTimeout(() => setPortaChao(null), 8000)
+    mostrarEntrar(id)
   }
   const voltarDoApp = () => { if (doMundo.current) portaDeVolta(); setTela(doMundo.current ? { t: "corrida", destino: null } : { t: "home" }); doMundo.current = false; setLojaAba("disco") }
   // saiu do app por outro caminho (home, outra tela): o "voltar" não leva mais pra estrada
@@ -2367,10 +2372,13 @@ export default function LinhaPage() {
     if (e === "chao:tuneis" && h.fase !== "carreira" && h.fase !== "minhoca" && !cena && !recompensa && !trincheiras) descerTrincheiras(null)
     // (vitrine) o bar do subúrbio depois do prólogo: a porta aberta, a sinuca no fundo.
     // (23/12, entrada automática) chegou no raio dele, já entra (antes, o botão "entrar · o bar")
-    if (e === "chao:bar" && h.fase !== "bar" && !(h.fase === "oficina" && passoOficina(h) === "show") && !cena && !recompensa && !trincheiras && Date.now() - barFechou.current > 8000) entrarNoBar()
+    // (23/12, os anéis da missão: disco/aneis.ts) só abre sozinho com o anel ligado (o lugar é da
+    // missão ativa); desligado, aparece o "entrar · <lugar>" por 8 s e nada abre sozinho
+    const anel = e.startsWith("chao:") && e.slice(5) in CHAO_LUGARES ? chegadaNoLugar(e.slice(5) as LugarChao, missaoDoSave(saveRef.current), alvoChao) : "abre"
+    if (e === "chao:bar" && h.fase !== "bar" && !(h.fase === "oficina" && passoOficina(h) === "show") && !cena && !recompensa && !trincheiras && Date.now() - barFechou.current > 8000) { if (anel === "abre") entrarNoBar(); else mostrarEntrar("bar") }
     // (23/12) a casa do Drewboy no chão: fora da missão dela, chegou no raio, abre a visita da sala
     // (o que é da missão aparece com o cadeado, disco/vitrine.ts, cenaVisita)
-    if (e === "chao:casa-drewboy" && e.slice(5) !== alvoChao && h.fase !== "minhoca") visitarSalaRef.current("casa-drewboy")
+    if (e === "chao:casa-drewboy" && e.slice(5) !== alvoChao && h.fase !== "minhoca") { if (anel === "abre") visitarSalaRef.current("casa-drewboy"); else mostrarEntrar("casa-drewboy") }
     // (06/11) os lugares do chão que abrem uma experiência (disco/abertos.ts): o
     // botão "entrar", como o bar. Quando é o lugar da missão de agora, a missão manda
     const idA = e.startsWith("chao:") ? e.slice(5) : ""
@@ -2381,7 +2389,8 @@ export default function LinhaPage() {
     // (23/12, entrada automática) chegou no raio (disco/abertos.ts, ENTRADA_AUTO): já entra,
     // como se tivesse tocado; com cadeado, abre pra ver e diz o que libera
     if (ehAberto(idA) && idA !== alvoChao && h.fase !== "minhoca" && !cena && !recompensa && !trincheiras && !janelaChao && Date.now() - barFechou.current > 8000) {
-      if (TRILHA_NA_TELA.pedra) chaoSegurado.current = idA
+      if (anel === "botao") mostrarEntrar(idA)
+      else if (TRILHA_NA_TELA.pedra) chaoSegurado.current = idA
       else entrarPelaPorta(idA)
     }
     // (B18) subiu pra cidade (pousou numa pista): a carreira (a Nectar acesa)
@@ -3233,6 +3242,11 @@ export default function LinhaPage() {
         {/* (T63) a porta do túnel: escurece; lá embaixo, as trincheiras (a estrada sai da cena) */}
         {trincheiras?.descendo && <div className="l-tunel-desce"><p>a Kombi fica aqui fora. você desce sem ela</p></div>}
         {portaChao && tela.t === "corrida" && !cena && !cinema && !janelaChao && !introMissao && !basquete && !esporteEscolha && !esporteJogo && !oficinaTela && !recompensa && !sinucaBar && !trincheiras && (() => {
+          // (23/12) o bar e a casa do Drew com o anel desligado: o botão abre o que o raio abriria
+          if (portaChao === "bar" || portaChao === "casa-drewboy") {
+            const pc = portaChao
+            return <button type="button" data-info="entrar-lugar" className="l-regar-btn is-pagina is-chao" style={{ ["--cor" as string]: CHAO_LUGARES[pc].cor }} onPointerDown={(e) => e.stopPropagation()} onClick={() => { setPortaChao(null); if (pc === "bar") entrarNoBar(); else visitarSalaRef.current(pc) }}>entrar · {pc === "bar" ? "o bar" : "a casa do Drew"}</button>
+          }
           const t = trancaChao(portaChao)
           return <button type="button" data-info="entrar-lugar" className="l-regar-btn is-pagina is-chao" style={{ ["--cor" as string]: CHAO_LUGARES[portaChao].cor }} onPointerDown={(e) => e.stopPropagation()} onClick={() => entrarNoChao(portaChao)}>{t && <Cadeado />}entrar · {!t && (portaChao === "ginasio" || portaChao === "quadra") ? "com o Alohan · " : ""}{ENTRADAS[portaChao].nome}{t ? " · ver" : ""}</button>
         })()}

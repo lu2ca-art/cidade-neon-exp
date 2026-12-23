@@ -63,6 +63,7 @@ import { IDS_NO_MUNDO, INSTRUMENTOS_MUNDO, NO_MUNDO, PONTOS_NO_MUNDO, temAgora }
 import { InstrumentosNoMundo } from "../disco/InstrumentosNoMundo"
 import type { InstrumentoId } from "../disco/instrumentos"
 import { RAIO2_ENTRADA } from "../disco/abertos"
+import { anelLigado } from "../disco/aneis"
 import { ANIM_CHEGADA, camChegadaLugar, conferirDestaque, entrarPorta, marcarChegada, mostrarDestaque, revelarPorta, cancelarPorta, iniciarCorte, PORTA } from "../disco/chegadaLugar"
 import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
@@ -756,6 +757,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
 
   const onHistoriaRef = useRef(onHistoria)
   useEffect(() => { onHistoriaRef.current = onHistoria }, [onHistoria])
+  // (23/12) a missão ativa: liga os anéis dos lugares dela (disco/aneis.ts) sem reiniciar o laço da chegada
+  const missaoAtivaRef = useRef(missaoAtiva)
+  useEffect(() => { missaoAtivaRef.current = missaoAtiva }, [missaoAtiva])
   const input = useRef<Input>({ esq: false, dir: false, gas: false, freio: false, turbo: false, toqueE: false, toqueD: false, mao: false, ultimo: 0 })
   // (revisão 05/11) nasce: a Kombi/o jogador e, se ele estava fora dela (de patins ou de
   // moto, a Kombi estacionada), o desembarque: a volta começa assim, sem trocar na tela
@@ -1833,7 +1837,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       // (23/12, o dono) O DESTAQUE DO LUGAR (disco/chegadaLugar.ts): chegando perto, o feixe na
       // cor dele, o anel, a lanterna do píer e o nome no notch. O da missão, mais forte, no
       // raio da chegada conduzida. Só de Kombi no chão (umas contas de distância)
+      // (23/12, o dono) só nos lugares da missão ativa (disco/aneis.ts): os outros, sem destaque
       if (noChao && !j.ar) for (const id of ids) {
+        if (!anelLigado(id, missaoAtivaRef.current, alvoChao)) continue
         const l = CHAO_LUGARES[id], forte = id === alvoChao && !!alvoPt
         const r2 = RAIO2_ENTRADA[id], raio = forte ? CONDUZ_MISSAO.raio : r2 ? Math.sqrt(r2.entra) : undefined
         const lx = forte ? alvoPt!.x : l.x, lz = forte ? alvoPt!.z : l.z
