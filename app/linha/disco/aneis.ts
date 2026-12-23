@@ -60,3 +60,11 @@ export function anelLigado(id: LugarChao, missao: MissaoId | null | undefined, a
 /** chegou no raio de um lugar de entrada automática: abre sozinho (anel ligado) ou só o botão "entrar" */
 export const chegadaNoLugar = (id: LugarChao, missao: MissaoId | null | undefined, alvo: LugarChao | null | undefined): "abre" | "botao" =>
   anelLigado(id, missao, alvo) ? "abre" : "botao"
+
+/**
+ * (23/12, o dono) TROCAR DE MISSÃO a qualquer momento, mesmo no meio: só a missão ativa
+ * muda (h.missao). O progresso de cada missão mora por missão (passos13 "id:arte",
+ * conta13, feitas13, portas) e fica onde estava; voltar pra ela segue do passo em que parou.
+ * Trocou, ligam os anéis dos lugares da nova (anelLigado lê a ativa)
+ */
+export const trocarMissao = <H extends { missao?: string }>(h: H, id: MissaoId): H => (h.missao === id ? h : { ...h, missao: id })

@@ -362,6 +362,8 @@ interface Props {
   mapaMissoes?: IconeMapa[] | null
   // (02/11) chegou no lugar de uma missão disponível (não pega), sem outra ativa: pega e começa
   onPegarAqui?: (id: string) => void
+  // (23/12) "liberar" no cartão da missão: aceita essa (troca a ativa; o progresso fica)
+  onTrocarMissao?: (id: MissaoId) => void
   mapaPainel?: React.ReactNode
   onMapaIcone?: (id: string) => void
   // (disco) a água: o saldo (save) e o que entra/sai (as gotas, a polícia)
@@ -638,7 +640,7 @@ const MapaNovo = dynamic(() => import("../disco/MapaNovo").then((m) => m.MapaNov
 type Viagem9 = { h: ViagemLinha9; dest: number | null; rotulo: string; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null }
 const PERTO_9: number[] = []
 
-export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino: destinoInicial, alvo = null, onPegar, avisos = 0, pausado = false, semDirecao = false, limitado = false, cacado = false, onApreendido, dicas = [], onDica, conversa = false, onBifurca, caido = false, onReligar, onSinal, onDescer, onSair, onVolta, cinema = null, cinza = false, intro = false, fala = null, onIlha, onVaga, cenaLugar = null, segredo = null, foraDoAr = false, noiteRepete = 0, retomar = false, teleporte = null, abertura = false, onAbertura, onArea, celular = false, levando = null, tanque = 1, onTanque, onPosto, hora = 18, onHora, dia = 1, saltoHora = null, regadas = SEM_FLORES, onRegar, onMontanha, onAbastecer, postoAberto = false, atalho = null, onApp, onMissoes, missaoHolo = null, checklistHolo = null, mapaMissoes = null, mapaPainel = null, onMapaIcone, onPegarAqui, agua = 0, onAgua, onFuga, historia = null, onHistoria, chegada = false, onComprar, alvoChao = null, pistaFoco = null, trancas, noConserto = false, quebrou = false, sorteioMs = 0, onRacha, onCorridaRua, perseguicao = false, esperaPolicia = 0, semKombi = false, veiculo = null, onPerseguicao, elevador = null, linha9 = null, missaoAtiva = null, onPilotoLigado }: Props) {
+export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino: destinoInicial, alvo = null, onPegar, avisos = 0, pausado = false, semDirecao = false, limitado = false, cacado = false, onApreendido, dicas = [], onDica, conversa = false, onBifurca, caido = false, onReligar, onSinal, onDescer, onSair, onVolta, cinema = null, cinza = false, intro = false, fala = null, onIlha, onVaga, cenaLugar = null, segredo = null, foraDoAr = false, noiteRepete = 0, retomar = false, teleporte = null, abertura = false, onAbertura, onArea, celular = false, levando = null, tanque = 1, onTanque, onPosto, hora = 18, onHora, dia = 1, saltoHora = null, regadas = SEM_FLORES, onRegar, onMontanha, onAbastecer, postoAberto = false, atalho = null, onApp, onMissoes, missaoHolo = null, checklistHolo = null, mapaMissoes = null, mapaPainel = null, onMapaIcone, onPegarAqui, agua = 0, onAgua, onFuga, historia = null, onHistoria, chegada = false, onComprar, alvoChao = null, pistaFoco = null, trancas, noConserto = false, quebrou = false, sorteioMs = 0, onRacha, onCorridaRua, perseguicao = false, esperaPolicia = 0, semKombi = false, veiculo = null, onPerseguicao, elevador = null, linha9 = null, missaoAtiva = null, onPilotoLigado, onTrocarMissao }: Props) {
   const M = useMemo(() => mundo(), [])
   // voltando de uma sala: a Kombi reaparece onde estava (RETOMAR, guardado ao desmontar)
   const [retomada] = useState(() => (retomar ? RETOMAR : null))
@@ -1432,6 +1434,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   }, [discoM, historia])
   // (16/11) o "marcar no mapa" do cartão: a marca no lugar da missão (a rota acende; chegando, começa)
   const irPraMissao = (id: MissaoId) => {
+    onTrocarMissao?.(id)
     const l = MISSOES13[id].lugar, m = MISSOES13[id]
     if (l.chao) {
       const c = CHAO_LUGARES[l.chao], pp = pistaPerto(M, `cartao:${l.chao}`, c.x, c.z, viaApagada)

@@ -49,7 +49,7 @@ import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
 import { Loja } from "./loja"
 import { ENTRADAS, IDS_ABERTOS, ehAberto, type LugarAberto } from "./disco/abertos"
-import { chegadaNoLugar } from "./disco/aneis"
+import { chegadaNoLugar, trocarMissao } from "./disco/aneis"
 import { CHEGOU, PORTA, agora as agoraPorta, entrarPorta, revelarPorta, sairPorta } from "./disco/chegadaLugar"
 import { PortaLuz } from "./disco/PortaLuz"
 import { Cadeado, PARAM_TRANCA } from "./Trancado"
@@ -1160,9 +1160,15 @@ export default function LinhaPage() {
     // (18/11, o dono) aceitou: começa o instrumental da música da missão; a completa toca andando na pista dela (sem faixa: segue o instrumental da pista)
     const faixa = faixaDaMissao(id)
     if (faixa) pistaSom.tocarDaMissao(faixa, id)
-    setSave((s) => comHistoria(s, (h) => ({ ...h, missao: id, ...(faixa ? { ultimaFaixa: faixa.id } : {}) })))
+    // (23/12) troca no meio também: o progresso fica por missão (disco/aneis.ts, trocarMissao)
+    setSave((s) => comHistoria(s, (h) => ({ ...trocarMissao(h, id), ...(faixa ? { ultimaFaixa: faixa.id } : {}) })))
     setLargadas((l) => l.filter((x) => x !== id))
     track("mission_step", { mission_id: `disco-${id}`, step: "pegou", perfil: save.perfil ?? "?", fio_pos: -1 })
+  }
+  // (23/12) o "liberar" do cartão da missão (MapaCartoes): aceita essa, mesmo com outra no meio
+  const trocarPelaCartao = (id: MissaoId) => {
+    if (id === missaoDoSave(saveRef.current) || !feiraDoSave(saveRef.current).some((o) => o.id === id)) return
+    pegarMissao(id)
   }
   const fecharOuvir = useCallback(() => setOuvirFim(null), [])
   const largarMissao = () => {
@@ -1842,7 +1848,9 @@ export default function LinhaPage() {
       <button type="button" data-fecha-mapa onClick={() => abrirApp("batida")}>fazer um beat · B4TIDA</button>
     </div>
   ) : null
-  const mapaPainel = !mapaMissoes ? null : m13 ? <>{painelMissao13}{ruaBotoes}</> : (
+  // (23/12, o dono: trocar de missão a qualquer momento) com uma missão ativa, as outras ficam
+  // embaixo com "trocar pra essa": o progresso das duas fica (disco/aneis.ts, trocarMissao)
+  const mapaPainel = !mapaMissoes ? null : m13 ? <>{painelMissao13}{feiraVisivel.length ? <><small className="l-missoes-sub">trocar de missão · nada se perde</small><FeiraOfertas ofertas={feiraVisivel} trocar onPegar={(id) => { setFocoFeira(null); pegarMissao(id) }} onFoco={(o) => setFocoFeira(o.faixa)} foco={focoFeira} /></> : null}{ruaBotoes}</> : (
     <>
       {feiraVisivel.length ? (
         <FeiraOfertas ofertas={feiraVisivel} onPegar={(id) => { setFocoFeira(null); pegarMissao(id) }} onLargar={(id) => { setFocoFeira(null); setLargadas((l) => [...l, id]) }} onFoco={(o) => setFocoFeira(o.faixa)} foco={focoFeira} />
@@ -2765,6 +2773,7 @@ export default function LinhaPage() {
             quebrou={kombiQuebrou}
             sorteioMs={HIST && CONFIG_QUEBRA.ligada && !cena && !oficinaTela && !finalAgora ? CONFIG_QUEBRA.cadaMs : 0}
             alvoChao={alvoChao}
+            onTrocarMissao={trocarPelaCartao}
             pistaFoco={focoFeira}
             missaoAtiva={HIST ? missaoCarreira : null}
             onHistoria={cOnHistoria}
@@ -2870,8 +2879,8 @@ export default function LinhaPage() {
                 <p>{objetivoDisco ?? "o mapa está aberto: explora"}</p>
               </section>
             ))}
-            {!m13 && feira.length > 0 && <small className="l-missoes-sub">a cidade precisa</small>}
-            {!m13 && feira.length > 0 && <FeiraOfertas ofertas={feira} onPegar={(id) => { pegarMissao(id); setPainelMissoes(false) }} />}
+            {feira.length > 0 && <small className="l-missoes-sub">{m13 ? "trocar de missão · nada se perde" : "a cidade precisa"}</small>}
+            {feira.length > 0 && <FeiraOfertas ofertas={feira} trocar={!!m13} onPegar={(id) => { pegarMissao(id); setPainelMissoes(false) }} />}
             {ruaBotoes}
           </div>
         )}
@@ -3291,7 +3300,7 @@ export default function LinhaPage() {
 
 // (21/10) as ofertas da feira: quem pede, o que a cidade precisa, o primeiro
 // passo e a música a que leva; pegar (vira a missão de agora) ou largar
-function FeiraOfertas({ ofertas, onPegar, onLargar, onFoco, foco }: { ofertas: Oferta13[]; onPegar: (id: MissaoId) => void; onLargar?: (id: MissaoId) => void; onFoco?: (o: Oferta13) => void; foco?: PistaId | null }) {
+function FeiraOfertas({ ofertas, onPegar, onLargar, onFoco, foco, trocar = false }: { ofertas: Oferta13[]; onPegar: (id: MissaoId) => void; onLargar?: (id: MissaoId) => void; onFoco?: (o: Oferta13) => void; foco?: PistaId | null; trocar?: boolean }) {
   return (
     <ul className="l-feira-lista">
       {ofertas.map((o) => {
@@ -3306,7 +3315,7 @@ function FeiraOfertas({ ofertas, onPegar, onLargar, onFoco, foco }: { ofertas: O
             <p className="l-procurado-crime">{linhaDoCartaz(o.id)}</p>
             <p className="l-procurado-pede">“{o.pedido}”<small> · leva {o.leva}{o.feitas ? ` · ${o.feitas}/${o.total}` : ""}</small></p>
             <div className="l-feira-bts">
-              <button type="button" data-fecha-mapa onClick={() => onPegar(o.id)}>ir atrás</button>
+              <button type="button" data-fecha-mapa onClick={() => onPegar(o.id)}>{trocar ? "trocar pra essa" : "ir atrás"}</button>
               {onLargar && <button type="button" className="is-largar" onClick={() => onLargar(o.id)}>largar</button>}
             </div>
           </li>
