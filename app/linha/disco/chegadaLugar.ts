@@ -146,6 +146,14 @@ export const PORTA = {
   // onde a câmera termina
   cx: 0, cy: 0, cz: 0,
 }
+/**
+ * a última chegada que a Corrida mandou (chao:<id>): de onde a Kombi chegou e o chão do
+ * lugar. A página lê isto pra começar a porta da entrada automática (ela não sabe onde a Kombi está)
+ */
+export const CHEGOU = { id: "", kx: 0, kz: 0, ly: 0, em: 0, chaoEm: null as ((x: number, z: number) => number) | null }
+export function marcarChegada(id: string, kx: number, kz: number, ly: number, chaoEm: (x: number, z: number) => number, t = agora()) {
+  CHEGOU.id = id; CHEGOU.kx = kx; CHEGOU.kz = kz; CHEGOU.ly = ly; CHEGOU.chaoEm = chaoEm; CHEGOU.em = t
+}
 export type AvisoPorta = { tipo: "acende" | "revela" | "sai" | "apaga"; cor: string; seg: number; espera: number }
 const ouvintes = new Set<(a: AvisoPorta) => void>()
 export function ouvirPorta(f: (a: AvisoPorta) => void) { ouvintes.add(f); return () => { ouvintes.delete(f) } }

@@ -49,6 +49,8 @@ import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
 import { Loja } from "./loja"
 import { ENTRADAS, IDS_ABERTOS, ehAberto, type LugarAberto } from "./disco/abertos"
+import { CHEGOU, PORTA, agora as agoraPorta, entrarPorta, revelarPorta, sairPorta } from "./disco/chegadaLugar"
+import { PortaLuz } from "./disco/PortaLuz"
 import { Cadeado, PARAM_TRANCA } from "./Trancado"
 import type { Categoria } from "./economia-rascunho"
 import type { AppDef } from "./os"
@@ -2220,6 +2222,37 @@ export default function LinhaPage() {
     const c = CHAO_LUGARES[id]
     setJanelaChao({ app: { id: E.icone, nome: c.nome, cor: c.cor, rota: E.rota, pagina: 0, desc: E.nome }, rota: `${E.rota}${tranca ? `?${PARAM_TRANCA}=${encodeURIComponent(tranca)}` : ""}` })
   }
+  // (23/12, o dono) A ENTRADA PELA PORTA (disco/chegadaLugar.ts): a câmera avança até a
+  // porta, ela acende e a tela vira luz na cor do lugar; aí o lugar abre e a luz se desfaz
+  // por cima. Só nos que abrem uma página (a janela, o app); a feira e a quadra têm a cena
+  // delas. Sem a chegada recente da Corrida (o "entrar" tocado), abre seco como antes
+  const entrarNoChaoRef = useRef(entrarNoChao)
+  entrarNoChaoRef.current = entrarNoChao
+  const portaT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const portaIv = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
+  const pausadaRef = useRef(false)
+  const entrarPelaPorta = (id: LugarAberto) => {
+    const E = ENTRADAS[id] as (typeof ENTRADAS)[LugarAberto], c = CHAO_LUGARES[id]
+    const pagina = E.t === "janela" || E.t === "app"
+    if (!pagina || CHEGOU.id !== id || agoraPorta() - CHEGOU.em > 2 || PORTA.fase !== "nada") { entrarNoChao(id); return }
+    const seg = entrarPorta(id, c.cor, c.x, CHEGOU.ly, c.z, CHEGOU.kx, CHEGOU.kz, CHEGOU.chaoEm)
+    clearTimeout(portaT.current)
+    portaT.current = setTimeout(() => {
+      entrarNoChaoRef.current(id); revelarPorta(true)
+      // o jogo voltou (fechou a janela, voltou do app) com a câmera na porta: o inverso curto
+      // (a luz se desfaz por cima do jogo, a câmera recua). Se o lugar não abriu nada (o jogo
+      // nem pausou em 0,4 s), volta logo
+      const t0 = Date.now()
+      let viuPausa = false
+      clearInterval(portaIv.current)
+      portaIv.current = setInterval(() => {
+        if (PORTA.fase !== "segura") { clearInterval(portaIv.current); return }
+        if (pausadaRef.current) viuPausa = true
+        else if (viuPausa || Date.now() - t0 > 400) { sairPorta(); clearInterval(portaIv.current) }
+      }, 100)
+    }, seg * 1000)
+  }
+  useEffect(() => () => { clearTimeout(portaT.current); clearInterval(portaIv.current) }, [])
   const fimVisitaBar = () => {
     setCena(null)
     setCinema(null)
@@ -2336,7 +2369,7 @@ export default function LinhaPage() {
     // como se tivesse tocado; com cadeado, abre pra ver e diz o que libera
     if (ehAberto(idA) && idA !== alvoChao && h.fase !== "minhoca" && !cena && !recompensa && !trincheiras && !janelaChao && Date.now() - barFechou.current > 8000) {
       if (TRILHA_NA_TELA.pedra) chaoSegurado.current = idA
-      else entrarNoChao(idA)
+      else entrarPelaPorta(idA)
     }
     // (B18) subiu pra cidade (pousou numa pista): a carreira (a Nectar acesa)
     if (e === "subiu" && h.fase === "subir") {
@@ -2682,6 +2715,7 @@ export default function LinhaPage() {
   const celularAberto = estrada && (tela.t === "home" || tela.t === "app" || tela.t === "chat")
   // (16/11) assistindo o show final, o mundo segue vivo atrás (o final acontece nele)
   const corridaPausada = (tela.t !== "corrida" && tela.t !== "chegada" && !celularAberto) || !!visor || (!!showAgora && !(showAgora === "missao:lu2ca" && modoShowFinal === "ver")) || !!jornal || pingpong || caderno || !!recompensa || rua || !!provaMissao || !!letraAgora || !!oficinaTela || !!trincheiras || sinucaBar || !!janelaChao || !!esporteEscolha || !!esporteJogo || !!entregaAgora
+  pausadaRef.current = corridaPausada // (23/12) a porta confere (entrarPelaPorta)
 
   // (disco) o óculos de realidade aumentada: a tela larga no desktop e o
   // celular translúcido por cima da cidade (LU2CA 19/10)
@@ -3188,6 +3222,7 @@ export default function LinhaPage() {
           const t = trancaChao(portaChao)
           return <button type="button" data-info="entrar-lugar" className="l-regar-btn is-pagina is-chao" style={{ ["--cor" as string]: CHAO_LUGARES[portaChao].cor }} onPointerDown={(e) => e.stopPropagation()} onClick={() => entrarNoChao(portaChao)}>{t && <Cadeado />}entrar · {!t && (portaChao === "ginasio" || portaChao === "quadra") ? "com o Alohan · " : ""}{ENTRADAS[portaChao].nome}{t ? " · ver" : ""}</button>
         })()}
+        <PortaLuz />
         {janelaChao && <div className="l-janela-mundo"><AppJanela app={janelaChao.app} rota={janelaChao.rota} onFechar={fecharJanelaChao} /></div>}
         {sinucaBar && <SinucaBar tranca={trancaSinuca(h13)} onSair={() => { setSinucaBar(false); barFechou.current = Date.now() }} />}
         {trincheiras && !trincheiras.descendo && <Trincheiras noJogo={{ missao: trincheiras.missao, onSubir: subirDasTrincheiras, pausado: metroTuneis || palcoTuneis, tranca: HIST && hist.fase !== "carreira" && hist.fase !== "livre" ? "chegue na cidade pra correr" : null, motos: HIST && motoLiberada(hist), chegaNa: trincheiras.chegaNa ?? null,

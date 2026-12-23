@@ -1,0 +1,12 @@
+/* (23/12) a luz da porta (disco/PortaLuz.tsx): acima da janela do lugar (75), sem pegar toque */
+.l-porta-luz {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  background: radial-gradient(circle at 50% 58%, #fff 0%, color-mix(in srgb, var(--cor) 55%, #fff) 18%, var(--cor) 48%, color-mix(in srgb, var(--cor) 60%, #000) 100%);
+  opacity: 0;
+  animation-duration: var(--seg); animation-delay: var(--espera); animation-fill-mode: both; animation-timing-function: ease-in;
+}
+.l-porta-luz.is-acende { animation-name: l-porta-acende; }
+.l-porta-luz.is-revela, .l-porta-luz.is-sai, .l-porta-luz.is-apaga { animation-name: l-porta-desfaz; animation-timing-function: ease-out; }
+@keyframes l-porta-acende { from { opacity: 0; } to { opacity: 1; } }
+@keyframes l-porta-desfaz { from { opacity: 1; } to { opacity: 0; } }
+.l-porta-luz.is-apaga { animation-duration: 0.25s; }

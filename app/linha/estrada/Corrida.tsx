@@ -63,7 +63,7 @@ import { IDS_NO_MUNDO, INSTRUMENTOS_MUNDO, NO_MUNDO, PONTOS_NO_MUNDO, temAgora }
 import { InstrumentosNoMundo } from "../disco/InstrumentosNoMundo"
 import type { InstrumentoId } from "../disco/instrumentos"
 import { RAIO2_ENTRADA, ehAberto } from "../disco/abertos"
-import { ANIM_CHEGADA, conferirDestaque, mostrarDestaque } from "../disco/chegadaLugar"
+import { ANIM_CHEGADA, camChegadaLugar, conferirDestaque, entrarPorta, marcarChegada, mostrarDestaque, revelarPorta, cancelarPorta, PORTA } from "../disco/chegadaLugar"
 import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
@@ -457,7 +457,7 @@ type Jogo = {
   chegadaCut?: number; chegadaLogin?: boolean; chegadaPoeira?: boolean
   // (23/12) a chegada conduzida na missão (estrada/alvoMissao.ts, CONDUZ_MISSAO): o
   // ponto de parada, o freio desta chegada e quando ela parou (o tempo do jogo)
-  conduz?: boolean; conduzX?: number; conduzZ?: number; conduzA?: number; conduzParou?: number
+  conduz?: boolean; conduzX?: number; conduzZ?: number; conduzA?: number; conduzParou?: number; conduzEspera?: number
   // (21/10) há quanto tempo o propulsor está empurrando (o empuxo cresce em ~0,4 s);
   // quique = a última batida de pinball (não quica duas vezes no mesmo encosto)
   tProp?: number; rampaProp?: number; quique?: number
@@ -1827,11 +1827,19 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         if (alvoPt && id === alvoChao && id !== "tuneis") {
           if (j.conduz) {
             if (Math.abs(j.v) > 0.3) { j.conduzParou = undefined; continue }
-            if (j.conduzParou === undefined) { j.conduzParou = j.tempo; continue }
-            if (j.tempo - j.conduzParou < CONDUZ_MISSAO.respiro) continue
+            // (23/12) parou: a câmera vai até a porta, ela acende e a tela vira luz (disco/chegadaLugar.ts);
+            // a missão começa quando a luz cobre a tela (o respiro é o maior dos dois)
+            if (j.conduzParou === undefined) {
+              j.conduzParou = j.tempo
+              const Md = M as MundoDisco
+              j.conduzEspera = Math.max(CONDUZ_MISSAO.respiro, entrarPorta(id, l.cor, alvoPt.x, alvoPt.y, alvoPt.z, j.wx!, j.wz!, Md.chaoEm.bind(Md)))
+              continue
+            }
+            if (j.tempo - j.conduzParou < (j.conduzEspera ?? CONDUZ_MISSAO.respiro)) continue
             j.conduz = false; j.chegadaV = undefined; j.v = 0
             dentro.add(id)
             onHistoriaRef.current?.(`chao:${id}`)
+            revelarPorta(false)
             continue
           }
           const cb = combRef.current
@@ -1867,6 +1875,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         }
         if (longe) dentro.delete(id)
         if (!dentro.has(id) && perto) {
+          // (23/12) de onde a Kombi chegou: a página começa a porta da entrada automática daqui
+          if (noChao) { const Md = M as MundoDisco; marcarChegada(id, j.wx!, j.wz!, Md.chaoEm(l.x, l.z), Md.chaoEm.bind(Md)) }
           // (vitrine) o bar fora do prólogo não para a Kombi: só aparece o "entrar · o bar"
           // (06/11) nem os lugares que abrem uma experiência (disco/abertos.ts): o botão "entrar"
           dentro.add(id); if (!ehPassando(id) && ((id !== "bar" && !ehAberto(id)) || alvoChao === id)) j.v = 0
@@ -1877,7 +1887,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       }
     }, 150)
     // (23/12) pausou ou trocou a missão no meio da chegada conduzida: o volante volta
-    return () => { clearInterval(iv); dentro.clear(); const j = jogo.current; if (j.conduz) { j.conduz = false; j.chegadaV = undefined } }
+    return () => { clearInterval(iv); dentro.clear(); const j = jogo.current; if (j.conduz) { j.conduz = false; j.chegadaV = undefined; if (PORTA.fase === "entra") cancelarPorta() } }
   }, [alvoChao, pausado, M])
   // (bíblia §13, 09/11) OS INSTRUMENTOS NO CHÃO: passou perto de um que falta, achou
   // (disco/instrumentosMundo.ts). De 250 em 250 ms, só umas contas de distância;
@@ -7029,6 +7039,9 @@ function CenaBase({
         camera.lookAt(tmp.camOlhar)
       }
     }
+    // (23/12) a chegada num lugar (disco/chegadaLugar.ts): o dolly até a porta (1) ou o plano
+    // que mostra o lugar da missão (2). As cenas (cine) mandam mais
+    const camLugar = !cine && !camChegada && "disco" in M ? camChegadaLugar(camera, tmp.camOlhar) : 0
     // a montanha-russa: a câmera vai pra trás do carrinho (terceira pessoa)
     // (posição, olhar e "cima" próprios, contínuos: a da Kombi recomeça a cada quadro)
     const pq = passeio.current
@@ -7059,13 +7072,13 @@ function CenaBase({
     if ("disco" in M && !ce) {
       const chC = (M as MundoDisco).chaoEm(camera.position.x, camera.position.z) + 1.8
       // (23/12) na cena da chegada o olhar é o da cena (não troca pra "a Kombi no meio")
-      if (camera.position.y < chC) { camera.position.y = chC; if (camChegada) camera.lookAt(tmp.camOlhar); else camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
+      if (camera.position.y < chC && !camLugar) { camera.position.y = chC; if (camChegada) camera.lookAt(tmp.camOlhar); else camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
     }
     // (27/10) o drone GPS: sobe pra ~81° atrás do carro, ao vivo (cenas, montanha-russa e portas mandam na câmera)
-    const eDr = ce || pq.andando || apeCam || cine ? DRONE.e : cameraDrone(camera as THREE.PerspectiveCamera, car.position, tmp.f, tmp.camOlhar, dt)
+    const eDr = ce || pq.andando || apeCam || cine || camLugar ? DRONE.e : cameraDrone(camera as THREE.PerspectiveCamera, car.position, tmp.f, tmp.camOlhar, dt)
     // (revisão 2) as ruas-manifesto só empurram a câmera de perseguição: no drone, na
     // primeira pessoa, nas cenas, nas portas e na montanha-russa do parque, não (comum.ts)
-    CAMERA_RUA.livre = !cine && !primeira && !ce && !pq.andando && !apeCam && j.chegadaCut === undefined && eDr < 0.01
+    CAMERA_RUA.livre = !cine && !primeira && !ce && !pq.andando && !apeCam && j.chegadaCut === undefined && !camLugar && eDr < 0.01
     // teste (fora da produção): window.__vista = [x, y, z, olharX, olharY, olharZ]
     // segura a câmera num ponto (vista aérea pra conferir o mapa)
     // (T29) o final: a câmera roteirizada manda (estrada/FinalPovo.tsx escreve o ponto e o olhar)
@@ -7122,9 +7135,10 @@ function CenaBase({
     }
     const cam = camera as THREE.PerspectiveCamera
     if (j.soco) { cam.fov += reduz ? 0 : 16; j.soco = false }
-    const fovAlvo = camChegada ? CAM_CHEGADA.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
+    const fovAlvo = camChegada ? CAM_CHEGADA.fov : camLugar === 2 ? ANIM_CHEGADA.corte.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
     const fovMix = eDr > 0 ? fovAlvo + (DRONE_CFG.fov - fovAlvo) * eDr : fovAlvo
-    cam.fov += (fovMix + ("disco" in M && !camChegada ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
+    if (camLugar === 2 && cam.fov !== ANIM_CHEGADA.corte.fov) cam.fov = ANIM_CHEGADA.corte.fov
+    cam.fov += (fovMix + ("disco" in M && !camChegada && camLugar !== 2 ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
     cam.updateProjectionMatrix()
     j.shake = Math.max(0, j.shake - dt * 2)
     j.flash = Math.max(0, j.flash - dt * 1.6)
