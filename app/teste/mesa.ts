@@ -29,6 +29,15 @@ export interface Cartao {
 export const MESA: Cartao[] = [
   {
     parte: "lago.seco",
+    nome: "Nada se atravessa mais: a cúpula, os canos, os lugares e as torres",
+    data: "2026-12-23",
+    hora: "23:35",
+    tarefa: "colisao",
+    olhar: "Voe contra o vidro da cúpula pelo lado: a Kombi bate e escorrega na casca; entra só pelo furo do alto (e lá dentro a chuva quebra a Kombi). Bata nos canos e nas casas das centrais, nas torneiras das bocas, nas torres e nos prédios dos lugares e píeres: desliza, não passa. Dá pra pousar em cima do cano, do telhado e do deck do píer.",
+    perguntas: ["Escorregar no vidro da cúpula ficou bom, ou devia grudar/parar?", "Quem entra pelo furo fica preso lá dentro (só sai voando pelo furo): está certo?", "Faltou alguma coisa que ainda dá pra atravessar?"],
+  },
+  {
+    parte: "lago.seco",
     nome: "A Kombi voa o quanto quiser, e a gravidade ficou mais forte",
     data: "2026-12-23",
     hora: "23:30",
