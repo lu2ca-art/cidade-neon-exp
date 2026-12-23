@@ -1,6 +1,6 @@
 // confere o voo mais livre (24/12): o bico no ar, o mergulho, a subida e o embalo da rampa
 // bun scripts/voo-conferir.ts
-import { acelFoguete, aplicaPitch, embaloDoPouso, FOGUETE, passoPitch, pisoPlaneio, subidaPropulsor, VOO_AR } from "../app/linha/estrada/vooFisica"
+import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, passoPitch, pisoPlaneio, subidaPropulsor, VOO_AR, vooMixAlvo } from "../app/linha/estrada/vooFisica"
 import { VOO_KOMBI } from "../app/linha/estrada/zonas"
 import { G_KOMBI } from "../app/linha/estrada/atropelo"
 
@@ -8,12 +8,21 @@ let falhas = 0
 const ok = (c: boolean, msg: string) => { console.log(`${c ? "ok  " : "FALHA"} ${msg}`); if (!c) falhas++ }
 const dt = 1 / 60
 
-// o bico: segura 1 s pra cima, chega no máximo; solta, volta pro reto
-let p = 0
-for (let i = 0; i < 60; i++) p = passoPitch(p, 1, dt)
-ok(Math.abs(p - VOO_AR.pitchMax) < 1e-9, `segurou 1 s: o bico no máximo (${p.toFixed(2)} rad)`)
-for (let i = 0; i < 60; i++) p = passoPitch(p, 0, dt)
-ok(p === 0, "soltou 1 s: volta pro reto")
+// o bico (24/12, mais leve): uma mola. Segura 2 s, chega no máximo sem tranco; solta, volta pro reto
+const b = { p: 0, w: 0 }
+passoPitch(b, 1, dt)
+ok(b.p < 0.005, `o primeiro quadro mexe pouco (${b.p.toFixed(4)} rad; sem tranco)`)
+let wMax = 0
+for (let i = 1; i < 60; i++) { passoPitch(b, 1, dt); wMax = Math.max(wMax, Math.abs(b.w)) }
+ok(b.p > 0.7 * VOO_AR.pitchMax && b.p < VOO_AR.pitchMax, `segurou 1 s: ${(b.p / VOO_AR.pitchMax * 100).toFixed(0)}% do máximo`)
+for (let i = 0; i < 60; i++) passoPitch(b, 1, dt)
+ok(Math.abs(b.p - VOO_AR.pitchMax) < 0.02 * VOO_AR.pitchMax, `segurou 2 s: o bico no máximo (${b.p.toFixed(3)} de ${VOO_AR.pitchMax} rad)`)
+ok(wMax <= VOO_AR.pitchVel + 1e-9, `o giro nunca passa de ${VOO_AR.pitchVel} rad/s (máx ${wMax.toFixed(2)})`)
+ok(VOO_AR.pitchMax <= 0.65, `o ângulo máximo ${VOO_AR.pitchMax} rad (≤ 0,65)`)
+for (let i = 0; i < 60; i++) passoPitch(b, 0, dt)
+ok(b.p > 0 && b.p < 0.45 * VOO_AR.pitchMax, `soltou 1 s: voltando macio (${b.p.toFixed(3)} rad, sem passar do reto)`)
+for (let i = 0; i < 180; i++) passoPitch(b, 0, dt)
+ok(b.p === 0 && b.w === 0, "soltou 4 s: reto")
 
 // mergulho de 2 s a 40 m/s, bico −0,6: acelera e cai
 let v = 40, vy = 0
@@ -59,6 +68,25 @@ ok(acelFoguete(FOGUETE.vAr + 10) === 0, "acima do teto o jato não empurra")
 // o bico continua mandando a 340 m/s: mergulho acelera, subida freia
 const rM = aplicaPitch(340, 0, -0.5, G_KOMBI, dt), rS = aplicaPitch(340, 0, 0.5, G_KOMBI, dt)
 ok(rM.v > 340 && rS.v < 340, "a 340 m/s o bico ainda manda (mergulha acelera, sobe freia)")
+
+// a câmera do voo (24/12): sempre olhando a Kombi de cima (35°–55° pra baixo), mais alta e longe lá em cima
+const cv = { dist: 0, ang: 0, frente: 0 }
+const olharBaixo = (o: typeof cv) => Math.atan2(o.dist * Math.sin(o.ang), o.dist * Math.cos(o.ang) + o.frente) * 180 / Math.PI
+let distAnt = 0, angAnt = 0, cresce = true
+for (const [h, vv] of [[2, 40], [10, 60], [40, 120], [120, 200], [600, 340], [2000, 380]] as const) {
+  enquadraVoo(h, vv, cv)
+  const a = olharBaixo(cv)
+  ok(a >= 33 && a <= 56, `a ${h} m e ${vv} m/s: olha ${a.toFixed(0)}° pra baixo, a ${cv.dist.toFixed(1)} m da Kombi`)
+  if (cv.dist < distAnt || cv.ang < angAnt) cresce = false
+  distAnt = cv.dist; angAnt = cv.ang
+}
+ok(cresce, "mais alto e mais rápido: a câmera mais alta e mais longe")
+ok(distAnt <= 45, `lá no alto o braço tem teto (${distAnt.toFixed(1)} m: a Kombi no quadro)`)
+ok(vooMixAlvo(false, 50) === 0 && vooMixAlvo(true, 0.5) === 0 && vooMixAlvo(true, CAM_VOO.hMin + CAM_VOO.hRampa) === 1, "no chão e no pulinho, a câmera do chão; no voo, a do voo")
+// a entrada é suave: 0,1 s depois de decolar, ainda menos de 1/4 da câmera do voo
+let mix = 0
+for (let i = 0; i < 6; i++) mix += (1 - mix) * Math.min(1, dt * CAM_VOO.entra)
+ok(mix < 0.25, `entrada suave: ${(mix * 100).toFixed(0)}% em 0,1 s`)
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)
