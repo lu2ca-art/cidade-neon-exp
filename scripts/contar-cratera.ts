@@ -1,0 +1,16 @@
+// (23/12, mapa da cratera) monta o mundo do disco e conta o que vai pro chão:
+// os pilares das pistas, as ruínas, as casas do anel, e (com MAPA_SO_CRATERA) o que fica.
+//   bun scripts/contar-cratera.ts
+import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
+import { pilaresDoMundo } from "../app/linha/estrada/pistaQuadras"
+import { ruinasNoMundo } from "../app/linha/estrada/ruinas"
+import { casasDoAnel } from "../app/linha/estrada/casasAnel"
+
+const M = montarMundoDisco()
+const pil = pilaresDoMundo(M)
+const ru = ruinasNoMundo(M)
+const ca = casasDoAnel(M, ru.colisores)
+console.log(`vias: ${M.vias.length}`)
+console.log(`pilares das pistas: ${pil.length}`)
+console.log(`ruínas (peças postas): ${ru.postas.length}, colisores: ${ru.colisores.length / 9}`)
+console.log(`casas do anel: ${ca.casas.length}`)
