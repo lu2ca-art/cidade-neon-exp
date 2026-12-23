@@ -562,6 +562,11 @@ export const CHAO_LUGARES = {
   // (09/11, ep. 5) a feira do Tony Gordo: a rua das barracas, entre o bar e a oficina (disco/FeiraRua.tsx)
   // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 5 (o Tony Gordo): o ponto da margem (scripts/lago-missoes.ts; antes 882, 1230)
   feira: { x: 621, z: 10, nome: "FEIRA", cor: "#ff3fb0" },
+  // (23/12, o dono: "a casa do Drewboy vai pro chão, na margem da cratera") saiu da pista
+  // (DopaminA, rumo 49°, y 38) pro chão a 30 m da beira, no rumo 55° (o mais perto dos 49° com
+  // chão livre de pista e a 200 m ou mais dos outros lugares; scripts/margem-cratera.ts). O id é
+  // o mesmo do lugar das cenas (lugares.ts, soChao), como a oficina. A porta vira pra cratera
+  "casa-drewboy": { x: 941, z: 800, nome: "CASA DO DREW", cor: "#ff3fb0" },
 } as const
 export type LugarChao = keyof typeof CHAO_LUGARES
 // (09/11) a porta do bar vira pro deserto (quem chega vem de lá), e não pro centro da cidade

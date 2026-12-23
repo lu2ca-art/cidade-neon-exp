@@ -23,7 +23,7 @@ import { BOCA, BOCA_SUBURBIO, GABARITO_S, QUADRA, geoBoca } from "../estrada/cha
 import { materialAreia } from "../estrada/areia"
 import { AGUAS_CHAO, PECAS_CHAO, chaoAtivos, ehAgua, ehPeca, ouvirChaoAtivos, type PecaChao } from "./achados"
 import { CHAO_ABERTOS, CHAO_FIXOS, CHAO_LUGARES, GIRO_BAR, GIRO_PALCO_DESERTO, SUBURBIO, giroPraCratera, type LugarChao } from "./historia"
-import { URL_CIDADE, matsCidade } from "../estrada/Lugares"
+import { LugarNoChao, URL_CIDADE, matsCidade } from "../estrada/Lugares"
 
 // (09/11, ep. 5) a feira: só baixa quando chega perto (o <Perto> já tem Suspense)
 const FeiraRua = lazy(() => import("./FeiraRua").then((m) => ({ default: m.FeiraRua })))
@@ -689,6 +689,8 @@ export function LugaresChao({ chao, alvo }: { chao: (x: number, z: number) => nu
         : id === "quadra" ? <Quadra key={id} chao={chao} alvo={alvo === id} />
         : id === "feira" ? <FeiraRua key={id} chao={chao} alvo={alvo === id} />
         : id === "palcoDeserto" ? <PalcoDeserto key={id} chao={chao} alvo={alvo === id} />
+        // (23/12) a casa do Drewboy desceu da pista: o mesmo modelo, no chão, de frente pra cratera
+        : id === "casa-drewboy" ? <LugarNoChao key={id} id={id} x={CHAO_LUGARES[id].x} y={chao(CHAO_LUGARES[id].x, CHAO_LUGARES[id].z)} z={CHAO_LUGARES[id].z} giro={giroPraCratera(CHAO_LUGARES[id].x, CHAO_LUGARES[id].z)} />
         : <Fachada key={id} id={id} chao={chao} alvo={alvo === id} />)}
       <LugaresAbertos chao={chao} alvoBar={alvo === "bar"} />
       <AguasNoDeserto chao={chao} />

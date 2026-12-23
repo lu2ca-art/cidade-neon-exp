@@ -55,6 +55,8 @@ export const LUGARES = {
     id: "casa-drewboy", nome: "a casa do Drewboy", no: "na casa do Drewboy", letreiro: "AP 222", area: "suburbio", u: 560, lado: -1,
     cor: "#ff3fb0", acento: "#7fe8ff", dono: "sexta",
     gente: [{ quem: "Drew", cor: "#ff3fb0" }],
+    // (23/12, o dono) no disco mora no chão, na margem da cratera (disco/historia.ts, CHAO_LUGARES)
+    soChao: true,
   },
   balada: {
     id: "balada", nome: "a balada", no: "na balada", letreiro: "SEXTA", area: "linha", u: 2185, lado: 1,

@@ -58,8 +58,9 @@ export const ENTRADA_AUTO = {
   // os maiores: a feira é uma rua (as pontas a 20 m pra cada lado); os palcos, largos
   porLugar: { feira: 55, palco: 50, palcoDeserto: 50, bar: 40 } as Partial<Record<LugarChao, number>>,
 }
-// o bar não é um lugar aberto (é uma cena), mas a porta dele também entra sozinha
-const IDS_AUTO: readonly LugarChao[] = [...IDS_ABERTOS, "bar"]
+// o bar não é um lugar aberto (é uma cena), mas a porta dele também entra sozinha.
+// (23/12) a casa do Drewboy também (no chão agora): abre a visita da sala (page.tsx)
+const IDS_AUTO: readonly LugarChao[] = [...IDS_ABERTOS, "bar", "casa-drewboy"]
 // os raios ao quadrado, já contados (a Corrida confere sem raiz nem alocação)
 export const RAIO2_ENTRADA: Partial<Record<LugarChao, { entra: number; sai: number }>> = Object.fromEntries(IDS_AUTO.map((id) => {
   const r = ENTRADA_AUTO.porLugar[id] ?? ENTRADA_AUTO.raio

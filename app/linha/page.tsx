@@ -1228,7 +1228,7 @@ export default function LinhaPage() {
   const quadraLivreEm = useRef(0)
   // (T57) o que mais vale no chão agora, além do alvo: as peças que faltam no
   // lixão (catando: pega passando, qualquer uma) e a boca do túnel (depois da subida)
-  const chaoExtra = !HIST ? "" : [...(hist.fase === "oficina" && passoOficina(hist) === "catar" ? pecasFaltando(hist) : []), ...(hist.fase === "oficina" && passoOficina(hist) === "agua" ? aguasFaltando(hist) : []), ...(hist.fase === "carreira" || hist.fase === "livre" ? ["tuneis", "torre"] : hist.fase !== "minhoca" ? ["tuneis", "torre"] : []), ...(["oficina", "subir", "nectar", "carreira", "livre"].includes(hist.fase) ? ["bar", ...IDS_ABERTOS] : []), ...((hist.fase === "carreira" || hist.fase === "livre") && instrumentosNovos(h13).length ? ["casa"] : [])].join(",")
+  const chaoExtra = !HIST ? "" : [...(hist.fase === "oficina" && passoOficina(hist) === "catar" ? pecasFaltando(hist) : []), ...(hist.fase === "oficina" && passoOficina(hist) === "agua" ? aguasFaltando(hist) : []), ...(hist.fase === "carreira" || hist.fase === "livre" ? ["tuneis", "torre"] : hist.fase !== "minhoca" ? ["tuneis", "torre"] : []), ...(["oficina", "subir", "nectar", "carreira", "livre"].includes(hist.fase) ? ["bar", "casa-drewboy", ...IDS_ABERTOS] : []), ...((hist.fase === "carreira" || hist.fase === "livre") && instrumentosNovos(h13).length ? ["casa"] : [])].join(",")
   // (bíblia §13, 09/11) tudo que ele tem (achados + missões): o espelho que a Corrida e a Kombi leem
   const temChave = instrumentosGanhos(h13).join(",")
   useEffect(() => { definirTem(temChave ? (temChave.split(",") as InstrumentoId[]) : []) }, [temChave])
@@ -2325,6 +2325,9 @@ export default function LinhaPage() {
     // (vitrine) o bar do subúrbio depois do prólogo: a porta aberta, a sinuca no fundo.
     // (23/12, entrada automática) chegou no raio dele, já entra (antes, o botão "entrar · o bar")
     if (e === "chao:bar" && h.fase !== "bar" && !(h.fase === "oficina" && passoOficina(h) === "show") && !cena && !recompensa && !trincheiras && Date.now() - barFechou.current > 8000) entrarNoBar()
+    // (23/12) a casa do Drewboy no chão: fora da missão dela, chegou no raio, abre a visita da sala
+    // (o que é da missão aparece com o cadeado, disco/vitrine.ts, cenaVisita)
+    if (e === "chao:casa-drewboy" && e.slice(5) !== alvoChao && h.fase !== "minhoca") visitarSalaRef.current("casa-drewboy")
     // (06/11) os lugares do chão que abrem uma experiência (disco/abertos.ts): o
     // botão "entrar", como o bar. Quando é o lugar da missão de agora, a missão manda
     const idA = e.startsWith("chao:") ? e.slice(5) : ""
@@ -2771,7 +2774,8 @@ export default function LinhaPage() {
             onVisitar={HIST && hist.fase === "carreira" && !chegadaLogin && !minhoca ? cOnVisitar : undefined}
             segredo={segredo}
             // (B18) as cenas do chão do subúrbio não puxam a câmera pra fachada da pista
-            cenaLugar={cena && cena.especial !== "disco-oficina" && cena.especial !== "visita-bar" && cena.especial !== "show-nectar" && !(cena.especial === "disco-bar" && hist.fase === "bar") ? cena.lugar : null}
+            // (23/12) nem as da casa do Drewboy no disco (ela mora no chão agora, não na pista)
+            cenaLugar={cena && !(D && cena.lugar === "casa-drewboy") && cena.especial !== "disco-oficina" && cena.especial !== "visita-bar" && cena.especial !== "show-nectar" && !(cena.especial === "disco-bar" && hist.fase === "bar") ? cena.lugar : null}
             // (disco, a história) a cidade quieta: só quem a história põe pra falar
             intro={HIST || (!D && !save.completos.includes("abertura"))}
             fala={falaIntro}

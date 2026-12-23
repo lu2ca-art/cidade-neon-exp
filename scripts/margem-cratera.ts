@@ -17,15 +17,15 @@ const linha = (nome: string, x: number, z: number, y?: number) => {
   console.log([nome, Math.round(x), Math.round(z), y === undefined ? "chão" : `pista y=${Math.round(y)}`, Math.round((a * 180) / Math.PI), Math.round(d), Math.round(b), Math.round(d - b), Math.round(best.x), Math.round(best.z), Math.round(Math.hypot(best.x - x, best.z - z)), M.livre(best.x, best.z, 25) ? "livre" : "PISTA", Math.round((best.da * 180) / Math.PI)].join(" | "))
 }
 console.log("nome | x | z | onde | rumo° | dist centro | beira | fora da beira | prop x | prop z | desloc | livre | giro°")
-for (const id of ["casa", "oficina", "ginasio", "tuneis", "discos", "palcoDeserto", "feira", "bar", "palco", "galeria", "batida", "flores", "brecho", "quadra"] as const) { const l = CHAO_LUGARES[id]; linha(id, l.x, l.z) }
-for (const id of ["casa-drewboy", "plataforma", "escondido", "topo", "palco-rollercoaster"] as const) { const p = poseLugar(M, LUGARES[id]); linha(id, p.centro.x, p.centro.z, (p as any).centro.y) }
+for (const id of ["casa", "oficina", "ginasio", "tuneis", "discos", "palcoDeserto", "feira", "bar", "palco", "galeria", "batida", "flores", "brecho", "quadra", "casa-drewboy"] as const) { const l = CHAO_LUGARES[id]; linha(id, l.x, l.z) }
+for (const id of ["plataforma", "escondido", "topo", "palco-rollercoaster"] as const) { const p = poseLugar(M, LUGARES[id]); linha(id, p.centro.x, p.centro.z, (p as any).centro.y) }
 // (23/12) depois da mudança: a menor distância entre os lugares (menos a casa, que fica no
 // deserto) contra os raios de saída da ENTRADA_AUTO (dois maiores somados), e os píeres
 import { ENTRADA_AUTO } from "../app/linha/disco/abertos"
 import { pieresDoMundo } from "../app/linha/estrada/pier"
 const pts: { id: string; x: number; z: number }[] = []
-for (const id of ["oficina", "ginasio", "tuneis", "discos", "palcoDeserto", "feira", "bar", "palco", "galeria", "batida", "flores", "brecho", "quadra"] as const) pts.push({ id, x: CHAO_LUGARES[id].x, z: CHAO_LUGARES[id].z })
-for (const id of ["casa-drewboy", "plataforma", "escondido", "topo", "palco-rollercoaster"] as const) { const c = poseLugar(M, LUGARES[id]).centro; pts.push({ id, x: c.x, z: c.z }) }
+for (const id of ["oficina", "ginasio", "tuneis", "discos", "palcoDeserto", "feira", "bar", "palco", "galeria", "batida", "flores", "brecho", "quadra", "casa-drewboy"] as const) pts.push({ id, x: CHAO_LUGARES[id].x, z: CHAO_LUGARES[id].z })
+for (const id of ["plataforma", "escondido", "topo", "palco-rollercoaster"] as const) { const c = poseLugar(M, LUGARES[id]).centro; pts.push({ id, x: c.x, z: c.z }) }
 let min = Infinity, par = ""
 for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z); if (d < min) { min = d; par = `${pts[i].id} × ${pts[j].id}` } }
 const rMax = Math.max(ENTRADA_AUTO.raio, ...Object.values(ENTRADA_AUTO.porLugar).map(Number)) * ENTRADA_AUTO.sai

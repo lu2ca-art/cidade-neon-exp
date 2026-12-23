@@ -214,7 +214,8 @@ export const MISSOES13: Record<MissaoId, Missao13> = {
   // ── a cidade (8) ──
   drew: {
     id: "drew", n: 5, onde: "cidade", quem: "Drew", cor: "#6d7bff", faixa: "sexta", faixaSituacao: "decidido",
-    lugar: { lugar: "casa-drewboy" }, pedido: "sexta e eu em casa de novo", apresenta: "o jetpack, depois a moda",
+    // (23/12, o dono) a casa dele foi pro chão, na margem da cratera (CHAO_LUGARES)
+    lugar: { chao: "casa-drewboy" }, pedido: "sexta e eu em casa de novo", apresenta: "o jetpack, depois a moda",
     // (T15, bloco 1 · A3, 30/10) a arte é a moda sustentável e high fashion: montar
     // um look com as roupas recicladas do subúrbio (disco/pecas/Moda.tsx, conf.ts MODA)
     arte: p("montar um look com roupas recicladas: moda sustentável e high fashion", "decidido", { como: { t: "cena", id: "moda" }, tarefa: "T15" }),
