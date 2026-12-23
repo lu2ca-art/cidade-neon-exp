@@ -7,6 +7,9 @@ import { BOCAS_SECAS, CHAFARIZ, CHUVA_ESTADO, TORRE_CHUVA, definirKombiPresa, de
 import { CHAO_LUGARES, CRATERA, bocaDoLago, LAGO } from "../app/linha/disco/historia"
 import { ENTRADA_CANO } from "../app/linha/estrada/chao"
 import { SEM_PILAR_TORRE_M } from "../app/linha/estrada/mapaCratera"
+import { CUPULA, raioDoFunil, yDaCupula } from "../app/linha/chuva/cupula"
+import { chaoEm } from "../app/linha/estrada/chao"
+import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
 
 let falhas = 0
 const ok = (cond: boolean, msg: string) => { console.log(`${cond ? "ok  " : "FALHA"} ${msg}`); if (!cond) falhas++ }
@@ -53,6 +56,29 @@ ok(molhados.length === 0, `nenhum lugar do chão na chuva${molhados.length ? `: 
 
 // 4) sem pilar no chafariz
 ok(SEM_PILAR_TORRE_M >= C.raio + C.borda, `o raio sem pilar (${SEM_PILAR_TORRE_M} m) cobre o chafariz (${C.raio + C.borda} m)`)
+
+// 4b) (23/12, a cúpula) a forma nova: a chuva cai do óculo num funil em volta da torre até o
+// lago em volta da base; tudo dentro da cúpula, e a cúpula antes das bocas
+const cen = montarMundoDisco().central
+const F = CUPULA.funil, pe = F[F.length - 1]
+ok(Math.hypot(cen.x - TORRE_CHUVA.x, cen.z - TORRE_CHUVA.z) < 1, "a chuva cai em volta da torre central (o centro da cratera)")
+ok(F[0][0] <= CUPULA.oculo && Math.abs((yDaCupula(CUPULA.oculo) ?? 0) - F[0][1]) < 12, `o funil sai do óculo (r ${CUPULA.oculo} m, a ${yDaCupula(CUPULA.oculo)?.toFixed(0)} m de altura)`)
+// o funil não encosta no prédio (r 52, até 1,08x embaixo), no pilar (até 1,45x) nem na casa das bombas (1,9x)
+let folga = Infinity
+const fundoTorre = chaoEm(TORRE_CHUVA.x, TORRE_CHUVA.z) - 3 // o pé do pilar (Torre.tsx)
+for (let y = pe[1]; y <= F[0][1]; y += 2) {
+  const fp = Math.max(0, Math.min(1, (-12 - y) / (-12 - fundoTorre))) // o pilar abre de 1,02x (em cima) a 1,45x (no fundo)
+  const rp = y > -12 ? cen.nucleo * 1.08 : y > fundoTorre + 14 ? cen.nucleo * (1.02 + 0.43 * fp) : cen.nucleo * 1.9
+  folga = Math.min(folga, raioDoFunil(y) - rp)
+}
+ok(folga > 4, `o funil passa em volta da torre sem tocar (folga mínima ${folga.toFixed(1)} m)`)
+ok(pe[1] <= chaoEm(TORRE_CHUVA.x + pe[0], TORRE_CHUVA.z) + 1, `o pé do funil chega no chão do lago (${pe[1]} m, o chão ali ${chaoEm(TORRE_CHUVA.x + pe[0], TORRE_CHUVA.z).toFixed(0)} m)`)
+ok(pe[0] < C.raio - 40, `o funil cai dentro do lago (pé r ${pe[0]} m, o lago ${C.raio} m)`)
+ok(dentroDaChuva(TORRE_CHUVA.x + pe[0], TORRE_CHUVA.z + 3) > 0.99, "embaixo do funil chove cheio")
+ok(C.raio + C.borda < CUPULA.raio, `o lago (${C.raio} + ${C.borda} m) cabe dentro da cúpula (${CUPULA.raio} m)`)
+const bocaPerto = Math.min(...LAGO.bocas.rumos.map((_, n) => bocaDoLago(n).d))
+ok(CUPULA.raio + 60 < bocaPerto, `a cúpula (${CUPULA.raio} m) para antes das bocas (a mais perto a ${bocaPerto.toFixed(0)} m)`)
+ok((yDaCupula(cen.raio) ?? 0) > cen.topo + 25, `a cúpula passa por cima da rotatória (a ${(yDaCupula(cen.raio) ?? 0).toFixed(0)} m em r ${cen.raio}, a pista a ${cen.topo})`)
 
 // 5) quem atravessa se lasca: indo da beira até a torre, a Kombi quebra
 definirKombiPresa(false); zerarChuva()

@@ -7,6 +7,8 @@
 //    subúrbio, vamos deixar só deserto, cratera, torres, pistas, e as localidades das
 //    missões nas margens da cratera. Todas as localidades têm um píer"
 
+import { CUPULA } from "../chuva/cupula"
+
 /** (A) metros entre os pilares embaixo das pistas (pistaQuadras.ts, pilaresDoMundo). Era 40. */
 export const PASSO_PILAR_M = 120
 
@@ -15,11 +17,15 @@ export const PASSO_PILAR_M = 120
  * parada, tomando quase todo o centro da cratera (chuva/chuva.ts). O raio (m do centro
  * da cratera) até onde chove cheio; a borda (CHAFARIZ.borda, chuva.ts) some pra fora.
  * Tem que ficar antes das bocas dos túneis (a mais perto, ~440 m, com o patamar até ~390 m).
+ * (23/12, a cúpula) virou o lago tóxico raso em volta da base da torre, onde a chuva do
+ * óculo cai (chuva/cupula.ts, CUPULA.lago: 200 m; era 330).
  */
-export const RAIO_CHAFARIZ_M = 330
+export const RAIO_CHAFARIZ_M = CUPULA.lago
 
 /** (23/12, o dono: "sem pilares em volta da torre central") nenhum pilar de pista a menos disto (m) do centro da cratera. Raio do chafariz + folga */
-export const SEM_PILAR_TORRE_M = RAIO_CHAFARIZ_M + 40
+// (23/12, a cúpula) fixo nos 370 de antes (o chafariz de 330 + 40): o lago encolheu, mas a
+// cúpula (r 300) continua sem pilar dentro e o resto do mapa não muda
+export const SEM_PILAR_TORRE_M = 370
 
 /**
  * (B) O MAPA SÓ DA CRATERA. Ligada: a cidade não monta os prédios procedurais (nem as

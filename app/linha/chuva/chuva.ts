@@ -8,8 +8,10 @@
 // chovendo. As bocas dos túneis (os canos, LAGO.bocas) ficam protegidas: em volta de
 // cada uma, uma bolha seca (CHAFARIZ.secoBoca), pra entrada ser sempre livre.
 // O visual furta-cor (a névoa química, aurora boreal) continua: ChuvaToxica.tsx desenha
-// o volume fixo e o espelho d'água no chão; ChuvaTela.tsx o véu e o som quando a Kombi
-// está dentro.
+// a chuva caindo do óculo da cúpula num funil em volta da torre e o lago tóxico raso no
+// chão; ChuvaTela.tsx o véu e o som quando a Kombi está dentro.
+// (23/12, a cúpula: chuva/cupula.ts) a zona agora é O LAGO em volta da base da torre
+// (raio 200, era 330): onde a chuva cai é onde a Kombi enferruja.
 //
 // Só a lógica, sem three nem React (testável no bun: scripts/chuva-conferir.ts).
 // Quem anda o mundo (estrada/Corrida.tsx, no passo fixo) chama passoChuva com onde o
@@ -25,7 +27,7 @@ import { RAIO_CHAFARIZ_M } from "../estrada/mapaCratera"
 // ── os números (o designer ajusta aqui) ──
 export const CHAFARIZ = {
   raio: RAIO_CHAFARIZ_M, // m do centro da cratera: até aqui chove cheio (mapaCratera.ts)
-  borda: 30, // m: pra fora do raio a chuva vai de cheia a 0 (a parede não é uma faca)
+  borda: 15, // m: pra fora do raio (a borda do lago) a chuva vai de cheia a 0 (era 30 com a cortina)
   secoBoca: 95, // m em volta da frente de cada boca dos túneis: seco, sempre (o patamar tem 46)
   // a ferrugem (0–1): dentro da chuva cheia, de 0 a 1 em ferrugemSobeS; fora, de 1 a 0 em ferrugemSomeS
   ferrugemSobeS: 3,
