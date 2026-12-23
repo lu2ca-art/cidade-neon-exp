@@ -19,3 +19,19 @@ const linha = (nome: string, x: number, z: number, y?: number) => {
 console.log("nome | x | z | onde | rumo° | dist centro | beira | fora da beira | prop x | prop z | desloc | livre | giro°")
 for (const id of ["casa", "oficina", "ginasio", "tuneis", "discos", "palcoDeserto", "feira", "bar", "palco", "galeria", "batida", "flores", "brecho", "quadra"] as const) { const l = CHAO_LUGARES[id]; linha(id, l.x, l.z) }
 for (const id of ["casa-drewboy", "plataforma", "escondido", "topo", "palco-rollercoaster"] as const) { const p = poseLugar(M, LUGARES[id]); linha(id, p.centro.x, p.centro.z, (p as any).centro.y) }
+// (23/12) depois da mudança: a menor distância entre os lugares (menos a casa, que fica no
+// deserto) contra os raios de saída da ENTRADA_AUTO (dois maiores somados), e os píeres
+import { ENTRADA_AUTO } from "../app/linha/disco/abertos"
+import { pieresDoMundo } from "../app/linha/estrada/pier"
+const pts: { id: string; x: number; z: number }[] = []
+for (const id of ["oficina", "ginasio", "tuneis", "discos", "palcoDeserto", "feira", "bar", "palco", "galeria", "batida", "flores", "brecho", "quadra"] as const) pts.push({ id, x: CHAO_LUGARES[id].x, z: CHAO_LUGARES[id].z })
+for (const id of ["casa-drewboy", "plataforma", "escondido", "topo", "palco-rollercoaster"] as const) { const c = poseLugar(M, LUGARES[id]).centro; pts.push({ id, x: c.x, z: c.z }) }
+let min = Infinity, par = ""
+for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z); if (d < min) { min = d; par = `${pts[i].id} × ${pts[j].id}` } }
+const rMax = Math.max(ENTRADA_AUTO.raio, ...Object.values(ENTRADA_AUTO.porLugar).map(Number)) * ENTRADA_AUTO.sai
+console.log(`\nmenor distância entre lugares: ${Math.round(min)} m (${par}); dois raios de saída somados: ${Math.round(rMax * 2)} m → ${min > rMax * 2 ? "ok" : "ENCOSTAM"}`)
+const P = pieresDoMundo(M)
+let minP = Infinity
+for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) minP = Math.min(minP, Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z))
+console.log(`píeres: ${P.length}, menor distância entre dois: ${Math.round(minP)} m`)
+for (const p of P) console.log(`  píer ${p.id}: ${Math.round(p.x)}, ${Math.round(p.z)} ${p.livre ? "" : "(embaixo de pista)"}`)

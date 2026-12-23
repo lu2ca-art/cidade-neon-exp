@@ -903,6 +903,10 @@ export function montarMundoDisco(ajuste?: AjusteDisco): MundoDisco {
   const tabela = new Map<string, Onde>()
   for (const [k, [nome, f]] of Object.entries(POS)) { const vi = daPista(nome).ida; tabela.set(k, { via: vi, u: vias[vi].L * f, lado: 1 }) }
   espalharNaPista(POS, pistas, vias, tabela)
+  // (23/12, o dono: as localidades na margem da cratera) os lugares das missões que moram em
+  // pista vão pro trecho onde uma pista passa a 0–40 m da beira (a altura é a da pista ali).
+  // Ficam DEPOIS do espalhar: o resto de cada pista não se mexe (o vão de onde saíram fica vago)
+  for (const [k, [nome, lado, f]] of Object.entries(NA_MARGEM)) { const p = daPista(nome), vi = lado === "ida" ? p.ida : p.volta; tabela.set(k, { via: vi, u: vias[vi].L * f, lado: 1 }) }
   // a pista da Nectar é a das flores (LU2CA 18/10): os canteiros moram nela
   const nec = daPista("Nectar")
   CANTEIROS.forEach((c, i) => {
@@ -1015,6 +1019,17 @@ export const geoChaoDisco = geoChao
 // onde ela é pega no mapa) entra na conta como mais um lugar: a chave
 // `missao:<nome da pista>`. O que mora no mesmo ponto (a oficina e a página
 // dela) segue junto. A casa da D-Bee fica onde está (é o fim da estrada do deserto).
+// (23/12, o dono: "só a casa da D-Bee continua no deserto, as outras ficam na margem") os
+// lugares de pista na margem da cratera: [pista, ida|volta, fração do comprimento]. O centro
+// do lugar (22 m de lado da pista) fica a 18–34 m fora da beira (scripts/margem-cratera.ts).
+// A Sexta-Feira não chega a menos de 579 m da beira: a casa do Drewboy foi pra DopaminA
+export const NA_MARGEM: Record<string, [string, "ida" | "volta", number]> = {
+  "lugar:casa-drewboy": ["DopaminA", "ida", 0.28341], // rumo 49° (o lugar vago do ep. 6), y 38; antes Sexta-Feira 0,45
+  "lugar:topo": ["DopaminA", "ida", 0.39171], // rumo 93° (o lugar vago do ep. 7), y 35; antes -104°, colado na oficina
+  "lugar:escondido": ["CHUVA", "volta", 0.49453], // rumo -85°, y 28 (a pista da Ella mesmo); antes 25°
+  "lugar:plataforma": ["Nectar", "ida", 0.1885], // rumo -158°, y 44 (a pista dela mesmo); antes -85°
+  "lugar:palco-rollercoaster": ["Rollercoaster", "ida", 0.48004], // rumo 122° (o lugar vago do ep. 8), y 17 (a pista dela); antes -164°
+}
 export const ESPALHA_DE = 0.3
 export const ESPALHA_ATE = 0.92
 const FIXOS_NA_PISTA = new Set(["lugar:casa-dbee"])
