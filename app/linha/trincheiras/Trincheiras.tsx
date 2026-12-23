@@ -64,7 +64,6 @@ import { PalcoTuneis } from "./PalcoTuneis"
 import { BRISA, brisaEm, noSonho, suave } from "../brisa/brisa"
 import { MULTIVERSO, ouvirMultiverso, tocarPortal } from "../brisa/multiverso"
 import { SalaMultiverso } from "../brisa/SalaMultiverso"
-import { FitaRota } from "./FitaRota"
 import { HyperTunel } from "./HyperTunel"
 import { PortaisParede } from "./PortaisParede"
 import { DRIFT } from "./drift"
@@ -276,8 +275,6 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
         <hemisphereLight args={["#8a68b8", "#2a1f3c", 2]} />
         <directionalLight position={[0.3, 1, 0.2]} intensity={0.9} color="#ffb070" />
       </group>
-      {/* (23/12) no hyperlapse a pista vira uma fita de luz */}
-      <FitaRota distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} />
       {/* (23/12, o dono: "tem que parecer que a gente continua dentro do túnel") as raízes e os neons viram riscos de luz presos no mundo */}
       <HyperTunel distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
       {/* (23/12) os portais do flashback: adesivos ovais na parede, presos no mundo, que esticam com a velocidade */}
@@ -431,7 +428,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const brisaTeste = useRef(false)
   const mudouFase = (f: Fase) => {
     setFase(f)
-    if (f === "correndo" && brisaTeste.current) { const s = st.current, v = DRIFT.multHyper * Math.max(...VEICULOS.map((x) => FISICA[x].vmax)) + 2; s.vx = Math.sin(s.yaw) * v; s.vz = Math.cos(s.yaw) * v }
+    // (23/12) ?brisa=direto (só fora da produção, pra testar): no "VAI!" já conta os 20 s de drift e entra no hyperlapse
+    if (f === "correndo" && brisaTeste.current) { const s = st.current, v = FISICA[veiculo].vmax * DRIFT.fatorHyper; s.vx = Math.sin(s.yaw) * v; s.vz = Math.cos(s.yaw) * v; s.drift.t = DRIFT.tHyper; s.drift.fora = 0 }
     if (f === "chegou") { setCorreu(true); const c = corrida.current; setRecordes(lerRecordes()); setPainel((p) => ({ ...p, resultado: c.resultado, parciais: [...c.parciais] })) }
   }
 
@@ -447,9 +445,10 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     const d = q.get("dpr"); if (q.has("medir") && d) setFixa(+d)
     setRecordes(lerRecordes())
     // ?livre, ou ?auto sozinho (a medição e o teste do T11): passeio
-    // (21/12, mesa de testes: ?parte=hyperlapse) ?brisa: larga a corrida e, no "VAI!",
-    // já entra no hyperlapse (pra ver o túnel cósmico sem precisar fazer o drift)
-    const brisa = q.has("brisa"); brisaTeste.current = brisa
+    // (21/12, mesa de testes: ?parte=hyperlapse) ?brisa: larga a corrida (o
+    // hyperlapse vem pelo drift: 20 s seguidos). (23/12) ?brisa=direto, só fora
+    // da produção: no "VAI!" já entra no hyperlapse (pra testar)
+    const brisa = q.has("brisa"); brisaTeste.current = brisa && q.get("brisa") === "direto" && process.env.NODE_ENV !== "production"
     if (!brisa && (q.has("livre") || (q.has("auto") && !q.has("corrida") && !v) || (noJogo && !noJogo.missao && !v))) passear(v ?? (noJogo?.chegaNa ? veiculoTunel() : null) ?? (noJogo && motosAqui && naMoto.agora ? "moto" : "patins"), q.has("auto") ? "largada" : noJogo?.chegaNa ?? "descida") // desceu de moto: segue de moto
     else if (v || brisa) largar(v ?? "patins")
     /* eslint-enable react-hooks/set-state-in-effect */
