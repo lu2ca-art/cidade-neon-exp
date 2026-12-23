@@ -31,3 +31,21 @@ export const suave = (a: number) => a * a * (3 - 2 * a)
 export function brisaEm(x: number, y: number, z: number, hyper: boolean) {
   BRISA.x = x; BRISA.y = y; BRISA.z = z; BRISA.alvo = hyper ? 1 : 0; BRISA.ativo = true
 }
+
+// (23/12, o dono: "as cores do hyperlapse mais luminosas e o fundo mais escuro,
+// quase um reino quântico") a entrada em duas metades: na 1ª (a 0 → 0,5) o
+// mundo apaga (a névoa fecha e escurece até o preto); no meio o mundo sai de
+// vez (a câmera passa a ver só a camada do sonho: sem os pedaços do túnel
+// cortando a tela); na 2ª (0,5 → 1) o reino quântico acende no escuro.
+export const SONHO = 1 // a camada (three Layers) do que continua no sonho
+export const ESCURO = "#020108" // o fundo do sonho: quase preto, um fio de índigo
+/** o quanto o mundo já apagou (0–1) */
+export const apagou = (a: number) => suave(Math.min(1, a / 0.5))
+/** o quanto o sonho já acendeu (0–1) */
+export const acendeu = (a: number) => suave(Math.max(0, (a - 0.5) / 0.5))
+/** o mundo some de vez (a câmera vê só a camada SONHO) */
+export const soSonho = (a: number) => a >= 0.5
+/** marca o objeto (e tudo dentro) pra continuar no sonho */
+export function noSonho(o: { traverse: (f: (x: { layers: { enable: (n: number) => void } }) => void) => void } | null | undefined) {
+  o?.traverse((x) => x.layers.enable(SONHO))
+}

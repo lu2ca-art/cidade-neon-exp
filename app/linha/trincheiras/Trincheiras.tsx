@@ -35,7 +35,7 @@ import { QUALIDADE } from "@/app/linha/estrada/qualidade"
 import { montarPatins, vib } from "@/app/linha/som-carro"
 import { DPR, ResolucaoDinamica } from "@/app/linha/estrada/resolucao"
 import {
-  CHECKPOINTS, CHEGADA, CORRIDA, FISICA, INFO, LARGADA, VEICULOS,
+  CHECKPOINTS, CHEGADA, CORRIDA, CUM, FISICA, INFO, LARGADA, VEICULOS,
   criarRivais, lerRecordes, naVolta, poseFantasma, relogio,
   type Pose, type Recorde, type Veiculo,
 } from "./corrida"
@@ -61,12 +61,17 @@ import { EntradasElevador } from "../disco/Elevadores3D"
 import { FOV_PAREDE, PAREDE_ABERTA } from "./atlasParedes"
 import { ParedesPintadas } from "./ParedesPintadas"
 import { PalcoTuneis } from "./PalcoTuneis"
-import { BRISA, brisaEm, suave } from "../brisa/brisa"
+import { BRISA, brisaEm, noSonho, suave } from "../brisa/brisa"
+import { MULTIVERSO, tocarPortal } from "../brisa/multiverso"
+import { FitaRota } from "./FitaRota"
 import { TunelCosmico } from "../brisa/TunelCosmico"
 import { DRIFT } from "./drift"
 
 const NEVOA = "#1a0f24"
 const NEVOA_LONGE = 340 // a névoa fecha aqui
+// (23/12) a câmera que olha a rota: mira o ponto da volta `frente` m adiante e
+// olha `olha` m naquela direção; entra entre velMin e velMin + velFaixa (m/s)
+const CAM_ROTA = { frenteMin: 10, frenteVel: 0.6, frenteMax: 40, frenteHyper: 70, olha: 30, velMin: 14, velFaixa: 18 } as const
 const VER = NEVOA_LONGE + 20 // os pedaços mais longe que isto da câmera não desenham
 
 // (06/11) depois do final o rio corre: o "RIO SECO A" vira "RIO A"
@@ -108,6 +113,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
   const ultCp = useRef(-1)
   const acc = useRef(0)
   const cam = useRef({ p: new THREE.Vector3(), olhar: new THREE.Vector3(), ok: false })
+  const sonhoMarca = useRef(0)
+  const luzes = useRef<THREE.Group>(null)
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), qy: new THREE.Quaternion(), n: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), alvo: new THREE.Vector3(), olha: new THREE.Vector3(), pose: { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } as Pose, fp: { x: 0, z: 0, y: 0, yaw: 0 }, m: new THREE.Matrix4(), f: new THREE.Vector3(), w: new THREE.Vector3(), r: new THREE.Vector3() }), [])
   const V = FISICA[veiculo]
   const emCorrida = corrida.current.fase !== "livre"
@@ -139,6 +146,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     // (08/11) pintando uma parede livre: o piloto para e a câmera vai até ela
     const par = PAREDE_ABERTA.l
     const travado = c.fase === "contagem" || c.fase === "escolha" || !!par
+    // (23/12) um portal do flashback aberto: a corrida (e o relógio) pausam
+    if (MULTIVERSO.aberto) acc.current = 0
     while (acc.current >= PASSO) {
       const ent = c.fase === "chegou" ? PARADO : auto ? piloto(s, !parede) : entrada.current
       passo(s, ent, PASSO, V, travado, c.fase === "livre" ? s.dist : c.tempo + (CONTAGEM - c.conta))
@@ -152,6 +161,8 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     const yaw = s.ant.yaw + dy * k
     // (21/12) a brisa: o túnel cósmico em volta do piloto quando está no hyperlapse
     brisaEm(x, y, z, s.hyper)
+    // (23/12) no sonho o mundo sai da câmera: o piloto e as luzes dele ficam (camada SONHO)
+    if (BRISA.a > 0 && (sonhoMarca.current++ % 30 === 0)) { noSonho(corpo.current); noSonho(luzes.current) }
     const g = corpo.current
     if (g) {
       if (g.visible === !!par) g.visible = !par // o piloto não fica na frente da parede
@@ -207,12 +218,28 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
     // (21/12) no hyperlapse a velocidade passa de 1000 m/s: a câmera não se afasta
     // mais que a 40 m/s e (abaixo) segue presa ao piloto, sem ficar pra trás
     const vel = Math.hypot(s.vx, s.vz), vc = Math.min(vel, 40)
-    const longe = 6.2 + vc * 0.05
-    tmp.alvo.set(x - fx * longe, y + 2.4 + vc * 0.012, z - fz * longe)
+    // (23/12, o dono: "a câmera tem que apontar pra frente, na rota, mostrando a
+    // pista") correndo rápido no sentido da volta (e sempre no hyperlapse) a
+    // câmera mira a rota lá na frente (CAM_ROTA), não o nariz do piloto
+    let rx = fx, rz = fz, wr = 0, ry = y
+    if (emCorrida || s.hyper) {
+      const frente = s.hyper ? CAM_ROTA.frenteHyper : Math.min(CAM_ROTA.frenteMax, CAM_ROTA.frenteMin + vel * CAM_ROTA.frenteVel)
+      naVolta((s.hyper ? s.hyperD : CUM[s.iVolta]) + frente, 0, tmp.pose)
+      const ax = tmp.pose.x - x, az = tmp.pose.z - z, al = Math.hypot(ax, az) || 1
+      rx = ax / al; rz = az / al; ry = tmp.pose.y
+      const indo = vel > 0.5 ? (s.vx * rx + s.vz * rz) / vel : 0
+      const sat = (u: number) => Math.max(0, Math.min(1, u))
+      wr = s.hyper ? 1 : sat((vel - CAM_ROTA.velMin) / CAM_ROTA.velFaixa) * sat((indo - 0.3) / 0.4)
+    }
+    let cx = fx + (rx - fx) * wr, cz = fz + (rz - fz) * wr
+    const cl = Math.hypot(cx, cz) || 1; cx /= cl; cz /= cl
+    const longe = 6.2 + vc * 0.05 - wr * 1.4
+    tmp.alvo.set(x - cx * longe, y + 2.4 + vc * 0.012 - wr * 0.9, z - cz * longe)
     const oc = ondeEsta(tmp.alvo.x, tmp.alvo.z)
     if (oc.e > 1.5) { tmp.alvo.x -= oc.nx * (oc.e - 1.5); tmp.alvo.z -= oc.nz * (oc.e - 1.5) }
     tmp.alvo.y = Math.min(TETO - 1, Math.max(tmp.alvo.y, perfil(Math.min(oc.e, 1.5)).y + 1.4))
     tmp.olha.set(x + fx * 5, y + 1.3, z + fz * 5)
+    if (wr > 0) { const lf = CAM_ROTA.olha; tmp.olha.lerp(tmp.r.set(x + rx * lf, Math.max(y, ry) + 1.1, z + rz * lf), wr) }
     if (par) { tmp.alvo.set(par.x + par.nx * PAREDE_ABERTA.d, par.y, par.z + par.nz * PAREDE_ABERTA.d); tmp.olha.set(par.x, par.y, par.z) }
     const cm = cam.current, kk = 1 - Math.exp(-dtq * 7)
     // (21/12) a câmera suaviza em relação ao piloto (não ao mundo): a 1000 m/s
@@ -241,8 +268,12 @@ function Mundo({ rodada, st, entrada, auto, parede, veiculo, corrida, mudouFase 
   const pitchMoto = () => { const m = st.current; return m.parede ? 0 : m.ar ? m.pitch : m.pitch - m.pitchChao }
   return (
     <>
-      <hemisphereLight args={["#8a68b8", "#2a1f3c", 2]} />
-      <directionalLight position={[0.3, 1, 0.2]} intensity={0.9} color="#ffb070" />
+      <group ref={luzes}>
+        <hemisphereLight args={["#8a68b8", "#2a1f3c", 2]} />
+        <directionalLight position={[0.3, 1, 0.2]} intensity={0.9} color="#ffb070" />
+      </group>
+      {/* (23/12) no hyperlapse a pista vira uma fita de luz */}
+      <FitaRota distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} />
       {pedacos.map((p, i) => (
         <group key={i} ref={(g) => { grupos.current[i] = g }} matrixAutoUpdate={false}>
           {p.concreto && <mesh geometry={p.concreto} material={mats.concreto} matrixAutoUpdate={false} />}
@@ -442,6 +473,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   }
   const tocou = (e: React.PointerEvent, solta: boolean) => {
     if (solta) toques.current.delete(e.pointerId)
+    else if (tocarPortal(e.clientX, e.clientY, window.innerWidth, window.innerHeight)) { e.preventDefault(); return } // (23/12) um portal do flashback
     else { e.preventDefault(); toques.current.set(e.pointerId, e.clientX < window.innerWidth / 2 ? "esq" : "dir"); setIntro(false) }
     recalcular()
   }
@@ -550,7 +582,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         <PalcoTuneis />
         <ResolucaoDinamica fixa={fixa} max={QUALIDADE.dprMax} />
         <Cinema maxLente={QUALIDADE.lente} />
-        <TunelCosmico />
+        <TunelCosmico apagaMundo />
       </Canvas>}
       <div className="tr-hud">
         {volta
