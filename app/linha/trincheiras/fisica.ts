@@ -162,6 +162,10 @@ function dirigir(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boolean,
   if (vel <= 0.3 || Math.sign(v) !== Math.sign(v0)) rumo = nariz
   else rumo += ang(nariz - rumo) * (1 - Math.exp(-(solta ? DRIFT.aderencia : V.aderencia) * dt))
   s.deriva = v > 0 ? ang(yaw - rumo) : 0
+  // (23/12, o dono: "quero conseguir atingir o hyperlapse") segurando a direção, o nariz
+  // não passa da faixa boa (nem a gravidade da parede curva vira o rumo pra fora dela):
+  // segurar um lado já é drift; trocar de lado emenda
+  if (solta && Math.abs(s.deriva) > DRIFT.angTeto) { s.deriva = Math.sign(s.deriva) * DRIFT.angTeto; yaw = rumo + s.deriva }
   let a = Math.abs(v)
   a *= Math.exp(-DRIFT.atritoLado * Math.sin(s.deriva) ** 2 * dt)
   // O DRIFT É A ONDA: na faixa boa, a velocidade cresce exponencialmente
@@ -178,6 +182,8 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
   // (23/12) o half-pipe: na parede curva e no ar o drift fica parado (não quebra a corrente)
   if (s.ar || s.muro) {
     if (s.ar) (s.arSec ? passoArSec : passoAr)(s, e, dt, agora); else passoParede(s, e, dt, V, travado, agora)
+    // (23/12, o dono: "quero conseguir atingir o hyperlapse") o pulo emenda o drift: no ar o tempo segue
+    if (s.ar && s.drift.t > 0 && !travado) s.drift.t += dt
     s.dist += Math.hypot(s.vx, s.vz, s.vy) * dt
     s.iVolta = acompanhar(s.iVolta, s.x, s.z)
     if (s.muro) entrarHyper(s, travado, agora) // (23/12, o tubo) no rio quase tudo é "parede"
@@ -416,7 +422,9 @@ export function passoParede(s: Estado, e: Entrada, dt: number, V: Fisica, travad
     if (s.hp >= PLOOP) { voltarAoChao(s, -2 * LEITO + (s.hp - PLOOP)); return }
   }
   // acima da beira: só grudado no loop (e, no salão, nem assim depois da parede em pé)
-  if (acimaDaBeira(LEITO + s.hp) && (!grudado || (praca && Math.abs(embrulha(LEITO + s.hp)) > A2))) { sairNoAr(s); return }
+  // (23/12, o dono: "os canos parem de quebrar, fluxo livre por toda a superfície") no tubo
+  // ninguém cai: a volta inteira é chão (a gravidade só freia subindo e devolve descendo)
+  if (!noTubo(s.onde) && acimaDaBeira(LEITO + s.hp) && (!grudado || (praca && Math.abs(embrulha(LEITO + s.hp)) > A2))) { sairNoAr(s); return }
   poseParede(s)
 }
 

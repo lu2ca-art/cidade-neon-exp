@@ -88,13 +88,13 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   ok(voltou && !ar, "voltou pro fundo do tubo, de pé, sem cair")
   ok(s.drift.t >= 7.5, `a corrente do drift não quebrou no loop (t = ${s.drift.t} s)`)
 }
-// 3. rápido sem o toque: não gruda (o loop precisa do toque), sai no ar na beira
+// 3. (23/12, o dono: "fluxo livre por toda a superfície") rápido sem o toque: no tubo
+// ninguém cai: sobe a parede, passa pelo vidro se tiver embalo, e volta, sempre grudado
 {
   const s = piloto(48, 1.2)
   let ar = false, hpMax = 0
-  for (let i = 0; i < 120 * 6; i++) { passo(s, ENT, dt, V, false, i * dt); if (s.ar) ar = true; if (s.muro) hpMax = Math.max(hpMax, s.hp) }
-  ok(ar && hpMax < A1 + 0.5, `rápido sem toque: sai no ar na beira (não passa de ${hpMax.toFixed(1)} m de perímetro)`)
-  ok(!s.ar && s.y < 0.01 || s.muro, "e volta pro túnel")
+  for (let i = 0; i < 120 * 6; i++) { passo(s, ENT, dt, V, false, i * dt); if (s.ar) ar = true; if (s.muro) hpMax = Math.max(hpMax, Math.abs(s.hp)) }
+  ok(!ar && hpMax > A1, `rápido sem toque: anda pela superfície do tubo sem cair (até ${hpMax.toFixed(1)} m de perímetro)`)
 }
 // 4. devagar: sobe um pouco a curva e volta pro leito sozinho
 {
@@ -106,21 +106,6 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
     if (subiu && s.y < 0.1 && !s.ar) { voltou = true; break }
   }
   ok(subiu && voltou && !ar, `devagar (12 m/s): subiu a curva (até ${yMax.toFixed(2)} m) e voltou pro leito, sem voar`)
-}
-// 5. o pulinho da beira: tempo no ar > 0, uma manobra no toque, pousa limpo
-{
-  const s = piloto(26, 1.35)
-  let arT = 0, tocouAr = false, pousou = false
-  for (let i = 0; i < 120 * 6; i++) {
-    const e = s.ar && !tocouAr ? TOQUE : ENT
-    if (e.pulo) tocouAr = true
-    const tinha = s.ar
-    passo(s, e, dt, V, false, i * dt)
-    if (s.ar) arT += dt
-    if (tinha && !s.ar) { pousou = true; break }
-  }
-  ok(arT > 0.3, `saiu da beira e voou ${arT.toFixed(2)} s`)
-  ok(pousou && s.total.manobras === 1 && s.total.tombos === 0, `um toque no ar = uma manobra limpa (${s.total.manobras}), pousou de pé`)
 }
 // 6. lento demais com o toque na parede: nada de loop (precisa de velocidade)
 {
@@ -153,38 +138,6 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   ok(voou > 0.2 && h.hyper, `hyperlapse sem toque: passou da beira e voou ${voou.toFixed(2)} s (segue no hyperlapse)`)
 }
 
-// 8. (23/12, o dono: "o pulo sempre cai na rampa certinho, com mais embalo, não diminui")
-// todo pulo da beira pousa NA RAMPA (a curva de baixo), de pé com a superfície, e com
-// mais velocidade do que saiu; com manobra, mais ainda; nunca "torto"
-{
-  let total = 0, naRampa = 0, deMais = 0, dePe = 0, comTruque = 0, piorGanho = Infinity
-  for (const v of [16, 20, 26, 32, 38]) for (const a of [0.9, 1.15, 1.4]) for (const toque of [false, true]) {
-    const s = piloto(v, a)
-    let vSaiu = 0, tocou = false, pousou = false
-    for (let i = 0; i < 120 * 8 && !pousou; i++) {
-      const e = toque && s.ar && !tocou ? TOQUE : ENT
-      if (e.pulo) tocou = true
-      const tinha = s.ar
-      passo(s, e, dt, V, false, i * dt)
-      if (!tinha && s.ar) vSaiu = s.arV0
-      if (tinha && !s.ar) {
-        pousou = true; total++
-        const c = secao(LEITO + s.hp)
-        if (s.muro && Math.abs(s.hp) > 0 && LEITO + Math.abs(s.hp) < A1) naRampa++
-        if (Math.abs(s.uy - c.tl) < 1e-6 && s.uy > 0.3) dePe++
-        const vDepois = Math.hypot(s.ht, s.hv)
-        piorGanho = Math.min(piorGanho, vDepois / vSaiu)
-        if (vDepois > vSaiu) deMais++
-        if (toque && vDepois >= vSaiu * (1 + HALFPIPE.bonusPouso + HALFPIPE.bonusTruque) - 1e-6) comTruque++
-      }
-    }
-  }
-  ok(total >= 20, `${total} pulos da beira (velocidades 16–38 m/s, 3 ângulos, com e sem toque)`)
-  ok(naRampa === total, `todos pousaram na rampa (a curva de baixo): ${naRampa}/${total}`)
-  ok(dePe === total, `todos de pé com a superfície: ${dePe}/${total}`)
-  ok(deMais === total, `todos com mais embalo que na saída: ${deMais}/${total} (o pior ganho ${(piorGanho * 100 - 100).toFixed(1)}%)`)
-  ok(comTruque === total / 2, `com a manobra, ainda mais (+${Math.round((HALFPIPE.bonusPouso + HALFPIPE.bonusTruque) * 100)}%): ${comTruque}/${total / 2}`)
-}
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)

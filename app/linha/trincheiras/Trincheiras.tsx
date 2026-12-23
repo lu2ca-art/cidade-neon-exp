@@ -47,7 +47,7 @@ import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
 import { BANDA, HALFPIPE, anguloTruque } from "./halfpipe"
-import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
+import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, VOLTA, ondeEsta, perfil } from "./mapa"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
@@ -521,6 +521,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         volta: c.volta, voltas: c.voltas, parede: s.parede, paredes: s.total.paredes, paredeMaxT: +s.paredeMaxT.toFixed(2), pousos: s.total.pousos, flips: s.total.flips, pitch: +s.pitch.toFixed(2),
         // (21/12) o drift e a brisa
         hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
+        // (23/12) pro teste do zigue-zague no teclado: pra que lado fica a volta à frente (rad, + = esquerda)
+        alvo: (() => { const q = VOLTA[(s.iVolta + 12) % VOLTA.length], a = Math.atan2(q.x - s.x, q.z - s.z) - s.yaw; return +Math.atan2(Math.sin(a), Math.cos(a)).toFixed(2) })(),
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez, ao descer
