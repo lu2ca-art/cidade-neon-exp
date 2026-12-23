@@ -288,7 +288,9 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     tmp.alvo.x -= x; tmp.alvo.y -= y; tmp.alvo.z -= z; tmp.olha.x -= x; tmp.olha.y -= y; tmp.olha.z -= z
     if (!cm.ok) { cm.p.copy(tmp.alvo); cm.olhar.copy(tmp.olha); cm.ok = true }
     cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha : 12)))
-    camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
+    camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z)
+    // (23/12, o loop) a câmera atrasada não sai pelo vidro nem pelo chão
+    camera.position.y = Math.max(0.6, Math.min(TETO - 1.2, camera.position.y)); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
     if (s.hyper) camera.rotateZ(balanco.current.a * CAM_HYPER.rola) // inclina de leve junto com o balanço
     // só os pedaços perto da câmera desenham (o resto já sumiu na névoa)
     for (let i = 0; i < pedacos.length; i++) {
