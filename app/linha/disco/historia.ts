@@ -482,6 +482,12 @@ export const LAGO = {
     patamar: 46, // m, o patamar plano na frente da boca (pra Kombi parar)
     entra: 34, // m, quanto o cano entra na parede (o fundo escuro dele)
     principal: 2, // a boca do mapa e da missão dos túneis (a de 238°: a parede mais suave)
+    // (23/12, o dono: "os túneis que vão pras centrais de água se afundem no chão") o cano não
+    // sai mais reto da parede: ele mergulha pra dentro do chão com esse ângulo (graus) e o chão
+    // do cano desce junto, uma rampa pra dentro (lago.ts, a física; LagoSeco.tsx, o desenho)
+    mergulho: 14,
+    // A GRANDE TORNEIRA em cima de cada boca (LagoSeco.tsx), que se fecha no final do jogo
+    torneira: { altura: 22, bico: 16, volante: 9 }, // m: o cano que sobe, o bico pro lago, o raio do volante
   },
   // a largura das pétalas (os túneis entre uma boca e a outra, passando embaixo de uma torre):
   // a fração do caminho boca→torre→boca que a pétala abre pra fora (RASCUNHO, ainda sem uso no túnel)

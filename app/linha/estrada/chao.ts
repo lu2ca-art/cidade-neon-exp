@@ -13,7 +13,7 @@ import * as THREE from "three"
 import { CASA, CHAO_LUGARES, CRATERA, ES_DISCO, ILHA, LAGO, QUEDA, SAIDA_CASA } from "../disco/historia"
 import { cresceuNoRumo } from "./raioCidade"
 import { pontosDoDeserto } from "./desertoSolitario"
-import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, yDaBoca } from "./lago"
+import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, rampaBoca, yDaBoca } from "./lago"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
 export const CHAO = -12
@@ -278,7 +278,7 @@ export function bocaDoLagoEm(x: number, z: number, y?: number) {
     const b = bs[n], dx = x - b.x, dz = z - b.z
     const s = dx * b.ax + dz * b.az, v = -dx * b.az + dz * b.ax
     if (s <= -ENTRADA_CANO.frente || s >= ENTRADA_CANO.dentro || Math.abs(v) >= ENTRADA_CANO.lado) continue
-    if (y !== undefined) { const h = y - yDaBoca(n); if (h < -3 || h > b.fundo) continue }
+    if (y !== undefined) { const h = y - yDaBoca(n); if (h < -3 - rampaBoca(s) || h > b.fundo) continue } // (23/12) dentro do cano o chão desce (rampaBoca)
     return b
   }
   return null
