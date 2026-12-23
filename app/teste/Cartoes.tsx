@@ -109,7 +109,7 @@ function Inteiro({ c, feito, trocar }: { c: Cartao; feito: boolean; trocar: () =
   return (
     <article className={feito ? "ms-cartao ms-cartao-feito" : "ms-cartao"} data-parte={c.parte}>
       <div className="ms-topo">
-        <time dateTime={c.data}>{dataCurta(c.data)}</time>
+        <time dateTime={c.hora ? `${c.data}T${c.hora}` : c.data}>{dataCurta(c.data)}{c.hora ? ` · ${c.hora}` : ""}</time>
         {c.tarefa && <span>{c.tarefa}</span>}
       </div>
       <h2>{c.nome}</h2>

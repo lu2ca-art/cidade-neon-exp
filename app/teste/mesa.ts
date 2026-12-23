@@ -6,7 +6,9 @@
 // novo em cima). A página também ordena pela data, a mais nova primeiro.
 //   parte     o id do ?parte= (tem que estar em PARTES_TESTE; o teste confere)
 //   nome      em português simples, como o dono fala ("A Kombi por dentro")
-//   data      "AAAA-MM-DD", o dia em que ficou pronto
+//   data      "AAAA-MM-DD", o dia em que ficou pronto (ou foi atualizado)
+//   hora      (opcional) "HH:MM" da última atualização. ATUALIZOU UM CARTÃO? troque
+//             data e hora pra agora: ele sobe pro topo e volta a aparecer como novo
 //   tarefa    o número da tarefa (só uma etiqueta pequena)
 //   olhar     o que olhar, em 1 ou 2 frases curtas
 //   perguntas o que o dono precisa responder (curtas, uma por linha)
@@ -17,6 +19,7 @@ export interface Cartao {
   parte: string
   nome: string
   data: string
+  hora?: string
   tarefa?: string
   olhar: string
   perguntas: string[]
@@ -28,6 +31,7 @@ export const MESA: Cartao[] = [
     parte: "lago.seco",
     nome: "O mapa só da cratera: lugares na margem, píeres e a chegada automática",
     data: "2026-12-23",
+    hora: "21:40",
     tarefa: "pacote 23/12",
     olhar: "A cidade sem prédios, ruínas, casinhas nem lixo: só deserto, cratera, torres e pistas (pilares 3x mais espaçados). Os 17 lugares em volta da beira, cada um com o píer saindo pro lago seco e a lanterna na cor dele; dá pra ver o outro lado. Cada lugar é de uma missão: só os lugares da missão aceita têm o anel (feixe, nome no notch e abrir sozinho); passando nos outros aparece só o botão \"entrar\" por 8 s, e sem missão nenhum abre sozinho. No lugar da missão o volante sai de você, a câmera mostra o lugar do alto, a Kombi para na porta e aparece \"começar\" / \"agora não\": nada começa sem você confirmar, e durante a missão o botão \"sair da missão\" fica no canto. Dá pra trocar de missão no mapa a qualquer hora (\"trocar pra essa\" ou \"liberar\" no cartão) sem perder o que já fez. Desça a parede do lago até a boca de um cano: entra nos túneis mesmo voando.",
     perguntas: ["Dá pra ver o outro lado da cratera e reconhecer os lugares?", "A cidade sem prédios ficou como você queria, ou vazia demais?", "A chegada automática (raio de 45 m) abre na hora certa, nem cedo nem tarde?", "O destaque e a entrada pela porta: bonitos e rápidos o bastante?", "Na missão, perder o volante e ver o lugar do alto ficou bom?", "Anel só nos lugares da missão aceita: ficou claro onde ir? Sentiu falta de abrir sozinho nos outros?", "Trocar de missão no meio, o \"começar / agora não\" e o \"sair da missão\": fáceis de achar?", "Os píeres: tamanho e cara de madeira velha estão certos?", "Entrar pelo cano voando (às vezes bem alto): fica bom ou limita a altura?"],
@@ -37,6 +41,7 @@ export const MESA: Cartao[] = [
     parte: "chuva",
     nome: "A cúpula central: a chuva tóxica caindo da torre, o chão da cratera opaco",
     data: "2026-12-23",
+    hora: "20:30",
     tarefa: "cúpula",
     olhar: "No centro da cratera, uma cúpula de vidro com treliça de triângulos acesa envolve a torre. Do furo no topo despenca a chuva tóxica furta-cor, num funil, até um lago raso em volta da base (200 m). Entrar no lago quebra a Kombi (GPS pra oficina). O chão e a parede da cratera agora são barro escuro opaco: não dá mais pra ver através. Nas bocas dos túneis, a torneira grande.",
     perguntas: ["A cúpula parece a de Singapura? Tamanho e brilho certos?", "A chuva caindo do furo ficou com cara de chuva tóxica?", "O chão da cratera ficou opaco de verdade em todo lugar?", "Quebrar a Kombi no lago e ir pra oficina: castigo bom?"],
@@ -1108,12 +1113,12 @@ export const ROTULO_DIA: Record<string, string> = {
 
 // um id estável pro cartão (o "✓ testei" guardado no aparelho usa ele;
 // a mesma parte aparece em mais de um cartão, então entra a data e o nome)
-export const idDo = (c: Cartao) => `${c.data}|${c.parte}|${c.nome}`
+export const idDo = (c: Cartao) => `${c.data}${c.hora ? ` ${c.hora}` : ""}|${c.parte}|${c.nome}`
 
-// os mais novos em cima (a ordem da lista desempata)
+// os mais novos em cima: o dia, depois a hora da última atualização (a ordem da lista desempata)
 export const mesaOrdenada = () =>
   MESA.map((c, i) => ({ c, i }))
-    .sort((a, b) => b.c.data.localeCompare(a.c.data) || a.i - b.i)
+    .sort((a, b) => b.c.data.localeCompare(a.c.data) || (b.c.hora ?? "").localeCompare(a.c.hora ?? "") || a.i - b.i)
     .map(({ c }) => c)
 
 export const linkDa = (parte: string) => `/linha?mapa=disco&parte=${encodeURIComponent(parte)}`
