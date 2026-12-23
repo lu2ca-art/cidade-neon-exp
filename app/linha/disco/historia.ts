@@ -462,7 +462,12 @@ export const LAGO = {
     { amp: 0.06, k: 5, fase: 2.1 },
     { amp: 0.03, k: 9, fase: 0.3 },
   ],
-  fundo: 420, // m abaixo do chão, no meio
+  // (23/12, o dono: "a cratera bem menos funda") era 420 m; agora 140 (1/3)
+  fundo: 140, // m abaixo do chão, no meio
+  // (23/12, o dono: "o piso da cratera pouco transparente") o chão do lago não é transparente,
+  // mas a névoa da cena (da cor do céu) cobria o fundo escuro e ele parecia um buraco pro céu.
+  // A fração da névoa que o piso do lago deixa de receber (0 = como o chão de fora, 1 = sem névoa)
+  opaco: 0.8,
   fundoPlano: 120, // m, o raio do fundo plano (o rio seco, "o centro da flor")
   // a forma da parede: profundidade = fundo × (1 - u)^forma, u = (d - fundoPlano)/(beira - fundoPlano)
   // (< 1: a beira cai a pique e o fundo abre suave; 1: um cone reto)

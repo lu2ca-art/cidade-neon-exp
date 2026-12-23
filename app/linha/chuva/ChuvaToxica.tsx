@@ -16,7 +16,7 @@ import * as THREE from "three"
 import { CHUVA_ESTADO, TORRE_CHUVA } from "./chuva"
 
 export const CHUVA_PAREDE = {
-  baixo: -460, // m: começa no fundo do lago seco (LAGO.fundo 420)
+  baixo: -170, // m: começa no fundo do lago seco (LAGO.fundo 140, mais o chão a -12)
   alto: 760, // m: bem acima das pistas
   coluna: 70, // m: o raio da coluna que sobe na torre durante o aviso
   opacidade: 0.86,

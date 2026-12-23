@@ -182,6 +182,18 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.2, 0.08) * grao, vk);
           }
         }`)
+      // (23/12, o dono: "o piso da cratera pouco transparente") o piso do lago recebe menos
+      // névoa (LAGO.opaco): o fundo escuro não vira a cor do céu (parecia um buraco)
+      .replace("#include <fog_fragment>", `
+        #ifdef USE_FOG
+          #ifdef FOG_EXP2
+            float fogFactor = 1.0 - exp(- fogDensity * fogDensity * vFogDepth * vFogDepth);
+          #else
+            float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+          #endif
+          fogFactor *= 1.0 - lagoK * ${LAGO.opaco.toFixed(3)};
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+        #endif`)
       // a normal: o relevo das ondulações (vira luz de verdade com o sol e os faróis)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         #ifndef AREIA_LEVE
