@@ -40,3 +40,13 @@ export const PIER = {
   giroMax: 35, // graus que ele pode girar na beira procurando chão livre
   lanterna: { altura: 3.2, ponto: 7 }, // o poste na ponta e o tamanho (px) da luz vista de longe
 }
+
+/**
+ * (B) Ver o outro lado da cratera (2,0–2,3 km de beira a beira). Com MAPA_SO_CRATERA a
+ * névoa da cidade vai de 70–950 m pra isto (no deserto continua 250–3000). A pista, os
+ * postes e os pilares vão pra placa até far + 400 m (atualizarPerto), então o custo
+ * cresce com o far: medido sem navegador (scripts/contar-quadras.ts, vista típica),
+ * 950 → ~208 mil vértices da pista; 2600 → ~568 mil. Os prédios que saíram pagam parte.
+ * As localidades do outro lado aparecem pela lanterna do píer (sem névoa, Pieres.tsx).
+ */
+export const NEVOA_CRATERA = { near: 200, far: 2600 }

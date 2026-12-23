@@ -126,7 +126,7 @@ import { Suburbio } from "./Suburbio"
 import { RuinasSuburbio } from "./RuinasSuburbio"
 import { ruinasNoMundo } from "./ruinas"
 import { casasDoAnel } from "./casasAnel"
-import { MAPA_SO_CRATERA } from "./mapaCratera"
+import { MAPA_SO_CRATERA, NEVOA_CRATERA } from "./mapaCratera"
 import { Pieres } from "./Pieres"
 import { CasasAnel } from "./DesenhoCasasAnel"
 import { KombiHerbal } from "./KombiHerbal"
@@ -5076,7 +5076,7 @@ function CenaBase({
   useEffect(() => {
     // (22/10, 2.2) caindo do buraco de minhoca a névoa já começa longe: a casa
     // aparece desde a queda, não de repente
-    scene.fog = jogo.current.chegadaCasa ? new THREE.Fog("#1a0f24", 250, 3000) : new THREE.Fog("#1a0f24", 70, 950)
+    scene.fog = jogo.current.chegadaCasa ? new THREE.Fog("#1a0f24", 250, 3000) : MAPA_SO_CRATERA ? new THREE.Fog("#1a0f24", NEVOA_CRATERA.near, NEVOA_CRATERA.far) : new THREE.Fog("#1a0f24", 70, 950)
     scene.background = new THREE.Color("#1a0f24")
     return () => { scene.fog = null; camera.up.set(0, 1, 0) }
   }, [scene, camera])
@@ -7136,8 +7136,8 @@ function CenaBase({
       // (27/10) no drone a névoa sobe junto (a rua embaixo fica nítida; o horizonte some)
       const dA = DRONE.alt * DRONE.e, rf = Math.min(1, dt * (DRONE.k > 0 && DRONE.k < 1 ? 5 : 0.6))
       // (v2: a cidade inteira lá de cima; a névoa começa depois dela)
-      fog.far += ((longe ? 3000 : 950) + dA * 2.6 - fog.far) * rf
-      fog.near += ((longe ? 250 : 70) + dA * 1.1 - fog.near) * rf
+      fog.far += ((longe ? 3000 : MAPA_SO_CRATERA ? NEVOA_CRATERA.far : 950) + dA * 2.6 - fog.far) * rf
+      fog.near += ((longe ? 250 : MAPA_SO_CRATERA ? NEVOA_CRATERA.near : 70) + dA * 1.1 - fog.near) * rf
     }
     // (ruas-faixa) as quadras de prédios depois da névoa não vão pra placa (o
     // prédio alto aparece por cima dela: folga de 400 m + o tamanho da quadra)
