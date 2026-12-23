@@ -69,7 +69,7 @@ import { limparDaCidade } from "./paginas"
 import { atalhoPorId, atalhosLiberados, type Ir as IrAtalho } from "../teste/atalhos"
 import { perderViolao, tomarJetpack } from "./disco/historia"
 import { CHAO_LUGARES, CENA_BAR_PROLOGO, CENA_SHOW_NECTAR, CENA_CASA_DISCO, CENA_CASA_HOLO, CENA_CASA_INSTRUMENTOS, CENA_CASA_TAMBOR, CENA_CASA_VISITA, CHEGADA, casaNoLogin, comHistoria, historiaAtiva, historiaDe, horaDaChegada, type LugarChao } from "./disco/historia"
-import { CONFIG_QUEBRA, FALAS_QUEBRA, consertar, quebrada, quebrar, sortearQuebra } from "./disco/quebra"
+import { CONFIG_QUEBRA, FALAS_CHAFARIZ, FALAS_QUEBRA, consertar, desenferrujar, enferrujada, enferrujar, quebrada, quebrar, sortearQuebra } from "./disco/quebra"
 import { CONFIG_PERSEGUICAO, FALAS_PERSEGUICAO, emPerseguicao, escolherVeiculo, kombiJogada, metroFeito, veiculosLiberados, perseguir, podePerseguir, veiculoDe, veiculoPorId } from "./disco/perseguicao"
 import { CENA_OFICINA, CENA_OFICINA_CONHECIDO, FALAS_OFICINA, LIXO, MECANICO, OBJETIVO_OFICINA, OFICINA_CFG, aguasColetadas, aguasFaltando, alvoOficina, lixoDe, pagamentoMotor, passoOficina, pecasCatadas, pecasFaltando } from "./disco/oficina"
 import { linhaDoCartaz, procuradoDe } from "./disco/procurados"
@@ -1169,7 +1169,7 @@ export default function LinhaPage() {
     setSave((s) => comHistoria(s, (h) => ({ ...h, missao: undefined })))
     if (m) setLargadas((l) => [...l, m])
   }
-  const alvoChao: LugarChao | null = !HIST ? null : finalAndando ? "torresFinal" : hist.fase === "bar" ? "bar" : hist.fase === "oficina" ? alvoOficina(hist) : hist.fase === "nectar" && hist.nectar === "oficina" ? "oficina" : quebrada(hist) ? "oficina" : lugar13?.chao ?? null
+  const alvoChao: LugarChao | null = !HIST ? null : finalAndando ? "torresFinal" : hist.fase === "bar" ? "bar" : hist.fase === "oficina" ? alvoOficina(hist) : hist.fase === "nectar" && hist.nectar === "oficina" ? "oficina" : quebrada(hist) || enferrujada(hist) ? "oficina" : lugar13?.chao ?? null
   const [pingpong, setPingpong] = useState(false)
   // (T29) o final passando agora: o momento em que ele começou (disco/Final.tsx toca o resto)
   const [finalAgora, setFinalAgora] = useState<MomentoFinal | null>(null)
@@ -2336,6 +2336,16 @@ export default function LinhaPage() {
     if (e === "perseguicao" && !finalAgora && !cena && !oficinaTela && !recompensa && podePerseguir(h, saveRef.current.popularidade ?? 0)) setSave((s) => comHistoria(s, perseguir))
     // (T27) a Kombi quebrada espera na oficina: chegou lá, o mecânico cobra o conserto (em água)
     if (e === "chao:oficina" && quebrada(h) && !cena && !oficinaTela) { setAoVivo(null); setOficinaTela("conserto") }
+    // (23/12) a Kombi entrou no chafariz tóxico e quebrou (chuva/chuva.ts): salva e avisa no notch
+    if (e === "enferrujou" && !enferrujada(h)) {
+      setSave((s) => comHistoria(s, enferrujar))
+      setFalaIntro({ id: Date.now(), de: MECANICO.nome, texto: FALAS_CHAFARIZ.quebrou })
+    }
+    // levou a Kombi enferrujada na oficina: o Mubarak conserta na hora
+    if (e === "chao:oficina" && enferrujada(h)) {
+      setSave((s) => comHistoria(s, desenferrujar))
+      setTimeout(() => setFalaIntro({ id: Date.now(), de: MECANICO.nome, texto: FALAS_CHAFARIZ.consertou }), 600)
+    }
     // (T02) o chão do subúrbio (a quadra, os túneis): chegou no lugar da missão pegada
     if (e.startsWith("chao:") && h.fase === "carreira") {
       const m = missaoDoSave(saveRef.current)

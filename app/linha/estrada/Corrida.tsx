@@ -173,7 +173,8 @@ import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
 import { BRISA, brisaEm, suave as suaveBrisa } from "../brisa/brisa"
 import { TunelCosmico } from "../brisa/TunelCosmico"
 // (21/12) a chuva tóxica: a zona (chuva/chuva.ts), a tela e o som (ChuvaTela), a cortina no mundo (ChuvaToxica)
-import { definirAlvoChuva, lancarChuva, passoChuva } from "../chuva/chuva"
+import { CHAFARIZ, CHUVA_ESTADO, definirKombiPresa, passoChuva } from "../chuva/chuva"
+import { enferrujada } from "../disco/quebra"
 import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
@@ -406,7 +407,7 @@ interface Props {
   veiculo?: string | null
   onPerseguicao?: (e: "jogada" | "escolheu", id?: string) => void
 }
-export type EventoHistoria = "casa" | "chegou" | "cidade" | "drone" | "quebrou" | "flor" | "galao" | "subiu" | "sorteio-quebra" | "perseguicao" | `chao:${LugarChao}` | `instrumento:${InstrumentoId}`
+export type EventoHistoria = "casa" | "chegou" | "cidade" | "drone" | "quebrou" | "flor" | "galao" | "subiu" | "sorteio-quebra" | "enferrujou" | "perseguicao" | `chao:${LugarChao}` | `instrumento:${InstrumentoId}`
 
 const SEM_FLORES: string[] = []
 
@@ -1227,7 +1228,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     return () => { clearInterval(iv); window.removeEventListener("pagehide", guardar); document.removeEventListener("visibilitychange", escondeu); guardar() }
   }, [M, historia?.fase])
   const cinemaRef = useRef<Cinema>(cinema)
-  const chuvaDoTeste = useRef(typeof window !== "undefined" && atalhosLiberados() && new URLSearchParams(location.search).get("chuva") === "1")
   useEffect(() => { cinemaRef.current = cinema }, [cinema])
   // respirar com o Núcleo na cola (Respirar.tsx): a Cena diz quando pode
   const respiroRef = useRef({ pode: false, feito: false })
@@ -1364,6 +1364,16 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // (B18) antes da oficina do subúrbio a Kombi não voa (nem tem turbo)
   const voaNao = !!discoM && semVoo(historia)
   useEffect(() => { input.current.semVoo = voaNao }, [voaNao])
+  // (23/12) a Kombi enferrujada no chafariz tóxico (disco/quebra.ts): o save manda; a chuva só liga
+  const kombiEnferrujada = !!discoM && enferrujada(historia)
+  useEffect(() => { definirKombiPresa(kombiEnferrujada) }, [kombiEnferrujada])
+  // quebrou no chafariz (o passo fixo conta em CHUVA_ESTADO.quebrou): a página salva e avisa
+  useEffect(() => {
+    if (!discoM) return
+    let visto = CHUVA_ESTADO.quebrou
+    const iv = window.setInterval(() => { if (CHUVA_ESTADO.quebrou !== visto) { visto = CHUVA_ESTADO.quebrou; onHistoriaRef.current?.("enferrujou") } }, 300)
+    return () => clearInterval(iv)
+  }, [discoM])
   // (T64, lote D) tomaram o jetpack (o metrô, disco/metro.ts): de patins, sem o jato das costas
   const jatoNao = !!discoM && (!temJetpack(historia) || !!historia?.jetpackTomado)
   useEffect(() => { input.current.semJato = jatoNao }, [jatoNao])
@@ -1957,16 +1967,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // do ponto da missão (o mesmo do mapa: estrada/alvoMissao.ts), em qualquer
   // jeito de chegar, começa. E escreve o guia do Nexo: a distância e, perto sem
   // ter começado, o que fazer ali
-  // (21/12) a chuva tóxica: o refúgio é o alvo da missão ativa; sem missão, a primeira
-  // sugerida no mapa (sem nenhuma, o bar: chuva/chuva.ts). ?chuva=1 (a mesa) já larga lançada
-  useEffect(() => {
-    if (!("disco" in M)) return
-    const alvoL: LugarMissao | null = lugarDaMissao ? { lugar: lugarDaMissao } : alvoChao ? { chao: alvoChao } : null
-    const sug = (mapaMissoes ?? []).find((m) => !m.feita && m.lugar)
-    const pt = alvoL ? pontoDoAlvo(M, alvoL) : sug ? pontoDoAlvo(M, sug.lugar) : null
-    definirAlvoChuva(pt)
-    if (pt && chuvaDoTeste.current) { chuvaDoTeste.current = false; lancarChuva(pt) }
-  }, [M, lugarDaMissao, alvoChao, mapaMissoes])
+  // (23/12) a chuva tóxica virou o chafariz fixo em volta da torre central (chuva/chuva.ts):
+  // não tem mais alvo nem lançamento (saiu o refúgio da missão e o ?chuva=1)
   useEffect(() => {
     if (!("disco" in M)) return
     const alvoL: LugarMissao | null = lugarDaMissao ? { lugar: lugarDaMissao } : alvoChao ? { chao: alvoChao } : null
@@ -5432,6 +5434,8 @@ function CenaBase({
       const fxP = infV && !naEspiral ? faixasDisco[infV.pista] ?? null : null
       const deMoto = patins && !!combRef.current.moto
       let vmax = patins ? (deMoto ? MOTO.vmax : CONTROLE.vPatins) : naEspiral ? V_TORRE * (j.turboT > 0 && !seco ? 1.25 : 1) : fxP ? velPista(fxP) * (j.turboT > 0 && !seco ? 1.25 : 1) : (j.turboT > 0 && !seco ? VTURBO : V_CHAO) * (V.tipo === "saida" ? 1.2 : 1) * (limitadoRef.current ? 0.45 : 1) * (auto ? 0.78 : 1) * (noCel ? 0.5 : 1) * (seco ? 0.22 : 1)
+      // (23/12) enferrujada no chafariz tóxico: fraca até a oficina (chuva/chuva.ts, CHAFARIZ.quebraVel)
+      if (!patins && CHUVA_ESTADO.presa) vmax *= CHAFARIZ.quebraVel
       j.vBase = vmax
       // (T28) o veículo escolhido depois da perseguição anda mais ou menos que a Kombi
       if (!patins && combRef.current.vel) vmax *= combRef.current.vel
@@ -5929,7 +5933,7 @@ function CenaBase({
     if (MD) {
       if (j.encaixar) { j.voo = false; j.propulsou = false }
       j.energia = j.energia ?? 1
-      inp.propulsor = ((!!inp.espacoDesde && performance.now() - inp.espacoDesde > (j.voo && !j.ar ? SEGURA_PROP_CHAO_MS : 220)) || !!inp.propulsorBotao) && !inp.semHolo && !inp.semVoo && !(inp.semJato && combRef.current.patins) && !combRef.current.moto
+      inp.propulsor = ((!!inp.espacoDesde && performance.now() - inp.espacoDesde > (j.voo && !j.ar ? SEGURA_PROP_CHAO_MS : 220)) || !!inp.propulsorBotao) && !inp.semHolo && !inp.semVoo && !(CHUVA_ESTADO.presa && !combRef.current.patins) && !(inp.semJato && combRef.current.patins) && !combRef.current.moto
       // (19/10, LU2CA: "nem o propulsor funciona") a abertura que trava aqui é
       // a do mapa velho: no disco ela nunca termina (a abertura do disco, o
       // deserto, a D-Bee e a oficina, ainda não existe), e o propulsor ficava
@@ -6219,7 +6223,7 @@ function CenaBase({
         vib([20, 20, 50])
       }
     }
-    if (inp.turbo && temTurbo && j.carga >= 1 && j.turboT <= 0 && !inp.semHolo && !inp.semVoo) {
+    if (inp.turbo && temTurbo && j.carga >= 1 && j.turboT <= 0 && !inp.semHolo && !inp.semVoo && !(CHUVA_ESTADO.presa && !combRef.current.patins)) {
       j.turboT = 2.4
       j.carga = 0
       j.flash = 0.4
@@ -6616,7 +6620,8 @@ function CenaBase({
       if (rl.ok) { car.position.copy(rl.p1); car.quaternion.copy(rl.q1) }
       const r = passo(state, H)
       // (21/12) a chuva tóxica anda no passo fixo; no hyperlapse (intangível), numa cena ou sala ela não pega
-      if ("disco" in M) { const a = combRef.current.aqui ?? car.position; passoChuva(H, a.x, a.z, !!j.hyper || BRISA.a > 0.5 || !!cenaLugar || !!cinemaRef.current, pausado || aberturaRef.current.ativa) }
+      // (23/12) o chafariz tóxico: de Kombi lá dentro ela quebra (CHUVA_ESTADO.quebrou; o Corrida avisa a página)
+      if ("disco" in M) { const a = combRef.current.aqui ?? car.position; passoChuva(H, a.x, a.z, !!j.hyper || BRISA.a > 0.5 || !!cenaLugar || !!cinemaRef.current || !!combRef.current.patins, pausado || aberturaRef.current.ativa) }
       rl.cine = r.cine; rl.pct = r.pct
       rl.p1.copy(car.position); rl.q1.copy(car.quaternion)
       rl.f.copy(tmp.f); rl.r.copy(tmp.r); rl.up.copy(tmp.up)

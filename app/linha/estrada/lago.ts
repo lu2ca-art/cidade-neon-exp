@@ -62,6 +62,10 @@ function pesoBoca(s: number, v: number) {
   return (1 - suave(R + 4, R + 20, Math.abs(v))) * (1 - suave(LAGO.bocas.patamar, LAGO.bocas.patamar + 30, -s))
 }
 
+// (23/12) a boca afunda no chão: dentro do cano (s > 0) o chão desce no ângulo do mergulho
+const TAN_MERGULHO = Math.tan((LAGO.bocas.mergulho * Math.PI) / 180)
+export const rampaBoca = (s: number) => (s > 0 ? s * TAN_MERGULHO : 0)
+
 // ── a malha: as posições (x, z) são contas; as alturas, guardadas (a física interpola) ──
 type Malha = { pos: Float32Array; prof: Float32Array }
 let MALHA: Malha | null = null
@@ -82,7 +86,7 @@ function malha(): Malha {
       if (ANEIS[k].t === "b") y -= LAGO_MALHA.baixa
       else for (let n = 0; n < BOCAS.length; n++) {
         const { s, v } = naBocaDoLago(BOCAS[n], x, z), w = pesoBoca(s, v)
-        if (w > 0) y += (yBocas[n] - y) * w
+        if (w > 0) y += (yBocas[n] - rampaBoca(s) - y) * w
       }
       const o = (k * NA + i) * 3
       pos[o] = x; pos[o + 1] = y; pos[o + 2] = z

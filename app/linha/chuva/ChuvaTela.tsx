@@ -10,8 +10,8 @@
 //     sozinho, sem pintar de novo, sem three); escondido quando não tem névoa;
 //   - o som: o mundo inteiro passa por um passa-baixa e cai (lib/mesa,
 //     abafarMundo) e o ruído da chuva pesada entra por cima;
-//   - o aviso: quando a torre lança, a sirene + o trovão e um ícone pulsando
-//     (sem frase: o jogo evita texto).
+//   - o aviso: (23/12, o chafariz fixo: a torre não lança mais) quando o chafariz
+//     quebra a Kombi, a sirene + o trovão e um ícone pulsando (a frase vai no notch).
 
 import { useEffect, useRef } from "react"
 import { CHUVA_ESTADO } from "./chuva"
@@ -26,7 +26,7 @@ export const CHUVA_TELA = {
   aurora: 0.5, // a opacidade das faixas de aurora
   faiscas: 14, // quantas reações acendem pela tela
   ruido: 0.55, // o volume do ruído da chuva pesada (× ambiente × geral)
-  avisoMostraS: 6, // s que o ícone fica pulsando depois de lançar
+  avisoMostraS: 6, // s que o ícone fica pulsando depois que a Kombi quebrou na chuva
 }
 
 // o ruído da chuva: um buffer de ruído em laço, no passa-banda
@@ -81,11 +81,11 @@ export function ChuvaTela() {
   const brilho = useRef<HTMLDivElement>(null)
   const aviso = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    let raf = 0, ultK = -1, lancou = CHUVA_ESTADO.lancou, avisoAte = 0
+    let raf = 0, ultK = -1, quebrou = CHUVA_ESTADO.quebrou, avisoAte = 0
     const E = CHUVA_ESTADO
     const quadro = (agora: number) => {
       raf = requestAnimationFrame(quadro)
-      if (E.lancou !== lancou) { lancou = E.lancou; avisoAte = agora + CHUVA_TELA.avisoMostraS * 1000; sirene() }
+      if (E.quebrou !== quebrou) { quebrou = E.quebrou; avisoAte = agora + CHUVA_TELA.avisoMostraS * 1000; sirene() }
       if (aviso.current) aviso.current.style.display = agora < avisoAte ? "flex" : "none"
       const k = Math.round(E.k * 200) / 200
       if (k === ultK) return

@@ -1,25 +1,26 @@
 "use client"
-// A PAREDE DA CHUVA TÓXICA, vista de fora (21/12, o dono: a chuva "que a torre
-// central lança de tempos em tempos"). Dá pra ver a cortina vindo de longe pra
-// entender pra onde fugir. A zona são duas bolas (chuva.ts): a frente (da torre)
-// e o refúgio (da missão). Aqui são dois cilindros abertos, um pra cada borda:
-//   - o da frente só aparece fora do refúgio;
-//   - o do refúgio só aparece onde a frente já chegou.
-// Um shader só (a névoa química furta-cor: película de óleo, faixas de aurora e
-// as faíscas das reações), sem luz, sem sombra, sem a névoa da cena (a parede
-// aparece lá no horizonte). No aviso, uma coluna
-// sobe do fundo do lago, na torre.
+// O CHAFARIZ TÓXICO, visto de fora (23/12, o dono: a chuva tóxica cai só em volta da
+// torre central, parada, "como um espelho d'água, um chafariz tóxico"). A zona é fixa
+// (chuva.ts): um círculo em volta do centro da cratera, menos as bolhas secas das bocas.
+// Duas malhas, o mesmo shader da névoa química furta-cor de 21/12 (película de óleo,
+// faixas de aurora, as faíscas das reações):
+//   - a cortina: um cilindro aberto parado, na borda do chafariz (meio transparente: a
+//     torre aparece através), recortado nas bocas dos túneis;
+//   - o espelho d'água: um disco que segue o chão do lago, aditivo (só soma luz).
+// Sem luz, sem sombra, sem a névoa da cena; nada por quadro além do relógio do shader.
 
-import { useMemo, useRef } from "react"
+import { useEffect, useMemo } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
-import { CHUVA_ESTADO, TORRE_CHUVA } from "./chuva"
+import { BOCAS_SECAS, CHAFARIZ, TORRE_CHUVA } from "./chuva"
+import { chaoEm } from "../estrada/chao"
 
 export const CHUVA_PAREDE = {
-  baixo: -460, // m: começa no fundo do lago seco (LAGO.fundo 420)
-  alto: 760, // m: bem acima das pistas
-  coluna: 70, // m: o raio da coluna que sobe na torre durante o aviso
-  opacidade: 0.86,
+  baixo: -170, // m: começa no fundo do lago seco (LAGO.fundo 140, mais o chão a -12)
+  alto: 320, // m: a coluna da chuva, acima das pistas
+  opacidade: 0.5, // a cortina (0.86 na parede de antes: aqui a torre tem que aparecer)
+  espelho: 0.75, // a força do espelho d'água no chão
+  espelhoAcima: 0.6, // m acima do chão do lago
   fundo: "#120a24", // o escuro por trás do furta-cor (roxo-petróleo)
   filme: 1.0, // a força do furta-cor (o óleo na água)
   aurora: 0.9, // a força das faixas de aurora (as cortinas de luz subindo)
@@ -44,9 +45,8 @@ void main() {
 //   - as reações: uma grade de células, cada uma acende de vez em quando um
 //     clarão pequeno de uma cor química, que sobe e apaga.
 const FRAG = /* glsl */ `
-uniform vec2 outro;      // o centro da outra bola
-uniform float outroR;    // o raio dela
-uniform float dentroDela; // 1: só desenha DENTRO da outra (o refúgio); 0: só FORA (a frente)
+uniform vec3 bocas[3];   // as bocas dos túneis (x, z, o raio seco)
+uniform float chao;      // 1: o espelho d'água no chão (vUv = o raio, 0 no meio, 1 na borda)
 uniform float f;
 uniform float tempo;
 uniform vec3 fundo;
@@ -63,8 +63,8 @@ float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // a película fina: um matiz por espessura (paleta de cossenos, furta-cor)
 vec3 pelicula(float e) { return 0.5 + 0.5 * cos(6.28318 * (e + vec3(0.0, 0.33, 0.67))); }
 void main() {
-  float d = distance(vMundo.xz, outro);
-  if (dentroDela > 0.5 ? d > outroR : d < outroR) discard;
+  // as bocas dos túneis ficam secas (chuva.ts, CHAFARIZ.secoBoca)
+  for (int i = 0; i < 3; i++) if (distance(vMundo.xz, bocas[i].xy) < bocas[i].z) discard;
   float t = tempo * lento;
   float x = vUv.x * volta; // m ao longo da parede
   float y = vMundo.y;
@@ -94,63 +94,66 @@ void main() {
   vec3 c = fundo + cFilme * 0.45 * filme;
   c += cAurora * faixa * 0.55 * aurora;
   c += cReacao * clarao * 1.6 * reacoes;
-  // some em cima (o céu) e no pé fica mais fechada
-  float a = opac * f * (1.0 - smoothstep(0.75, 1.0, vUv.y)) * (0.75 + 0.25 * (1.0 - vUv.y));
+  float a;
+  if (chao > 0.5) {
+    // o espelho d'água: some na borda; a luz é somada (aditivo), o fundo escuro não pinta
+    a = opac * f * (1.0 - smoothstep(0.8, 1.0, vUv.y));
+    c -= fundo;
+  } else {
+    // a cortina: some em cima (o céu) e no pé fica mais fechada
+    a = opac * f * (1.0 - smoothstep(0.75, 1.0, vUv.y)) * (0.75 + 0.25 * (1.0 - vUv.y));
+  }
   a = min(1.0, a + clarao * 0.3 * f);
   gl_FragColor = vec4(c, a);
 }`
 
-function material() {
+function material(chao: boolean, raio: number) {
   const P = CHUVA_PAREDE
+  const bocas = BOCAS_SECAS.map((b) => new THREE.Vector3(b.x, b.z, CHAFARIZ.secoBoca))
   return new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
-    uniforms: { outro: { value: new THREE.Vector2() }, outroR: { value: 0 }, dentroDela: { value: 0 }, f: { value: 0 }, tempo: { value: 0 }, fundo: { value: new THREE.Color(P.fundo) }, opac: { value: P.opacidade }, filme: { value: P.filme }, aurora: { value: P.aurora }, reacoes: { value: P.reacoes }, lento: { value: P.lento }, volta: { value: 1 } },
+    blending: chao ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { bocas: { value: bocas }, chao: { value: chao ? 1 : 0 }, f: { value: 1 }, tempo: TEMPO, fundo: { value: new THREE.Color(P.fundo) }, opac: { value: chao ? P.espelho : P.opacidade }, filme: { value: P.filme }, aurora: { value: P.aurora }, reacoes: { value: P.reacoes }, lento: { value: P.lento }, volta: { value: 2 * Math.PI * raio } },
   })
+}
+// o relógio do shader, um só pras duas malhas
+const TEMPO = { value: 0 }
+
+// o espelho: anéis do meio até a borda do chafariz, seguindo o chão do lago (uv.y = raio 0–1)
+function geoEspelho(R: number) {
+  const NA = 96, NK = 22, P = CHUVA_PAREDE
+  const pos = new Float32Array((NK + 1) * NA * 3), uv = new Float32Array((NK + 1) * NA * 2), idx: number[] = []
+  for (let k = 0; k <= NK; k++) for (let i = 0; i < NA; i++) {
+    const a = (i / NA) * Math.PI * 2, r = (k / NK) * R, x = TORRE_CHUVA.x + Math.cos(a) * r, z = TORRE_CHUVA.z + Math.sin(a) * r, o = k * NA + i
+    pos[o * 3] = x; pos[o * 3 + 1] = chaoEm(x, z) + P.espelhoAcima; pos[o * 3 + 2] = z
+    uv[o * 2] = i / NA; uv[o * 2 + 1] = k / NK
+  }
+  for (let k = 0; k < NK; k++) for (let i = 0; i < NA; i++) {
+    const i1 = (i + 1) % NA, a = k * NA + i, b = k * NA + i1, c = (k + 1) * NA + i, d = (k + 1) * NA + i1
+    idx.push(a, c, b, b, c, d)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3))
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  return g
 }
 
 export function ChuvaToxica() {
   const P = CHUVA_PAREDE
-  const geo = useMemo(() => {
-    const g = new THREE.CylinderGeometry(1, 1, 1, 160, 1, true)
-    g.translate(0, 0.5, 0) // a base no y = 0 (a escala estica pra cima)
-    return g
-  }, [])
-  const matFrente = useMemo(material, [])
-  const matRefugio = useMemo(material, [])
-  const frente = useRef<THREE.Mesh>(null)
-  const refugio = useRef<THREE.Mesh>(null)
-  useFrame((_, dt) => {
-    const E = CHUVA_ESTADO, a = frente.current, b = refugio.current
-    if (!a || !b) return
-    const vivo = E.estado !== "calma" && E.f > 0.001
-    a.visible = vivo
-    b.visible = vivo && E.rc > 1
-    if (!vivo) return
-    const altura = P.alto - P.baixo
-    // a frente (no aviso: a coluna subindo na torre)
-    const rc = E.estado === "lancando" ? P.coluna : Math.max(E.rc, P.coluna)
-    a.position.set(TORRE_CHUVA.x, P.baixo, TORRE_CHUVA.z)
-    a.scale.set(rc, E.estado === "lancando" ? altura * E.f : altura, rc)
-    matFrente.uniforms.outro.value.set(E.alvo.x, E.alvo.z)
-    matFrente.uniforms.outroR.value = E.rs
-    matFrente.uniforms.dentroDela.value = 0
-    matFrente.uniforms.f.value = E.f
-    matFrente.uniforms.tempo.value += dt
-    matFrente.uniforms.volta.value = 2 * Math.PI * rc
-    // o refúgio
-    b.position.set(E.alvo.x, P.baixo, E.alvo.z)
-    b.scale.set(E.rs, altura, E.rs)
-    matRefugio.uniforms.outro.value.set(TORRE_CHUVA.x, TORRE_CHUVA.z)
-    matRefugio.uniforms.outroR.value = rc
-    matRefugio.uniforms.dentroDela.value = 1
-    matRefugio.uniforms.f.value = E.f
-    matRefugio.uniforms.tempo.value += dt
-    matRefugio.uniforms.volta.value = 2 * Math.PI * E.rs
-  })
+  const d = useMemo(() => {
+    const R = CHAFARIZ.raio + CHAFARIZ.borda * 0.5
+    const cortina = new THREE.CylinderGeometry(R, R, P.alto - P.baixo, 160, 1, true)
+    cortina.translate(TORRE_CHUVA.x, (P.alto + P.baixo) / 2, TORRE_CHUVA.z)
+    const espelho = geoEspelho(CHAFARIZ.raio + CHAFARIZ.borda)
+    return { cortina, espelho, matCortina: material(false, R), matEspelho: material(true, R) }
+  }, [P.alto, P.baixo])
+  useEffect(() => () => { d.cortina.dispose(); d.espelho.dispose(); d.matCortina.dispose(); d.matEspelho.dispose() }, [d])
+  useFrame((_, dt) => { TEMPO.value += dt })
   return (
     <>
-      <mesh ref={frente} geometry={geo} material={matFrente} frustumCulled={false} visible={false} renderOrder={5} />
-      <mesh ref={refugio} geometry={geo} material={matRefugio} frustumCulled={false} visible={false} renderOrder={5} />
+      <mesh geometry={d.espelho} material={d.matEspelho} frustumCulled={false} renderOrder={4} />
+      <mesh geometry={d.cortina} material={d.matCortina} frustumCulled={false} renderOrder={5} />
     </>
   )
 }

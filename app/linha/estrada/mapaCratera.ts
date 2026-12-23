@@ -11,6 +11,17 @@
 export const PASSO_PILAR_M = 120
 
 /**
+ * (23/12, o dono) O CHAFARIZ TÓXICO: a chuva tóxica cai só em volta da torre central,
+ * parada, tomando quase todo o centro da cratera (chuva/chuva.ts). O raio (m do centro
+ * da cratera) até onde chove cheio; a borda (CHAFARIZ.borda, chuva.ts) some pra fora.
+ * Tem que ficar antes das bocas dos túneis (a mais perto, ~440 m, com o patamar até ~390 m).
+ */
+export const RAIO_CHAFARIZ_M = 330
+
+/** (23/12, o dono: "sem pilares em volta da torre central") nenhum pilar de pista a menos disto (m) do centro da cratera. Raio do chafariz + folga */
+export const SEM_PILAR_TORRE_M = RAIO_CHAFARIZ_M + 40
+
+/**
  * (B) O MAPA SÓ DA CRATERA. Ligada: a cidade não monta os prédios procedurais (nem as
  * placas do Núcleo e as luzes de aviação, que moram neles), as ruínas do subúrbio (e a
  * gente andando nelas), as casas do anel e o bairro antigo (Suburbio, os 101 prédios).

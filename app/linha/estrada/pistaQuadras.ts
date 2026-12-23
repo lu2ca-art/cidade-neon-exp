@@ -21,7 +21,8 @@ import { ABRE, distritoDe, territorio, type Mundo, type Via } from "./mundo"
 import { MEIA, PASSO, type Pista } from "./pista"
 import { DISTRITOS, hexRgb, type Distrito } from "./distritos"
 import type { SinaisEspiral } from "./mundoDisco"
-import { PASSO_PILAR_M } from "./mapaCratera"
+import { PASSO_PILAR_M, SEM_PILAR_TORRE_M } from "./mapaCratera"
+import { CRATERA } from "../disco/historia"
 
 /** O lado da quadra dos prédios no disco (m): uma malha por quadra e cara. */
 export const QUADRA_DISCO = 900
@@ -382,8 +383,10 @@ export function pilaresDoMundo(M: Mundo): [number, number, number][] {
   const pil: [number, number, number][] = []
   // (23/12, o dono: "menos suportes") eram 40 m; as amostras das vias são de 2 m
   const passo = Math.max(1, Math.round(PASSO_PILAR_M / 2))
+  // (23/12, o dono) em volta da torre central (o chafariz tóxico) não tem pilar nenhum
+  const r2 = SEM_PILAR_TORRE_M * SEM_PILAR_TORRE_M
   // (no mapa novo as duas vias de uma rua passam no mesmo eixo: um sentido só)
-  for (const v of M.vias as Via[]) { if (v.tipo === "rua" && !v.rede?.ida) continue; for (let k = 0; k < v.n; k += passo) if (v.py[k] > -9 && M.vao(v.px[k], v.pz[k], v.py[k])) pil.push([v.px[k], v.py[k], v.pz[k]]) }
+  for (const v of M.vias as Via[]) { if (v.tipo === "rua" && !v.rede?.ida) continue; for (let k = 0; k < v.n; k += passo) if (v.py[k] > -9 && (v.px[k] - CRATERA.x) ** 2 + (v.pz[k] - CRATERA.z) ** 2 > r2 && M.vao(v.px[k], v.pz[k], v.py[k])) pil.push([v.px[k], v.py[k], v.pz[k]]) }
   return pil
 }
 

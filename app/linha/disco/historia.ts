@@ -114,7 +114,9 @@ export interface HistoriaDisco {
   tutorial?: string[]
   // (T27) a Kombi que quebra (disco/quebra.ts): está na oficina agora, quantas vezes
   // quebrou e quantos sorteios faltam pra ela poder quebrar de novo
-  quebra?: { quebrada?: true; vezes?: number; folga?: number }
+  // (23/12) enferrujada: a Kombi entrou no chafariz tóxico e quebrou (anda devagar, sem
+  // turbo nem voo) até chegar na oficina (chuva/chuva.ts, disco/quebra.ts: enferrujada)
+  quebra?: { quebrada?: true; vezes?: number; folga?: number; enferrujada?: true }
   // (T28) a perseguição da Kombi, uma vez só (disco/perseguicao.ts): "agora" = a
   // polícia atrás; "escolher" = a Kombi foi jogada lá de cima, os 3 veículos na
   // pista; "feita" = escolheu `veiculo`
@@ -462,7 +464,12 @@ export const LAGO = {
     { amp: 0.06, k: 5, fase: 2.1 },
     { amp: 0.03, k: 9, fase: 0.3 },
   ],
-  fundo: 420, // m abaixo do chão, no meio
+  // (23/12, o dono: "a cratera bem menos funda") era 420 m; agora 140 (1/3)
+  fundo: 140, // m abaixo do chão, no meio
+  // (23/12, o dono: "o piso da cratera pouco transparente") o chão do lago não é transparente,
+  // mas a névoa da cena (da cor do céu) cobria o fundo escuro e ele parecia um buraco pro céu.
+  // A fração da névoa que o piso do lago deixa de receber (0 = como o chão de fora, 1 = sem névoa)
+  opaco: 0.8,
   fundoPlano: 120, // m, o raio do fundo plano (o rio seco, "o centro da flor")
   // a forma da parede: profundidade = fundo × (1 - u)^forma, u = (d - fundoPlano)/(beira - fundoPlano)
   // (< 1: a beira cai a pique e o fundo abre suave; 1: um cone reto)
@@ -475,6 +482,12 @@ export const LAGO = {
     patamar: 46, // m, o patamar plano na frente da boca (pra Kombi parar)
     entra: 34, // m, quanto o cano entra na parede (o fundo escuro dele)
     principal: 2, // a boca do mapa e da missão dos túneis (a de 238°: a parede mais suave)
+    // (23/12, o dono: "os túneis que vão pras centrais de água se afundem no chão") o cano não
+    // sai mais reto da parede: ele mergulha pra dentro do chão com esse ângulo (graus) e o chão
+    // do cano desce junto, uma rampa pra dentro (lago.ts, a física; LagoSeco.tsx, o desenho)
+    mergulho: 14,
+    // A GRANDE TORNEIRA em cima de cada boca (LagoSeco.tsx), que se fecha no final do jogo
+    torneira: { altura: 22, bico: 16, volante: 9 }, // m: o cano que sobe, o bico pro lago, o raio do volante
   },
   // a largura das pétalas (os túneis entre uma boca e a outra, passando embaixo de uma torre):
   // a fração do caminho boca→torre→boca que a pétala abre pra fora (RASCUNHO, ainda sem uso no túnel)
