@@ -3,7 +3,7 @@
 import { A1, HALFPIPE, PH, PLOOP, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
 import { estadoInicial, passo, type Entrada, type Estado } from "../app/linha/trincheiras/fisica"
 import { FISICA } from "../app/linha/trincheiras/corrida"
-import { AVENIDAS, TETO, ondeEsta } from "../app/linha/trincheiras/mapa"
+import { AVENIDAS, LEITO, TETO, ondeEsta } from "../app/linha/trincheiras/mapa"
 import { DRIFT } from "../app/linha/trincheiras/drift"
 
 const dt = 1 / 120
@@ -116,9 +116,47 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   ok(completou && yMax > TETO - 1 && s.hyper && !s.ar, `hyperlapse + toque: o loop pelo teto (y máx ${yMax.toFixed(1)}) e de volta pro leito, ainda no hyperlapse`)
   const h = piloto(60, 0)
   h.hyper = true; h.hyperD = 1000; h.hyperLado = 0; h.vx = 0; h.vz = DRIFT.vHyper
-  let voou = 0
-  for (let j = 0; j < 120 * 6; j++) { passo(h, dir, dt, V, false, j * dt); if (h.ar) voou += dt }
+  let voou = 0, pousos = 0, naRampa = 0
+  for (let j = 0; j < 120 * 6; j++) {
+    const tinha = h.ar
+    passo(h, dir, dt, V, false, j * dt); if (h.ar) voou += dt
+    if (tinha && !h.ar) { pousos++; if (Math.abs(h.hyperLado) > LEITO - 0.5 && Math.abs(h.hyperLado) < A1 && h.hyperV * h.hyperLado <= 0) naRampa++ }
+  }
+  ok(pousos > 0 && naRampa === pousos, `hyperlapse: os pulos pousam na rampa, descendo (${naRampa}/${pousos})`)
   ok(voou > 0.2 && h.hyper, `hyperlapse sem toque: passou da beira e voou ${voou.toFixed(2)} s (segue no hyperlapse)`)
+}
+
+// 8. (23/12, o dono: "o pulo sempre cai na rampa certinho, com mais embalo, não diminui")
+// todo pulo da beira pousa NA RAMPA (a curva de baixo), de pé com a superfície, e com
+// mais velocidade do que saiu; com manobra, mais ainda; nunca "torto"
+{
+  let total = 0, naRampa = 0, deMais = 0, dePe = 0, comTruque = 0, piorGanho = Infinity
+  for (const v of [16, 20, 26, 32, 38]) for (const a of [0.9, 1.15, 1.4]) for (const toque of [false, true]) {
+    const s = piloto(v, a)
+    let vSaiu = 0, tocou = false, pousou = false
+    for (let i = 0; i < 120 * 8 && !pousou; i++) {
+      const e = toque && s.ar && !tocou ? TOQUE : ENT
+      if (e.pulo) tocou = true
+      const tinha = s.ar
+      passo(s, e, dt, V, false, i * dt)
+      if (!tinha && s.ar) vSaiu = s.arV0
+      if (tinha && !s.ar) {
+        pousou = true; total++
+        const c = secao(LEITO + s.hp)
+        if (s.muro && s.hp > 0 && LEITO + s.hp < A1) naRampa++
+        if (Math.abs(s.uy - c.tl) < 1e-6 && s.uy > 0.3) dePe++
+        const vDepois = Math.hypot(s.ht, s.hv)
+        piorGanho = Math.min(piorGanho, vDepois / vSaiu)
+        if (vDepois > vSaiu) deMais++
+        if (toque && vDepois >= vSaiu * (1 + HALFPIPE.bonusPouso + HALFPIPE.bonusTruque) - 1e-6) comTruque++
+      }
+    }
+  }
+  ok(total >= 20, `${total} pulos da beira (velocidades 16–38 m/s, 3 ângulos, com e sem toque)`)
+  ok(naRampa === total, `todos pousaram na rampa (a curva de baixo): ${naRampa}/${total}`)
+  ok(dePe === total, `todos de pé com a superfície: ${dePe}/${total}`)
+  ok(deMais === total, `todos com mais embalo que na saída: ${deMais}/${total} (o pior ganho ${(piorGanho * 100 - 100).toFixed(1)}%)`)
+  ok(comTruque === total / 2, `com a manobra, ainda mais (+${Math.round((HALFPIPE.bonusPouso + HALFPIPE.bonusTruque) * 100)}%): ${comTruque}/${total / 2}`)
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\ntudo certo")

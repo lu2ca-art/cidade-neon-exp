@@ -11,7 +11,7 @@
 // - passou da BEIRA (o fim da curva de baixo, onde a parede fica em pé) sem
 //   o impulso: sai no ar (o pulinho do half-pipe), cai de volta na curva;
 // - no ar, um TOQUE rápido na tela (ou espaço) faz uma manobra (giro, mortal,
-//   parafuso, em sequência); pousou no meio dela = torto (perde embalo, não cai);
+//   parafuso, em sequência); (23/12) pousa SEMPRE limpo na rampa, com mais embalo;
 // - na parede, rápido (≥ vLoop) e com um TOQUE: o impulso do LOOP, que gruda
 //   e dá a volta pelo teto enquanto a velocidade aguentar; abaixo, solta e cai
 //   (cai de pé, sem morte);
@@ -31,8 +31,11 @@ export const HALFPIPE = {
   rolarParede: 0.6, // m/s²: o atrito na parede
   toqueMax: 0.22, // s: um toque mais curto que isto é o toque da manobra (segurar = virar)
   durTruque: 0.42, // s: uma manobra
-  bonusTruque: 1.5, // m/s: cada manobra limpa dá isto de embalo
-  perdaTorto: 0.6, // pousou torto: fica com isto da velocidade
+  // (23/12, o dono: "o player cai sempre certinho no chão com mais embalo; o pulo sempre cai na rampa")
+  bonusPouso: 0.08, // o pulo limpo: pousa com +8% da velocidade de quando saiu
+  bonusTruque: 0.06, // cada manobra fechada soma mais 6% (nunca tira; sem "pousou torto")
+  pousoAlvo: 0.55, // rad: o pulo é mirado pra pousar aqui na curva de baixo (0 = a borda do leito, π/2 = a beira)
+  arMin: 0.55, arMax: 1.15, // s: quanto dura o voo do pulo (cresce com o embalo de subida)
   // no hyperlapse
   ladoParedeHyper: 14, // m/s: virando na parede, anda no perímetro assim
   loopHyper: 34, // m/s: o impulso do loop no hyperlapse (dá a volta em ~3 s)

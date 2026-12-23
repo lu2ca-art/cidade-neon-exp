@@ -10,7 +10,7 @@ import {
 } from "./corrida"
 import { DRIFT, batida, memDrift, passoDrift, type MemDrift } from "./drift"
 import { AVENIDAS, CURVA, LEITO, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SALOES, TORRES, VOLTA, batenaTorre, ondeEsta } from "./mapa"
-import { A2, HALFPIPE, PLOOP, TRUQUES, acimaDaBeira, chaoEm, dentro, embrulha, passoTruque, perimetroDe, secao, tetoEm, type Ponto, type Truque } from "./halfpipe"
+import { A0, A2, HALFPIPE, PLOOP, TRUQUES, acimaDaBeira, chaoEm, dentro, embrulha, passoTruque, perimetroDe, secao, tetoEm, type Ponto, type Truque } from "./halfpipe"
 import { tranco } from "./moto"
 import { CONTROLE, lerToque, pedal, type MemToque } from "../estrada/controle"
 
@@ -45,6 +45,10 @@ export type Estado = {
   muro: boolean; hp: number; hv: number; ht: number; ex: number; ez: number; ux: number; uy: number; uz: number
   loop: boolean; loopD: number; truque: Truque | null; fila: number; truquesAr: number; arT: number
   hyperV: number; arL: number; arY: number; arVL: number; arVY: number
+  // (23/12, o dono: "o pulo sempre cai na rampa certinho, com mais embalo") o pulo da beira
+  // é mirado: arSec = voando na seção (arL, arY a partir da borda do leito), arDur = quanto
+  // dura o voo, arV0 = a velocidade de quando saiu (o pouso devolve mais que isto)
+  arSec: boolean; arDur: number; arV0: number
 }
 export type Fase = "escolha" | "contagem" | "correndo" | "chegou" | "livre"
 export type Corrida = {
@@ -70,7 +74,7 @@ export function estadoInicial(onde: "largada" | "descida" | number = "largada"):
     pitch: 0, wPitch: 0, pitchChao: 0, rotAr: 0, parede: false, paredeT: 0, paredeMaxT: 0, trancoT: 0, gasNeutro: true,
     deriva: 0, drift: memDrift(), hyper: false, hyperT: 0, hyperD: 0, hyperLado: 0,
     muro: false, hp: 0, hv: 0, ht: 0, ex: 0, ez: 0, ux: 0, uy: 1, uz: 0, loop: false, loopD: 0, truque: null, fila: 0, truquesAr: 0, arT: 0,
-    hyperV: 0, arL: 0, arY: 0, arVL: 0, arVY: 0,
+    hyperV: 0, arL: 0, arY: 0, arVL: 0, arVY: 0, arSec: false, arDur: 0, arV0: 0,
   }
 }
 export function corridaInicial(fase: Fase, veiculo: Veiculo = "patins"): Corrida {
@@ -173,7 +177,7 @@ export function passo(s: Estado, e: Entrada, dt: number, V: Fisica, travado: boo
   if (s.hyper) { passoHyper(s, e, dt, V, agora); return }
   // (23/12) o half-pipe: na parede curva e no ar o drift fica parado (não quebra a corrente)
   if (s.ar || s.muro) {
-    if (s.ar) passoAr(s, e, dt, agora); else passoParede(s, e, dt, V, travado, agora)
+    if (s.ar) (s.arSec ? passoArSec : passoAr)(s, e, dt, agora); else passoParede(s, e, dt, V, travado, agora)
     s.dist += Math.hypot(s.vx, s.vz, s.vy) * dt
     s.iVolta = acompanhar(s.iVolta, s.x, s.z)
     return
@@ -247,12 +251,58 @@ function poseParede(s: Estado) {
   s.incl = 0
   if (Math.hypot(s.vx, s.vz) > 1) s.yaw = Math.atan2(s.vx, s.vz) + s.deriva
 }
-/** solta da parede (a beira sem impulso, ou o loop sem velocidade): sai no ar */
-function sairNoAr(s: Estado) {
+/**
+ * solta da parede (a beira sem impulso, ou o loop sem velocidade): sai no ar.
+ * (23/12) Da parede do rio (até a parede em pé), o voo é MIRADO na rampa: na seção,
+ * um arco que sobe e volta pra curva de baixo (HALFPIPE.pousoAlvo), sempre do
+ * mesmo lado; ao longo do túnel segue com o embalo. mira = false (uma boca, o teto
+ * do loop): o ar do mundo resolve
+ */
+function sairNoAr(s: Estado, mira = true) {
   poseParede(s)
-  const k = HALFPIPE.empurraAr
-  s.vx += s.ux * k; s.vy += s.uy * k; s.vz += s.uz * k
+  const H = HALFPIPE, q = embrulha(LEITO + s.hp)
   s.muro = false; s.loop = false; s.ar = true; s.arT = 0; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++
+  s.arV0 = Math.hypot(s.ht, s.hv)
+  if (mira && q > 0 && q <= A2 + 1e-6) {
+    const c = secao(q, SEC), alvo = secao(A0 + CURVA * H.pousoAlvo, { l: 0, y: 0, tl: 1, ty: 0 })
+    const T = Math.max(H.arMin, Math.min(H.arMax, (Math.max(0, s.hv) * c.ty + H.empurraAr) * 2 / G))
+    s.arSec = true; s.arDur = T
+    s.arL = c.l; s.arY = c.y
+    s.arVL = (alvo.l - c.l) / T; s.arVY = (alvo.y - c.y + 0.5 * G * T * T) / T
+    s.vy = s.arVY
+    return
+  }
+  s.arSec = false
+  const k = H.empurraAr
+  s.vx += s.ux * k; s.vy += s.uy * k; s.vz += s.uz * k
+}
+/** o pulo mirado, na seção: ao longo do túnel com ht, na seção o arco; pousa na rampa */
+function passoArSec(s: Estado, e: Entrada, dt: number, agora: number) {
+  s.arT += dt
+  if (e.pulo) tocarTruque(s)
+  passoTruques(s, dt)
+  s.arVY -= G * dt
+  s.arL += s.arVL * dt; s.arY += s.arVY * dt
+  s.ex += -s.nz * s.ht * dt; s.ez += s.nx * s.ht * dt
+  const qx = s.ex - s.nx * 0.5, qz = s.ez - s.nz * 0.5, o = ondeEsta(qx, qz)
+  if (Math.abs(o.e + 0.5) > 1.5 || o.nx * s.nx + o.nz * s.nz < 0.5) {
+    // a seção mudou de vez (uma boca): vira o ar do mundo, com a mesma velocidade
+    s.arSec = false; s.vx = -s.nz * s.ht + s.nx * s.arVL; s.vz = s.nx * s.ht + s.nz * s.arVL; s.vy = s.arVY
+    return
+  }
+  s.ex = qx - o.nx * o.e; s.ez = qz - o.nz * o.e; s.nx = o.nx; s.nz = o.nz; s.onde = o
+  const lx = s.arL - LEITO
+  s.x = s.ex + s.nx * lx; s.z = s.ez + s.nz * lx; s.y = s.arY
+  s.vx = -s.nz * s.ht + s.nx * s.arVL; s.vz = s.nx * s.ht + s.nz * s.arVL; s.vy = s.arVY
+  if (s.arT < s.arDur) return
+  // POUSOU NA RAMPA, de pé com a superfície, descendo; com MAIS embalo que na saída
+  const H = HALFPIPE, f = pouso(s, agora)
+  const vNovo = s.arV0 * (1 + H.bonusPouso) * f
+  s.hp = CURVA * H.pousoAlvo
+  const ht = Math.sign(s.ht || 1) * Math.min(Math.abs(s.ht) * (1 + H.bonusPouso) * f, vNovo * 0.98)
+  s.ht = ht; s.hv = -Math.sqrt(Math.max(0, vNovo * vNovo - ht * ht))
+  s.ar = false; s.arSec = false; s.arT = 0; s.muro = true
+  poseParede(s)
 }
 /** volta pro leito, na borda (lado = 1) ou na outra borda (lado = -1, depois do loop) */
 function voltarAoChao(s: Estado, l: number) {
@@ -273,16 +323,19 @@ function passoTruques(s: Estado, dt: number) {
   s.truque = r.tr
   if (r.fechou) { s.truquesAr++; s.total.manobras++; if (s.fila) { s.fila = 0; s.truque = { tipo: TRUQUES[s.truquesAr % TRUQUES.length], t: 0 } } }
 }
-/** pousou: a manobra no meio = torto (perde embalo, não cai); as limpas dão embalo. Devolve o fator da velocidade */
+/**
+ * pousou (23/12, o dono: "o player cai sempre certinho, com mais embalo quando acerta um
+ * pulo ou manobra, não diminui a velocidade"): sempre limpo, de pé. A manobra que ainda
+ * girava fecha no pouso (conta). Devolve o fator da velocidade (≥ 1): cada manobra soma
+ * bonusTruque (fração); o pulo em si soma bonusPouso (em passoArSec)
+ */
 function pouso(s: Estado, agora: number): number {
   s.total.pousos++
-  let f = 1
-  if (s.truque) { f = HALFPIPE.perdaTorto; s.total.tombos++; avisar(s, "pousou torto", agora, 1) }
-  else if (s.truquesAr > 0) {
-    const v = Math.hypot(s.vx, s.vz, s.vy) || 1
-    f = (v + HALFPIPE.bonusTruque * s.truquesAr) / v
-    avisar(s, s.truquesAr === 1 ? "MANOBRA!" : `${s.truquesAr} MANOBRAS!`, agora, 1.2)
-  }
+  if (s.truque) { s.truquesAr++; s.total.manobras++ }
+  const n = s.truquesAr + (s.fila ? 1 : 0)
+  if (s.fila) s.total.manobras++
+  const f = 1 + HALFPIPE.bonusTruque * n
+  avisar(s, n === 0 ? "PULO LIMPO" : n === 1 ? "MANOBRA!" : `${n} MANOBRAS!`, agora, 1.2)
   s.truque = null; s.fila = 0; s.truquesAr = 0
   return f
 }
@@ -316,7 +369,7 @@ export function passoParede(s: Estado, e: Entrada, dt: number, V: Fisica, travad
   // a borda do leito anda ao longo do túnel e se ajusta à curva do rio
   s.ex += -s.nz * s.ht * dt; s.ez += s.nx * s.ht * dt
   const qx = s.ex - s.nx * 0.5, qz = s.ez - s.nz * 0.5, o = ondeEsta(qx, qz)
-  if (Math.abs(o.e + 0.5) > 1.5 || o.nx * s.nx + o.nz * s.nz < 0.5) { sairNoAr(s); return } // a seção mudou de vez (uma boca): o ar resolve
+  if (Math.abs(o.e + 0.5) > 1.5 || o.nx * s.nx + o.nz * s.nz < 0.5) { sairNoAr(s, false); return } // a seção mudou de vez (uma boca): o ar resolve
   s.ex = qx - o.nx * o.e; s.ez = qz - o.nz * o.e; s.nx = o.nx; s.nz = o.nz; s.onde = o
   if (s.hp <= 0) { voltarAoChao(s, s.hp); return }
   if (s.hp >= PLOOP) {
@@ -391,7 +444,8 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
     if (!dentro(s.arL, s.arY)) {
       const p = perimetroDe(s.arL, s.arY), c = secao(p, SEC)
       const f = pouso(s, agora)
-      s.hyperLado = p; s.hyperV = (s.arVL * c.tl + s.arVY * c.ty) * f; s.ar = false; s.arT = 0
+      // (23/12) pousa limpo na rampa, descendo (a mira da saída garante a rampa)
+      s.hyperLado = p; s.hyperV = -Math.sign(p) * Math.abs(s.arVL * c.tl + s.arVY * c.ty) * f; s.ar = false; s.arT = 0
       l = c.l; y = c.y
     } else { l = s.arL; y = s.arY }
   } else {
@@ -420,7 +474,11 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
       // passou da beira sem impulso: o pulinho
       const k = H.empurraAr
       s.ar = true; s.arT = 0; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++
-      s.arL = c.l; s.arY = c.y; s.arVL = s.hyperV * c.tl - c.ty * k; s.arVY = s.hyperV * c.ty + c.tl * k
+      // (23/12) mirado: o arco volta pra curva de baixo do mesmo lado
+      const sg = Math.sign(p) || 1, alvo = secao(sg * (A0 + CURVA * H.pousoAlvo), { l: 0, y: 0, tl: 1, ty: 0 })
+      const T = Math.max(H.arMin, Math.min(H.arMax, (Math.abs(s.hyperV) * Math.abs(c.ty) + k) * 2 / G))
+      // um pouco antes do alvo no tempo T, pra o arco encostar na curva (o dentro() fecha o pouso)
+      s.arL = c.l; s.arY = c.y; s.arVL = (alvo.l * 1.04 - c.l) / T; s.arVY = (alvo.y - 0.3 - c.y + 0.5 * G * T * T) / T
     }
     s.hyperLado = p; l = c.l; y = c.y
   }
