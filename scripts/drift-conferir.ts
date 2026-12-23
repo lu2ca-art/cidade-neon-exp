@@ -94,7 +94,7 @@ for (const veic of ["patins", "bmx", "skate", "moto"] as const) {
     passo(s, Math.floor(i / 110) % 2 ? { ...E, dir: true } : { ...E, esq: true }, dt, V, false, i * dt)
     if (!s.ar) angMax = Math.max(angMax, Math.abs(s.deriva))
     if (s.drift.bom) { bomT += dt; if (s.muro) bomParede += dt }
-    if (!s.ar && !s.muro) v1 = Math.max(v1, Math.hypot(s.vx, s.vz)) // no chão (a parede troca embalo por altura)
+    if (!s.ar && s.y < 1.5) v1 = Math.max(v1, Math.hypot(s.vx, s.vz, s.vy)) // no fundo do tubo (a parede troca embalo por altura)
   }
   ok(angMax >= DRIFT.angMin && angMax <= DRIFT.angMax + 10 * GRAU, `${veic}: virando, a traseira solta (ângulo máx ${(angMax / GRAU).toFixed(0)}°)`)
   ok(bomT > 2 && bomParede > 0.1, `${veic}: o turbo do drift ligou ${bomT.toFixed(1)} s (${bomParede.toFixed(1)} s na parede curva)`)

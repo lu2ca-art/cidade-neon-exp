@@ -20,7 +20,7 @@ export function geoPortao(p: Portao): THREE.BufferGeometry {
   const pos: number[] = [], idx: number[] = []
   const tx = -p.lz, tz = p.lx // ao longo do túnel
   for (const s of [-1, 1]) {
-    const l = s * (LEITO + CURVA - 0.3), b = pos.length / 3
+    const l = s * (LEITO + Math.sqrt(Math.max(0, CURVA * CURVA - (ALTO - CURVA) ** 2)) - 0.15), b = pos.length / 3 // (23/12) rente ao tubo
     for (const [u, y] of [[-LARG, BAIXO], [LARG, BAIXO], [LARG, ALTO], [-LARG, ALTO]]) pos.push(p.x + p.lx * l + tx * u, y, p.z + p.lz * l + tz * u)
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
   }

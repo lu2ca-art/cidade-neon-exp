@@ -8,15 +8,14 @@
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import {
-  AVENIDAS, CURVA, COR_TORRE, LEITO, MEIA, MUROS, NOME_AVENIDA, NOME_SALAO, PORTA, SALOES, portaDoSalao, TETO, TORRE_R, TRECHOS_RIO, TREM,
+  AVENIDAS, CURVA, COR_TORRE, inicioTubo, LEITO, MEIA, MUROS, NOME_AVENIDA, NOME_SALAO, PORTA, SALOES, portaDoSalao, TETO, TORRE_R, TRECHOS_RIO, TREM,
   type Avenida, type Caixa, type P2, type Salao,
 } from "./mapa"
 import { GRAFITES } from "../grafite/grafites"
-import { HALFPIPE } from "./halfpipe"
+import { HALFPIPE, lateralEm } from "./halfpipe"
 import type { Grafite, TagLivre } from "../grafite/tipos"
 import { MAX_PAREDES } from "../grafite/paredes"
 
-const RT_TETO = HALFPIPE.raioTeto
 const BEIRA = 4 // a laje do teto pra fora da parede
 const ALTO_TORRE = 160
 
@@ -36,7 +35,6 @@ function meiaSecao(alto = TETO): Pf[] {
   s.push({ l: MEIA + BEIRA, y: alto, c: ALTO_COR })
   return s
 }
-const SECAO: Pf[] = (() => { const m = meiaSecao(); return [...m.slice(1).reverse().map((p) => ({ ...p, l: -p.l })), ...m] })()
 
 // a normal (pra esquerda) de uma linha em cada ponto
 function normais(pts: P2[]) {
@@ -58,8 +56,9 @@ function trecho(av: Avenida, folga: (s: Salao) => number) {
   return [k0, k1] as const
 }
 // a parede e o vidro do rio encostam na parede do salão (o raio dele)
-const folgaParede = (s: Salao) => Math.sqrt(s.r * s.r - MEIA * MEIA) - 1.5
-const folgaChao = (s: Salao) => s.r - CURVA
+// (23/12, o tubo) o tubo começa no pé da parede curva do salão (a boca é do tamanho dele)
+const folgaParede = (s: Salao) => inicioTubo(s)
+const folgaChao = (s: Salao) => inicioTubo(s)
 
 // uma "fita" ao longo de uma linha: de lateral l0 a l1, altura y0 a y1
 function fita(pts: P2[], nrm: P2[], k0: number, k1: number, l0: number, l1: number, y0: number, y1: number, cor: THREE.Color | ((k: number) => THREE.Color)) {
@@ -131,8 +130,9 @@ function bocas(s: Salao): number[] {
     .map((p) => Math.atan2(p.z - s.c.z, p.x - s.c.x))
 }
 // os arcos da parede do salão que não são boca de rio
+const meiaBoca = (s: Salao) => Math.asin(Math.min(1, MEIA / inicioTubo(s))) // (23/12) a boca do tubo no pé da parede
 function arcosDoSalao(s: Salao): [number, number][] {
-  const meia = Math.asin(Math.min(1, MEIA / s.r))
+  const meia = meiaBoca(s)
   const bs = bocas(s).sort((a, b) => a - b)
   if (!bs.length) return [[0, Math.PI * 2]]
   const arcos: [number, number][] = []
@@ -163,8 +163,9 @@ function paredeSalao(s: Salao) {
     geos.push(g)
   }
   // em cima de cada boca, a parede do salão fecha do teto do rio até o teto do salão
-  const meia = Math.asin(Math.min(1, MEIA / s.r))
-  for (const b of bocas(s)) geos.push(faixaCurva(s.c.x, s.c.z, s.r, b - meia, b + meia, TETO - 0.5, s.alto, ALTO_COR))
+  // (23/12, o tubo) no pé da parede, em cima do aro da boca
+  const meia = meiaBoca(s)
+  for (const b of bocas(s)) geos.push(faixaCurva(s.c.x, s.c.z, inicioTubo(s) - 0.05, b - meia, b + meia, TETO - 0.5, s.alto, ALTO_COR))
   return geos
 }
 
@@ -343,8 +344,8 @@ export function lugaresGrafite(): LugarGrafite[] {
   for (const av of AVENIDAS) {
     const nrm = NORMAIS[av.i], [ka, kb] = trecho(av, folgaParede)
     for (let k = ka + 20, lado = 1; k < kb - 20; k += 45, lado = -lado) {
-      const p = av.pts[k], n = nrm[k], d = lado * (MEIA - 0.06)
-      por({ x: p.x + n.x * d, y: CURVA + 3.6, z: p.z + n.z * d, nx: -n.x * lado, nz: -n.z * lado, av: av.i, k, w: 10, h: 5 })
+      const p = av.pts[k], n = nrm[k], d = lado * (lateralEm(CURVA + 2.5) - 0.08) // (23/12) no meio da parede do tubo
+      por({ x: p.x + n.x * d, y: CURVA, z: p.z + n.z * d, nx: -n.x * lado, nz: -n.z * lado, av: av.i, k, w: 10, h: 5 })
     }
   }
   // no salão do grafite: a parede inteira, em duas fileiras, e os muros das trincheiras
@@ -445,20 +446,25 @@ export const PLANTAS = { cada: 0.45, porPasso: 2, alturaMin: 0.18, alturaMax: 0.
 const PL_PE = C("#06281f"), PL_PONTA = [C("#5dffc8"), C("#7dffb0"), C("#4de0ff"), C("#b78cff")]
 const alturaCurva = (e: number) => (e <= 0 ? 0 : CURVA - Math.sqrt(Math.max(0, CURVA * CURVA - e * e)))
 function plantasDaBorda(pts: P2[], nrm: P2[], k0: number, k1: number, lado: number, seed: number, L: Camadas) {
-  // o musgo: uma fita da beira do leito até um pouco da curva
-  L.plantas.push(fita(pts, nrm, k0, k1, lado * (LEITO - PLANTAS.faixa * 0.5), lado * (LEITO + PLANTAS.faixa * 0.6), 0.025, alturaCurva(PLANTAS.faixa * 0.6) + 0.025, PL_PE.clone().multiplyScalar(1.6)))
+  // (23/12, o tubo) na borda da faixa do chão (A_CHAO), do lado "lado": a = o ângulo no tubo
+  const A = (e: number) => lado * (A_CHAO + e / CURVA)
+  // o musgo: uma fita rente à parede, um pouco pra cada lado da borda
+  const a0 = A(-PLANTAS.faixa * 0.5), a1 = A(PLANTAS.faixa * 0.6), f = 0.025
+  L.plantas.push(fita(pts, nrm, k0, k1, tuboL(a0, CURVA - f), tuboL(a1, CURVA - f), tuboY(a0, CURVA - f), tuboY(a1, CURVA - f), PL_PE.clone().multiplyScalar(1.6)))
   const pos: number[] = [], col: number[] = []
   for (let k = k0; k < k1; k++) {
     const a = pts[k], b = pts[k + 1], n = nrm[k], dx = b.x - a.x, dz = b.z - a.z, comp = Math.hypot(dx, dz) || 1
     const m = Math.round(comp / PLANTAS.cada) * PLANTAS.porPasso
     for (let j = 0; j < m; j++) {
       const r = rnd(seed * 7717 + k * 131 + j * 17)
-      const f = r(), e = (r() - 0.45) * PLANTAS.faixa, l = lado * (LEITO + e)
-      const x = a.x + dx * f + n.x * l, z = a.z + dz * f + n.z * l, y = alturaCurva(e) + 0.01
+      const fr = r(), ang = A((r() - 0.45) * PLANTAS.faixa), l = tuboL(ang, CURVA - 0.01), y = tuboY(ang, CURVA - 0.01)
+      const x = a.x + dx * fr + n.x * l, z = a.z + dz * fr + n.z * l
+      // cresce pra dentro do tubo (a normal da parede ali) com uma inclinação sorteada
+      const il = -Math.sin(ang), iy = Math.cos(ang)
       const h = PLANTAS.alturaMin + r() * (PLANTAS.alturaMax - PLANTAS.alturaMin), w = 0.05 + r() * 0.06
-      const ang = r() * Math.PI * 2, cx = Math.cos(ang) * w, cz = Math.sin(ang) * w
-      const inc = (r() - 0.5) * 0.5 - lado * 0.15, tx = x + n.x * inc * h, tz = z + n.z * inc * h
-      pos.push(x - cx, y, z - cz, x + cx, y, z + cz, tx, y + h, tz)
+      const giro = r() * Math.PI * 2, cx = Math.cos(giro) * w, cz = Math.sin(giro) * w
+      const inc = (r() - 0.5) * 0.5, tl = (il + iy * inc) * h, ty = (iy - il * inc) * h
+      pos.push(x - cx, y, z - cz, x + cx, y, z + cz, x + n.x * tl, y + ty, z + n.z * tl)
       const pt = PL_PONTA[Math.floor(r() * PL_PONTA.length)]
       col.push(PL_PE.r, PL_PE.g, PL_PE.b, PL_PE.r, PL_PE.g, PL_PE.b, pt.r, pt.g, pt.b)
     }
@@ -468,7 +474,47 @@ function plantasDaBorda(pts: P2[], nrm: P2[], k0: number, k1: number, lado: numb
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3))
   L.plantas.push(g)
 }
+export const LAMPADA_Y = CURVA + 3 // (23/12) as lâmpadas do tubo, 3 m acima do meio da parede
 const QUENTE = C("#ffcf8a"), BRANCO = C("#ffffff")
+
+// ── O TUBO (23/12, o dono: "o túnel tem que ser cilíndrico; suaviza tudo") ──
+// a seção é um círculo de raio CURVA com o centro a CURVA do chão; α = o ângulo a
+// partir do fundo (+ pro lado da normal). Cada faixa é UMA malha em grade (os
+// vértices são divididos entre os quadros vizinhos: a normal sai lisa, sem costura)
+const tuboL = (a: number, r = CURVA) => r * Math.sin(a)
+const tuboY = (a: number, r = CURVA) => CURVA - r * Math.cos(a)
+function casca(pts: P2[], nrm: P2[], k0: number, k1: number, a0: number, a1: number, seg: number, cor: THREE.Color | ((k: number) => THREE.Color), r = CURVA) {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], m = seg + 1
+  for (let k = k0; k <= k1; k++) {
+    const p = pts[k], n = nrm[k], c = typeof cor === "function" ? cor(k) : cor
+    for (let j = 0; j <= seg; j++) {
+      const a = a0 + ((a1 - a0) * j) / seg, l = tuboL(a, r)
+      pos.push(p.x + n.x * l, tuboY(a, r), p.z + n.z * l); col.push(c.r, c.g, c.b)
+    }
+    if (k < k1) { const b = (k - k0) * m; for (let j = 0; j < seg; j++) idx.push(b + j, b + m + j, b + j + 1, b + j + 1, b + m + j, b + m + j + 1) }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(idx)
+  return g
+}
+// o aro da boca: um quadrado 2·CURVA × 2·CURVA menos o círculo, em pé no começo do tubo
+// (fecha os cantos entre o tubo redondo e a abertura da parede do salão)
+function aroBoca(p: P2, n: P2, cor: THREE.Color, seg = 48) {
+  const pos: number[] = [], col: number[] = [], idx: number[] = []
+  for (let j = 0; j <= seg; j++) {
+    const a = (j / seg) * Math.PI * 2, dl = Math.sin(a), dy = -Math.cos(a), q = CURVA / Math.max(Math.abs(dl), Math.abs(dy))
+    for (const [l, y] of [[CURVA * dl, CURVA + CURVA * dy], [q * dl, CURVA + q * dy]]) { pos.push(p.x + n.x * l, y, p.z + n.z * l); col.push(cor.r, cor.g, cor.b) }
+    if (j < seg) { const b = j * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3) }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(idx)
+  return g
+}
+const A_CHAO = HALFPIPE.leitoAng, A_VIDRO = (2 * Math.PI) / 3 // o chão até 50°; do 120° pra cima, o vidro
 
 // um trecho de rio, de k0 a k1
 function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
@@ -476,22 +522,14 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
   const [ka, kb] = trecho(av, folgaParede), [kn0, kn1] = trecho(av, folgaChao)
   const lo = Math.max(k0, ka), hi = Math.min(k1, kb)
   if (hi > lo) {
-    // o concreto das paredes; (23/12, o dono: "uma pista limpa") o leito é uma fita
-    // só, sem as manchas em faixas: o shader dos cristais (ChaoCristal) pinta
-    for (let q = 0; q < SECAO.length - 1; q++) {
-      const a = SECAO[q], b = SECAO[q + 1], noLeito = Math.abs(a.l) <= LEITO && Math.abs(b.l) <= LEITO
-      if (!noLeito) L.concreto.push(fita(pts, nrm, lo, hi, a.l, b.l, a.y, b.y, a.c))
-    }
-    L.chao.push(fita(pts, nrm, lo, hi, -LEITO, LEITO, 0, 0, LEITO_COR))
-    // (23/12, o half-pipe) a curva de cima: a parede em pé vira o vidro arredondada (dá pra
-    // dar a volta pelo teto). Fica por dentro da quina de antes (que segue fechando as bocas)
-    for (const l of [-1, 1]) for (let j = 0; j < 6; j++) {
-      const a0 = (j / 6) * Math.PI / 2, a1 = ((j + 1) / 6) * Math.PI / 2, c0 = MEIA - RT_TETO
-      L.concreto.push(fita(pts, nrm, lo, hi, l * (c0 + RT_TETO * Math.cos(a0)), l * (c0 + RT_TETO * Math.cos(a1)), TETO - RT_TETO + RT_TETO * Math.sin(a0), TETO - RT_TETO + RT_TETO * Math.sin(a1), ALTO_COR))
-    }
-    // o vidro: o sol passa pela areia em manchas
+    // (23/12, o tubo) o chão (os cristais) no fundo, o concreto nas paredes, o vidro
+    // por cima (o sol passa pela areia em manchas): um círculo inteiro, liso
+    L.chao.push(casca(pts, nrm, lo, hi, -A_CHAO, A_CHAO, 14, LEITO_COR))
+    L.concreto.push(casca(pts, nrm, lo, hi, -A_VIDRO, -A_CHAO, 12, PAREDE_COR), casca(pts, nrm, lo, hi, A_CHAO, A_VIDRO, 12, PAREDE_COR))
     const sol = (k: number) => { const v = 0.5 + 0.5 * Math.sin(k * 0.07 + av.i) * Math.sin(k * 0.023 + 1.3); return C("#ff9a3c").multiplyScalar(0.02 + v * 0.07 + h3(av.i, k, 11) * 0.015) }
-    L.vidro.push(fita(pts, nrm, lo, hi, -MEIA, MEIA, TETO, TETO, sol))
+    L.vidro.push(casca(pts, nrm, lo, hi, A_VIDRO, 2 * Math.PI - A_VIDRO, 16, sol))
+    // o aro das duas bocas (só onde o trecho encosta no salão)
+    for (const k of [ka, kb]) if (k >= lo && k <= hi && k > 0 && k < pts.length - 1) L.concreto.push(aroBoca(pts[k], nrm[k], PAREDE_COR))
   }
   const nlo = Math.max(k0, kn0), nhi = Math.min(k1, kn1)
   if (nhi > nlo) for (const l of [-1, 1]) {
@@ -503,28 +541,28 @@ function trechoRio(av: Avenida, k0: number, k1: number, L: Camadas) {
   // as lâmpadas na parede em pé, de 16 em 16 m, alternando os lados
   for (let k = kn0 + 4, lado = 1; k < kn1 - 4; k += 8, lado = -lado) {
     if (k < k0 || k >= k1) continue
-    const p = pts[k], n = nrm[k], l = lado * (MEIA - 0.05)
-    L.neon.push(semUV(quadro(p.x + n.x * l, TETO * 0.62, p.z + n.z * l, -n.x * lado, -n.z * lado, 2.4, 0.45, QUENTE)))
+    const p = pts[k], n = nrm[k], l = lado * (lateralEm(LAMPADA_Y) - 0.06) // (23/12) rente ao tubo
+    L.neon.push(semUV(quadro(p.x + n.x * l, LAMPADA_Y, p.z + n.z * l, -n.x * lado, -n.z * lado, 2.4, 0.45, QUENTE)))
   }
   // (23/12, o dono: "tira os X da pista") as setas cruzadas no chão saíram
   // o nome do rio nas duas bocas, pendurado do vidro, de frente pra quem entra
   for (const [k, sentido] of [[ka + 6, 1], [kb - 6, -1]] as const) {
     if (k < k0 || k >= k1 || k <= 0 || k >= pts.length - 1) continue
     const p = pts[k], q = pts[k + sentido], fx = q.x - p.x, fz = q.z - p.z, f = Math.hypot(fx, fz)
-    L.atlas.push(quadro(p.x, TETO - 2, p.z, -fx / f, -fz / f, 14, 1.75, BRANCO, uvPlaca(PLACA_RIO(av.i))))
+    L.atlas.push(quadro(p.x, TETO - 3.5, p.z, -fx / f, -fz / f, 12, 1.5, BRANCO, uvPlaca(PLACA_RIO(av.i))))
   }
   // as raízes: mais perto das paredes (o meio fica livre pra câmera)
   for (let k = Math.max(ka, 10); k < Math.min(kb, pts.length - 10); k += 2) {
     if (k < k0 || k >= k1 || h3(av.i, k, 1) > 0.5) continue
     const r = rnd(av.i * 100003 + k), pt = pts[k], n = nrm[k]
-    const lado = r() < 0.5 ? -1 : 1, l = lado * (MEIA - RT_TETO - r() * 7) // (23/12) só no vidro (a curva de cima fica livre pro loop)
-    raiz(L.raizes, pt.x + n.x * l, pt.z + n.z * l, TETO, 2 + r() * 6.5, 0.8 + r() * 1.8, r)
+    const lado = r() < 0.5 ? -1 : 1, l = lado * r() * CURVA * 0.45 // (23/12, o tubo) pendem do vidro de cima
+    raiz(L.raizes, pt.x + n.x * l, pt.z + n.z * l, CURVA + Math.sqrt(CURVA * CURVA - l * l), 2 + r() * 5, 0.8 + r() * 1.5, r)
   }
   // a poeira no ar (a luz do vidro batendo)
   for (let k = Math.max(k0, ka); k < Math.min(k1, kb); k++) {
     if (h3(av.i, k, 5) > 0.45) continue
-    const r = rnd(av.i * 7919 + k * 31), p = pts[k], n = nrm[k], l = (r() - 0.5) * 2 * MEIA
-    L.poeira.push(p.x + n.x * l, 0.5 + r() * (TETO - 1), p.z + n.z * l)
+    const r = rnd(av.i * 7919 + k * 31), p = pts[k], n = nrm[k], a = r() * Math.PI * 2, d = Math.sqrt(r()) * (CURVA - 1)
+    L.poeira.push(p.x + n.x * Math.cos(a) * d, CURVA + Math.sin(a) * d, p.z + n.z * Math.cos(a) * d)
   }
 }
 
@@ -641,11 +679,17 @@ function porta(p: Caixa, L: Camadas) {
 
 function fundir(geos: THREE.BufferGeometry[], comUV = false, normais = false) {
   if (!geos.length) return null
+  // (23/12, "suaviza tudo") com normais: calcula em cada malha ainda indexada (os vértices
+  // divididos dão a normal lisa: o tubo não fica facetado) e só depois desdobra
   const lista = comUV
     ? geos.map((g) => { const x = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(x.attributes)) if (!["position", "color", "uv"].includes(k)) x.deleteAttribute(k); return x })
-    : geos.map(soPosCor)
+    : geos.map((g) => {
+      if (normais && !g.attributes.normal) g.computeVertexNormals()
+      const x = g.index ? g.toNonIndexed() : g
+      for (const k of Object.keys(x.attributes)) if (k !== "position" && k !== "color" && !(normais && k === "normal")) x.deleteAttribute(k)
+      return x
+    })
   const g = mergeGeometries(lista, false)!
-  if (normais) g.computeVertexNormals()
   g.computeBoundingSphere()
   return g
 }

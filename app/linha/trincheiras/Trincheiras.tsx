@@ -46,8 +46,8 @@ import {
 import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
-import { HALFPIPE, anguloTruque } from "./halfpipe"
-import { AVENIDAS, COR_TORRE, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
+import { BANDA, HALFPIPE, anguloTruque } from "./halfpipe"
+import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, ondeEsta, perfil } from "./mapa"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
@@ -83,6 +83,19 @@ const VER = NEVOA_LONGE + 20 // os pedaços mais longe que isto da câmera não 
 const BALANCO = { normal: 0.18, hyper: 0.95, mola: 16, amort: 1.4, agacha: 0.86, velHyper: 7 } as const
 const CAM_HYPER = { segue: 2.2, olha: 3.5, rola: 0.12 } as const
 const EIXO_Z = new THREE.Vector3(0, 0, 1)
+// (23/12, o tubo) a câmera fica dentro do tubo (folga m da parede); no salão, como antes
+function prenderNoTubo(v: THREE.Vector3, folga: number) {
+  const oc = ondeEsta(v.x, v.z)
+  if (oc.tipo === "praca") {
+    if (oc.e > 1.5) { v.x -= oc.nx * (oc.e - 1.5); v.z -= oc.nz * (oc.e - 1.5) }
+    v.y = Math.min(TETO - 1, Math.max(v.y, perfil(Math.min(oc.e, 1.5)).y + 1.4))
+    return
+  }
+  const d = oc.e + LEITO, dy = v.y - CURVA, r = Math.hypot(d, dy), lim = CURVA - folga
+  if (r <= lim) return
+  const k = lim / r
+  v.x -= oc.nx * (d - d * k); v.z -= oc.nz * (d - d * k); v.y = CURVA + dy * k
+}
 function nomeDe(o: Estado["onde"]) { return o.tipo === "praca" ? NOME_SALAO[o.i] : FINAL_VIVO.feito ? NOME_AVENIDA[o.i].replace("SECO ", "") : NOME_AVENIDA[o.i] }
 
 const PORTOES = [LARGADA, ...CHECKPOINTS, CHEGADA]
@@ -284,9 +297,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     // (23/12, o half-pipe) "em cima" do piloto é a normal da superfície (na parede, no teto)
     const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 2.4 + vc * 0.012 - wr * 0.9
     tmp.alvo.set(x - cx * longe + camU.x * alto, y + camU.y * alto, z - cz * longe + camU.z * alto)
-    const oc = ondeEsta(tmp.alvo.x, tmp.alvo.z)
-    if (oc.e > 1.5) { tmp.alvo.x -= oc.nx * (oc.e - 1.5); tmp.alvo.z -= oc.nz * (oc.e - 1.5) }
-    tmp.alvo.y = Math.min(TETO - 1, Math.max(tmp.alvo.y, perfil(Math.min(oc.e, 1.5)).y + 1.4))
+    prenderNoTubo(tmp.alvo, 1.4)
     tmp.olha.set(x + fx * 5 + camU.x * 1.3, y + camU.y * 1.3, z + fz * 5 + camU.z * 1.3)
     if (wr > 0) { const lf = CAM_ROTA.olha; tmp.olha.lerp(tmp.r.set(x + rx * lf, Math.max(y, ry) + 1.1, z + rz * lf), wr) }
     if (par) { tmp.alvo.set(par.x + par.nx * PAREDE_ABERTA.d, par.y, par.z + par.nz * PAREDE_ABERTA.d); tmp.olha.set(par.x, par.y, par.z) }
@@ -299,7 +310,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha : 12)))
     camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z)
     // (23/12, o loop) a câmera atrasada não sai pelo vidro nem pelo chão
-    camera.position.y = Math.max(0.6, Math.min(TETO - 1.2, camera.position.y)); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
+    prenderNoTubo(camera.position, 1.0); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
     if (s.hyper) camera.rotateZ(balanco.current.a * CAM_HYPER.rola) // inclina de leve junto com o balanço
     // só os pedaços perto da câmera desenham (o resto já sumiu na névoa)
     for (let i = 0; i < pedacos.length; i++) {
@@ -538,7 +549,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const recalcular = () => {
     // (23/12, o half-pipe) na parede e no ar, um dedo só vira depois de HALFPIPE.toqueMax
     // (antes disso pode ser o toque da manobra / do loop); no chão vira na hora
-    const s = st.current, agora = performance.now(), solto = s.muro || s.ar || (s.hyper && Math.abs(s.hyperLado) > LEITO)
+    const s = st.current, agora = performance.now(), solto = s.muro || s.ar || (s.hyper && Math.abs(s.hyperLado) > BANDA)
     const l = [...toques.current.values()].filter((q) => !solto || agora - q.t0 >= HALFPIPE.toqueMax * 1000).map((q) => q.lado)
     entrada.current = entradaControle(l.includes("esq"), l.includes("dir"), teclas.current, Math.hypot(st.current.vx, st.current.vz), memToque.current)
   }

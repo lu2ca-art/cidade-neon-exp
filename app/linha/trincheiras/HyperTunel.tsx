@@ -21,7 +21,8 @@ import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import { BRISA, ESCURO, SONHO, apagou, passoBrisa, suave } from "../brisa/brisa"
 import { L_VOLTA, naVolta, type Pose } from "./corrida"
-import { CURVA, LEITO, MEIA, TETO } from "./mapa"
+import { CURVA } from "./mapa"
+import { LAMPADA_Y } from "./geo"
 import { HALFPIPE } from "./halfpipe"
 
 export const HT = {
@@ -46,32 +47,35 @@ export const HT = {
 // o vidro, até a outra): pontos (lado, altura) e S = metros ao longo do perfil,
 // 0 no meio do teto (negativo à esquerda)
 // (23/12, o half-pipe) a parede em pé vira o vidro por uma curva de cima (HALFPIPE.raioTeto)
-const RT = HALFPIPE.raioTeto
-const MARCA = { quina: 0, curva: 0 } // os índices: o começo do vidro (à direita) e o pé da parede em pé (à direita)
+// (23/12, o dono: "o túnel tem que ser cilíndrico") o perfil é o círculo do tubo:
+// da borda esquerda da faixa do chão, subindo pela esquerda, por cima, descendo pela
+// direita até a borda direita da faixa (o fim do "tubo" do shader) e, rente ao chão,
+// a faixa do chão de volta (os cristais e as plantas nas bordas)
+const MARCA = { quina: 0, curva: 0 } // os índices: o começo do vidro (à direita) e o meio da parede (à direita)
+const AB = HALFPIPE.leitoAng
 const PERFIL: { l: number; y: number; s: number }[] = (() => {
-  const W = MEIA - HT.folga, T = TETO - HT.folga, rt = RT - HT.folga, pts: { l: number; y: number }[] = []
-  for (let i = 0; i <= 4; i++) { const a = -Math.PI / 2 + (i / 4) * Math.PI / 2; pts.push({ l: -(LEITO + Math.cos(a) * (CURVA - HT.folga)), y: CURVA + Math.sin(a) * (CURVA - HT.folga) }) }
-  for (let i = 1; i <= 2; i++) pts.push({ l: -W, y: CURVA + (TETO - RT - CURVA) * (i / 2) })
-  for (let i = 1; i <= 4; i++) { const a = Math.PI - (i / 4) * Math.PI / 2; pts.push({ l: -(MEIA - RT) + Math.cos(a) * rt, y: TETO - RT + Math.sin(a) * rt }) }
-  for (let i = 1; i <= 6; i++) pts.push({ l: -(MEIA - RT) + 2 * (MEIA - RT) * (i / 6), y: T })
-  MARCA.quina = pts.length - 1
-  for (let i = 1; i <= 4; i++) { const a = Math.PI / 2 - (i / 4) * Math.PI / 2; pts.push({ l: MEIA - RT + Math.cos(a) * rt, y: TETO - RT + Math.sin(a) * rt }) }
-  for (let i = 1; i >= 0; i--) pts.push({ l: W, y: CURVA + (TETO - RT - CURVA) * (i / 2) })
-  MARCA.curva = pts.length - 1
-  for (let i = 3; i >= 0; i--) { const a = -Math.PI / 2 + (i / 4) * Math.PI / 2; pts.push({ l: LEITO + Math.cos(a) * (CURVA - HT.folga), y: CURVA + Math.sin(a) * (CURVA - HT.folga) }) }
+  const R = CURVA - HT.folga, pts: { l: number; y: number }[] = []
+  const em = (a: number, r = R) => pts.push({ l: r * Math.sin(a), y: CURVA - r * Math.cos(a) })
+  const nLado = 24
+  for (let i = 0; i <= nLado; i++) em(-AB - (Math.PI - AB) * (i / nLado)) // a esquerda, do chão até o alto
+  let melhorQ = 9, melhorC = 9
+  for (let i = 1; i <= nLado; i++) {
+    const a = Math.PI - (Math.PI - AB) * (i / nLado); em(a)
+    if (Math.abs(a - (2 * Math.PI) / 3) < melhorQ) { melhorQ = Math.abs(a - (2 * Math.PI) / 3); MARCA.quina = pts.length - 1 }
+    if (Math.abs(a - Math.PI / 2) < melhorC) { melhorC = Math.abs(a - Math.PI / 2); MARCA.curva = pts.length - 1 }
+  }
   const nTubo = pts.length
-  // (23/12) o leito também (os cristais e as plantas das bordas): da borda direita à esquerda, rente ao chão
-  for (let i = 1; i <= 8; i++) pts.push({ l: LEITO - (2 * LEITO) * (i / 8), y: 0.06 })
+  for (let i = 1; i <= 12; i++) em(AB - 2 * AB * (i / 12), CURVA - 0.06)
   let acc = 0
   const r = pts.map((p, i) => { if (i) acc += Math.hypot(p.l - pts[i - 1].l, p.y - pts[i - 1].y); return { ...p, s: acc } })
   const meio = r[nTubo - 1].s / 2
   return r.map((p) => ({ ...p, s: p.s - meio }))
 })()
-const S_FIM = PERFIL[PERFIL.length - 1].s // a borda esquerda, pelo leito
-const S_MAX = S_FIM - 2 * LEITO // a borda direita do leito (o fim do tubo)
-const S_QUINA = PERFIL[MARCA.quina].s // onde o vidro vira a curva de cima
-const S_CURVA = PERFIL[MARCA.curva].s // onde a parede em pé vira a curva de baixo
-const S_LAMPADA = S_CURVA - (TETO * 0.62 - CURVA) // as lâmpadas da parede (geo.ts: TETO × 0,62)
+const S_FIM = PERFIL[PERFIL.length - 1].s // a borda esquerda, pela faixa do chão
+const S_MAX = PERFIL[PERFIL.length - 13].s // a borda direita da faixa do chão (o fim do tubo)
+const S_QUINA = PERFIL[MARCA.quina].s // onde o vidro começa
+const S_CURVA = PERFIL[MARCA.curva].s // o meio da parede (a linha neon)
+const S_LAMPADA = S_CURVA - (CURVA - HT.folga) * Math.asin(Math.min(1, (LAMPADA_Y - CURVA) / CURVA)) // as lâmpadas (geo.ts: LAMPADA_Y)
 
 const VERT = /* glsl */ `
 attribute vec3 aHT; // x: metro da volta (preso no mundo), y: S no perfil, z: metro em relação ao piloto

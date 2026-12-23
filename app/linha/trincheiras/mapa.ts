@@ -30,11 +30,15 @@ import { LAGO } from "../disco/historia"
 export type P2 = { x: number; z: number }
 
 // medidas (metros). Antes: leito 8, curva 5,5, teto 11 (16 m de chão, 27 de parede a parede)
-export const LEITO = 13 // meia largura do leito plano (26 m de chão)
-export const CURVA = 7 // raio do meio-tubo da parede
-export const MEIA = LEITO + CURVA // meia largura de parede a parede (40 m)
+// (23/12, o dono: "o túnel tem que ser cilíndrico") o rio é um TUBO: a seção é um
+// círculo de raio CURVA (o chão, as paredes e o teto são uma volta só, dá pra andar
+// nela inteira). LEITO = 0: não há mais chão plano no rio (os salões seguem com chão
+// plano e a parede curva de raio CURVA em volta)
+export const LEITO = 0 // meia largura do leito plano (o tubo não tem)
+export const CURVA = 15 // raio do tubo (30 m de diâmetro)
+export const MEIA = LEITO + CURVA // meia largura de parede a parede (15 m)
 export const SUBIDA_MAX = CURVA - 0.35 // até onde dá pra subir na parede (depois é em pé)
-export const TETO = 22 // altura do vidro nos rios (nos salões, cada um tem o seu)
+export const TETO = 2 * CURVA // o alto do tubo (30 m; nos salões, cada um tem o seu)
 export const TORRE_R = 6 // raio da torre
 export const TORRE_DESVIO = 26 // a torre fica no fundo do salão, pra fora do mapa
 export const R_MAPA = 640 // do centro do pentágono até cada salão da volta
@@ -58,13 +62,13 @@ const entre = (a: P2, b: P2): P2 => { const m = unit(a.x + b.x, a.z + b.z), r = 
 // principal); as outras duas bocas entram no fim
 const B_PRINC = LAGO.bocas.principal, B_OUTRAS = [0, 1, 2].filter((n) => n !== B_PRINC)
 const SALOES_BASE: { tipo: TipoSalao; nome: string; c: P2; r: number; alto: number }[] = [
-  { tipo: "torre", nome: "TORRE 1 · TÚNEIS", c: torreN(0), r: 48, alto: 32 },
+  { tipo: "torre", nome: "TORRE 1 · TÚNEIS", c: torreN(0), r: 48, alto: 36 },
   { tipo: "metro", nome: "SALÃO DO METRÔ", c: entre(bocaN(0), torreN(2)), r: 100, alto: 42 },
-  { tipo: "torre", nome: "TORRE 2", c: torreN(1), r: 46, alto: 30 },
+  { tipo: "torre", nome: "TORRE 2", c: torreN(1), r: 46, alto: 36 },
   { tipo: "grafite", nome: "SALÃO DO GRAFITE", c: entre(bocaN(1), torreN(0)), r: 88, alto: 38 },
-  { tipo: "torre", nome: "TORRE 3", c: torreN(2), r: 46, alto: 30 },
-  { tipo: "descida", nome: `A DESCIDA · BOCA ${B_PRINC + 1}`, c: bocaN(B_PRINC), r: 36, alto: 26 },
-  ...B_OUTRAS.map((n) => ({ tipo: "descida" as const, nome: `BOCA ${n + 1}`, c: bocaN(n), r: 36, alto: 26 })),
+  { tipo: "torre", nome: "TORRE 3", c: torreN(2), r: 46, alto: 36 },
+  { tipo: "descida", nome: `A DESCIDA · BOCA ${B_PRINC + 1}`, c: bocaN(B_PRINC), r: 36, alto: 34 },
+  ...B_OUTRAS.map((n) => ({ tipo: "descida" as const, nome: `BOCA ${n + 1}`, c: bocaN(n), r: 36, alto: 34 })),
 ]
 export const SALOES: Salao[] = SALOES_BASE.map((b, i) => {
   // (21/12) a porta de cada boca fica do lado do centro (o cano sai pro lago seco)
@@ -103,7 +107,7 @@ const desvio = (t: number, amp: number, fase: number) => amp * Math.sin(Math.PI 
 // mesma (os pontos quebrados). Agora: a curva nunca fecha mais que RAIO_MIN (a
 // amplitude da serpente encolhe até caber) e os pontos ficam a PASSO m exatos uns
 // dos outros (reamostrada pelo comprimento numa linha densa), sem degrau nas emendas
-export const RAIO_MIN = 48 // m: o menor raio de curva da linha do meio (> 3× a meia largura do tubo)
+export const RAIO_MIN = 48 // m: o menor raio de curva da linha do meio (> 3× o raio do tubo)
 function linhaRio(a: P2, c: P2, amp: number, fase: number, densa = 0.25): P2[] {
   const dx = c.x - a.x, dz = c.z - a.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux
   const n = Math.ceil(L / densa), out: P2[] = []
@@ -189,7 +193,8 @@ export function perfil(e: number): { y: number; incl: number } {
 // onde o ponto está: "e" é quanto passou do leito (<= 0: no chão plano; > 0:
 // subindo a parede), (nx, nz) aponta pra fora (pra parede), e "onde" diz se é
 // um salão ("praca") ou um rio ("avenida"), e "s", quantos metros dele
-export type Onde = { e: number; nx: number; nz: number; tipo: "praca" | "avenida"; i: number; s: number }
+// (23/12, o tubo) no rio: (px, pz) o ponto da linha do meio mais perto e (tx, tz) o rumo dela
+export type Onde = { e: number; nx: number; nz: number; tipo: "praca" | "avenida"; i: number; s: number; px?: number; pz?: number; tx?: number; tz?: number }
 
 const PERTO = MEIA + 40 // a folga da caixa de cada trecho
 function rioMaisPerto(a: Avenida, x: number, z: number, ka: number, kb: number, melhor: Onde): Onde {
@@ -204,7 +209,9 @@ function rioMaisPerto(a: Avenida, x: number, z: number, ka: number, kb: number, 
     if (d2 < best.d2) best = { d2, px, pz, k, f }
   }
   const d = Math.sqrt(best.d2) || 1e-6, e = d - LEITO
-  return e < melhor.e ? { e, nx: (x - best.px) / d, nz: (z - best.pz) / d, tipo: "avenida", i: a.i, s: (best.k + best.f) * PASSO } : melhor
+  if (!(e < melhor.e)) return melhor
+  const sx = p[best.k + 1].x - p[best.k].x, sz = p[best.k + 1].z - p[best.k].z, sl = Math.hypot(sx, sz) || 1
+  return { e, nx: (x - best.px) / d, nz: (z - best.pz) / d, tipo: "avenida", i: a.i, s: (best.k + best.f) * PASSO, px: best.px, pz: best.pz, tx: sx / sl, tz: sz / sl }
 }
 
 export function ondeEsta(x: number, z: number): Onde {
@@ -212,9 +219,13 @@ export function ondeEsta(x: number, z: number): Onde {
   // os salões (um círculo; a torre e o trem são obstáculos à parte)
   for (const t of SALOES) {
     const dx = x - t.c.x, dz = z - t.c.z, r = Math.hypot(dx, dz) || 1e-6
+    // (23/12, o tubo) do começo do tubo pra fora, quem manda é o rio (e = Infinity aqui
+    // deixa o rio ganhar; se não houver rio perto, a parede do salão segue valendo)
     const e = r - (t.r - CURVA)
     if (e < melhor.e) melhor = { e, nx: dx / r, nz: dz / r, tipo: "praca", i: t.i, s: 0 }
   }
+  const salao = melhor
+  if (salao.e > -0.5) melhor = { ...salao, e: Infinity }
   // os rios: só os trechos em volta do ponto (de 4 em 4 e refina)
   let achou = false
   for (const tr of TRECHOS_RIO) {
@@ -225,8 +236,13 @@ export function ondeEsta(x: number, z: number): Onde {
   }
   // longe de tudo (a câmera, um teste): procura em todos
   if (!achou) for (const a of AVENIDAS) melhor = rioMaisPerto(a, x, z, 0, a.pts.length - 1, melhor)
+  // fora do corredor do rio (passou do raio do tubo) volta pra parede do salão
+  if (melhor.tipo === "avenida" && melhor.e > CURVA && salao.e !== Infinity && salao.e < melhor.e) return salao
+  if (melhor.e === Infinity) return salao
   return melhor
 }
+/** (23/12, o tubo) onde o tubo de um rio começa, a partir do meio do salão (o pé da parede curva) */
+export const inicioTubo = (s: Salao) => s.r - CURVA - 0.5
 
 // ── os obstáculos: as torres (redondas) e o trem parado no salão do metrô (uma caixa) ──
 export type Caixa = { c: P2; ax: number; az: number; meioC: number; meioL: number; alto: number }

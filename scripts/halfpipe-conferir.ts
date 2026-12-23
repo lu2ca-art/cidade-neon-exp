@@ -1,6 +1,6 @@
 // confere o half-pipe dos túneis (23/12, halfpipe.ts + fisica.ts), sem desenhar:
 // bun scripts/halfpipe-conferir.ts (sai com código 1 se algo falhar)
-import { A1, HALFPIPE, PH, PLOOP, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
+import { A1, BANDA, HALFPIPE, PH, PLOOP, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
 import { estadoInicial, passo, type Entrada, type Estado } from "../app/linha/trincheiras/fisica"
 import { FISICA } from "../app/linha/trincheiras/corrida"
 import { AVENIDAS, LEITO, MEIA, RAIO_MIN, SALOES, TETO, ondeEsta, raioMinimo } from "../app/linha/trincheiras/mapa"
@@ -74,17 +74,18 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
 {
   const s = piloto(48, 1.2)
   s.drift.t = 7.5; s.drift.fora = 0
-  let tocou = false, yMax = 0, hpMax = 0, voltou = false, ar = false
+  // (23/12, o tubo) a volta inteira pelo círculo, de volta ao fundo
+  let tocou = false, yMax = 0, loopD = 0, voltou = false, ar = false, pegou = false
   for (let i = 0; i < 120 * 8 && !voltou; i++) {
-    const e = s.muro && !tocou ? TOQUE : ENT
+    const e = s.muro && !tocou && Math.abs(s.hp) > 2 ? TOQUE : ENT
     if (e.pulo) tocou = true
     passo(s, e, dt, V, false, i * dt)
-    yMax = Math.max(yMax, s.y); if (s.muro) hpMax = Math.max(hpMax, s.hp); if (s.ar) ar = true
-    if (tocou && !s.muro && !s.ar) voltou = true
+    yMax = Math.max(yMax, s.y); if (s.loop) { pegou = true; loopD = s.loopD } if (s.ar) ar = true
+    if (pegou && !s.loop && !s.ar && s.y < 1) voltou = true
   }
-  ok(tocou && hpMax >= PLOOP - 0.5, `rápido (48 m/s) + toque: deu a volta inteira (${hpMax.toFixed(1)} de ${PLOOP.toFixed(1)} m de perímetro)`)
+  ok(tocou && loopD >= PLOOP - 2 * BANDA, `rápido (48 m/s) + toque: deu a volta inteira no tubo (${loopD.toFixed(1)} m de ${PLOOP.toFixed(1)} de perímetro)`)
   ok(yMax > TETO - 0.5, `passou pelo vidro do teto (y máx ${yMax.toFixed(1)} m)`)
-  ok(voltou && !ar && s.y === 0, "voltou pro leito, de pé, sem cair")
+  ok(voltou && !ar, "voltou pro fundo do tubo, de pé, sem cair")
   ok(s.drift.t >= 7.5, `a corrente do drift não quebrou no loop (t = ${s.drift.t} s)`)
 }
 // 3. rápido sem o toque: não gruda (o loop precisa do toque), sai no ar na beira
@@ -101,8 +102,8 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   let subiu = false, voltou = false, ar = false, yMax = 0
   for (let i = 0; i < 120 * 6; i++) {
     passo(s, ENT, dt, V, false, i * dt)
-    if (s.muro) subiu = true; if (s.ar) ar = true; yMax = Math.max(yMax, s.y)
-    if (subiu && !s.muro && !s.ar) { voltou = true; break }
+    if (s.y > 0.5) subiu = true; if (s.ar) ar = true; yMax = Math.max(yMax, s.y)
+    if (subiu && s.y < 0.1 && !s.ar) { voltou = true; break }
   }
   ok(subiu && voltou && !ar, `devagar (12 m/s): subiu a curva (até ${yMax.toFixed(2)} m) e voltou pro leito, sem voar`)
 }
@@ -169,7 +170,7 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
       if (tinha && !s.ar) {
         pousou = true; total++
         const c = secao(LEITO + s.hp)
-        if (s.muro && s.hp > 0 && LEITO + s.hp < A1) naRampa++
+        if (s.muro && Math.abs(s.hp) > 0 && LEITO + Math.abs(s.hp) < A1) naRampa++
         if (Math.abs(s.uy - c.tl) < 1e-6 && s.uy > 0.3) dePe++
         const vDepois = Math.hypot(s.ht, s.hv)
         piorGanho = Math.min(piorGanho, vDepois / vSaiu)

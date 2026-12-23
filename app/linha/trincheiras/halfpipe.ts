@@ -20,7 +20,8 @@
 import { CURVA, LEITO, MEIA, TETO } from "./mapa"
 
 export const HALFPIPE = {
-  raioTeto: 6, // m: a curva de cima (a parede em pé vira o vidro do teto)
+  raioTeto: CURVA, // m: a curva de cima (23/12, o tubo: o mesmo raio da de baixo = um círculo)
+  leitoAng: (50 * Math.PI) / 180, // rad: a faixa do chão (os cristais), do fundo do tubo até as plantas, de cada lado
   gCurva: 0.75, // × G: subindo a curva de baixo, a gravidade puxa assim pro leito
   gLoop: 0.35, // × G: grudado no loop, a gravidade pesa só isto (o arcade)
   vLoop: 40, // m/s (144 km/h): o loop só pega acima disto (precisa de drift)
@@ -53,6 +54,10 @@ export const A2 = A1 + (TETO - R - RT) // o fim da parede em pé
 export const A3 = A2 + (Math.PI * RT) / 2 // o começo do vidro
 export const PH = A3 + (MEIA - RT) // o meio do vidro (meio perímetro)
 export const PLOOP = 2 * PH - 2 * LEITO // da borda do leito, a volta inteira até a outra borda
+/** (23/12, o tubo) a faixa do chão, em metros de perímetro de cada lado do fundo (o "leito" do tubo) */
+export const BANDA = LEITO + CURVA * HALFPIPE.leitoAng
+/** a lateral de um ponto do tubo na altura y (o lado de dentro da parede) */
+export const lateralEm = (y: number) => LEITO + Math.sqrt(Math.max(0, CURVA * CURVA - (y - CURVA) ** 2))
 
 export type Ponto = { l: number; y: number; tl: number; ty: number }
 function meia(p: number, o: Ponto): Ponto {

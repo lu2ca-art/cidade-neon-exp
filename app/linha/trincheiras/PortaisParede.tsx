@@ -144,9 +144,9 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
         const pf = PORTAIS_FLASHBACK[qual], mat = mats[vaga]
         // presos na parede em pé, de um lado ou do outro, numa altura sorteada
         const lado = hash(k * 3.17) < 0.5 ? -1 : 1
-        const yc = CURVA + (TETO - CURVA) * (0.38 + hash(k * 4.41) * 0.24)
+        const yc = CURVA + (hash(k * 4.41) - 0.5) * 4 // (23/12, o tubo) perto do meio da parede, onde ela fica em pé
         naVolta(d + rel, 0, P)
-        const w = MEIA - HT.folga - 0.08
+        const w = Math.sqrt(Math.max(0, MEIA * MEIA - (Math.abs(yc - CURVA) + 2) ** 2)) - HT.folga - 0.08
         m.position.set(P.x + P.nx * lado * w, P.y + yc, P.z + P.nz * lado * w)
         tmp.z.set(-P.nx * lado, 0, -P.nz * lado) // olha pra dentro do túnel
         tmp.x.crossVectors(tmp.y, tmp.z)
