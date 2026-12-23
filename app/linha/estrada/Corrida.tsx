@@ -163,6 +163,7 @@ import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
 import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave, type Pista } from "./pista"
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
+import { IMPULSO, ImpulsoEM } from "./ImpulsoEM"
 import { aplicaPitch, embaloDoPouso, passoPitch, pisoPlaneio } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
@@ -6597,6 +6598,14 @@ function CenaBase({
     car.quaternion.multiply(tmp.qYaw).multiply(tmp.qRoll)
     if (vivo) car.position.set(j.wx!, j.y + 0.02, j.wz!)
     else car.position.set(a.x - a.tz * j.x * cb, j.y + 0.02, a.z + a.tx * j.x * cb)
+    // (24/12) o impulso eletromagnético embaixo de quem levita no propulsor (ImpulsoEM.tsx)
+    {
+      const pI = combRef.current.aqui ?? car.position
+      IMPULSO.ativo = !!j.ar && !!j.propulsou && !cine
+      IMPULSO.x = pI.x; IMPULSO.y = pI.y; IMPULSO.z = pI.z
+      IMPULSO.chao = "disco" in M ? (M as MundoDisco).chaoEm(pI.x, pI.z) : pI.y - 20
+      IMPULSO.forca = input.current.propulsor ? 1 : 0.45
+    }
     {
       const cb2 = combRef.current
       if (cb2.patins && !cb2.parada && !cb2.semKombi) cb2.parada = { pos: car.position.clone(), quat: car.quaternion.clone(), via: j.via, u: j.u, x: j.x }
@@ -7757,6 +7766,7 @@ function CenaBase({
 
       {/* a Kombi que ficou sem gasolina, esperando o galão */}
       <group ref={kombiParada} visible={false}>{vModelo ? <VeiculoModelo v={vModelo} /> : <Kombi222 turbo={kParadaT} velocidade={kParadaZero} esterco={kParadaZero} />}</group>
+      {"disco" in M && <ImpulsoEM />}
       <group ref={carro}>
         <group ref={corpoK}>
           {/* a Kombi de verdade (escaneada); enquanto carrega, ou se falhar
