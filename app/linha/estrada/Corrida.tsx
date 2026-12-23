@@ -127,6 +127,7 @@ import { RuinasSuburbio } from "./RuinasSuburbio"
 import { ruinasNoMundo } from "./ruinas"
 import { casasDoAnel } from "./casasAnel"
 import { MAPA_SO_CRATERA } from "./mapaCratera"
+import { Pieres } from "./Pieres"
 import { CasasAnel } from "./DesenhoCasasAnel"
 import { KombiHerbal } from "./KombiHerbal"
 import { Capa } from "../capa"
@@ -7436,6 +7437,8 @@ function CenaBase({
       {/* (23/12) com MAPA_SO_CRATERA as ruínas (e a gente na rua delas, VidaSuburbio) saem; a corrida de rua fica */}
       {"disco" in M && <Perto nome="ruínas" raio={SUBURBIO.r + 700} pontos={pertoDe.ruinas}>{!MAPA_SO_CRATERA && <Seguro nome="ruínas"><Suspense fallback={null}><RuinasSuburbio M={M as MundoDisco} hora={horaCeuRef} /></Suspense></Seguro>}<Seguro nome="corrida de rua"><CorridaRuaCena chao={(M as MundoDisco).chaoEm} jogo={jogo as unknown as React.RefObject<{ wx?: number; wz?: number; rumo?: number; v: number; vx?: number; voo?: boolean; tempo: number }>} comb={combRef} /></Seguro></Perto>}
       {/* (19/11) o anel do subúrbio em volta da cratera, cheio de casinhas como no mapa ilustrado */}
+      {/* (23/12) o píer de cada localidade de missão, na beira da cratera (Pieres.tsx: 2 draw calls, sempre montado) */}
+      {"disco" in M && <Seguro nome="píeres"><Pieres M={M as MundoDisco} /></Seguro>}
       {"disco" in M && !MAPA_SO_CRATERA && <Seguro nome="casas do anel"><CasasAnel M={M as MundoDisco} /></Seguro>}
       {!MAPA_SO_CRATERA && <Perto nome="subúrbio" raio={centroSub.r + 700} pontos={pertoDe.suburbio}><Seguro nome="subúrbio"><Suspense fallback={null}><Suburbio cx={centroSub.x} cz={centroSub.z} raioChao={centroSub.r} /></Suspense></Seguro></Perto>}
       <Estatico>
