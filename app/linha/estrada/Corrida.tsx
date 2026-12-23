@@ -80,7 +80,7 @@ import { PONTO_BAR } from "../disco/historia"
 import { CasaDeserto, PORTA_CASA } from "../disco/CasaDeserto"
 import { OficinaLoja, Perfil } from "../disco/Perfil"
 import { ROBOS, Robos } from "../disco/Robos"
-import { ATROPELO, forcaAtropelo, G_DISCO, VIB_ATROPELO } from "./atropelo"
+import { ATROPELO, forcaAtropelo, G_DISCO, G_KOMBI, VIB_ATROPELO } from "./atropelo"
 import { RobosCaidos } from "../disco/RobosCaidos"
 import { COL_PASSO, Campo, ehLixo, temCampo, type ToqueCampo } from "../disco/Campo"
 import { guitarLivre } from "../disco/capsula"
@@ -163,7 +163,7 @@ import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
 import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave, type Pista } from "./pista"
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
-import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, zonaDoJogo, type Modo, type Zona } from "./zonas"
+import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
 import { fita, texAsfalto, texBrilho, texJanelas, texTexto, texTurbo } from "./geo"
@@ -238,7 +238,8 @@ const G_TERRA = 9.8
 // deserto: sem a inclinação da pista, segura 0,45 s e o empuxo cresce em 1,2 s
 const SEGURA_PROP_CHAO_MS = 450
 const RAMPA_PROP_CHAO = 1.2
-const V_PULO_TERRA = Math.sqrt(2 * G_DISCO * 2.5)
+// (23/12) com a gravidade da Kombi (G_KOMBI, atropelo.ts): os mesmos 2,5 m, mais rápido
+const V_PULO_TERRA = Math.sqrt(2 * G_KOMBI * 2.5)
 
 export interface Stats {
   tempo: number
@@ -5958,10 +5959,13 @@ function CenaBase({
       // (LU2CA 19/10) de patins, o propulsor é o jato de ar das costas: sobe
       // mais seco, gasta mais rápido e recarrega mais rápido (é leve)
       const pat = !!combRef.current.patins
+      // (23/12, o dono) o voo livre da Kombi (zonas.ts, VOO_KOMBI): a energia não acaba
+      const semFim = !pat && VOO_KOMBI.energiaInfinita
+      if (semFim) j.energia = 1
       const quer = inp.propulsor && !cine && !j.desligada && !j.conduz
       // (09/11, o dono) o voo é solar; subir do chão até a pista custa água (estrada/zonas.ts)
       if (!j.ar) { j.propChao = !!j.voo; j.pagaSubida = false }
-      const cobra = !!j.propChao && propulsorCobra(faseHistoria)
+      const cobra = !!j.propChao && propulsorCobra(faseHistoria) && (pat || VOO_KOMBI.cobraSubida)
       // sem água pra pagar: não passa do teto (vale também no embalo, de botão solto)
       if (cobra && j.ar && j.voo && j.wx !== undefined && evs.current.temAgua?.(PRECO_SUBIDA_AGUA) === false && j.y - MD.chaoEm(j.wx, j.wz!) >= TETO_SEM_AGUA) {
         j.vy = Math.min(j.vy, 0)
@@ -5979,10 +5983,11 @@ function CenaBase({
         if (!j.ar) { j.ar = true; j.tAr = 0; j.pulou = false; j.y = (j.voo ? j.y : Math.max(j.y, yPista)) + 0.05; j.vy = Math.max(j.vy, (j.voo ? 0 : Math.max(0, a.ty * j.v)) + 0.4); j.tProp = 0; j.rampaProp = j.voo ? RAMPA_PROP_CHAO : 0.4; motor?.whoosh(); vib(18) }
         j.tProp = (j.tProp ?? 0) + dt
         const e = Math.min(1, j.tProp / (j.rampaProp ?? 0.4)), suave = e * e * (3 - 2 * e)
-        const teto = pat ? 13 : 16, cheio = G_DISCO + (pat ? 30 : 16)
-        const empuxo = G_DISCO + 0.8 + (cheio - G_DISCO - 0.8) * suave * (1 - Math.max(0, j.vy) / (teto * 1.3))
+        // (23/12) o empuxo equilibra a gravidade da Kombi (G_KOMBI): segurando, sobe como antes
+        const teto = pat ? 13 : 16, cheio = G_KOMBI + (pat ? 30 : 16)
+        const empuxo = G_KOMBI + 0.8 + (cheio - G_KOMBI - 0.8) * suave * (1 - Math.max(0, j.vy) / (teto * 1.3))
         j.vy = Math.min(teto, j.vy + empuxo * dt)
-        j.energia = Math.max(0, j.energia - (pat ? 0.34 : 0.22) * dt * (inp.mods?.includes("tanque") ? 0.65 : 1))
+        if (!semFim) j.energia = Math.max(0, j.energia - (pat ? 0.34 : 0.22) * dt * (inp.mods?.includes("tanque") ? 0.65 : 1))
         j.propulsou = true
         if (cobra) j.pagaSubida = true
       } else if (!j.ar && !j.voo) j.energia = Math.min(1, j.energia + (pat ? 0.24 : 0.1) * dt) // a energia solar volta na pista
@@ -6099,11 +6104,17 @@ function CenaBase({
       j.flash = 0.3; motor?.whoosh(); vib([14, 10, 30])
     }
     if (j.ar) {
-      j.vy -= (MD ? G_DISCO : j.pulou ? (j.vy > 0 ? 40.8 : 69) : G) * dt
+      j.vy -= (MD ? G_KOMBI : j.pulou ? (j.vy > 0 ? 40.8 : 69) : G) * dt
       // (disco) sem o propulsor, a Kombi plana (desce até 10 m/s): dá tempo de mirar numa pista
       if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, -10)
       const yAntes = j.y
       j.y += j.vy * dt
+      // (23/12) o voo livre não tem teto; só o de segurança (zonas.ts, VOO_KOMBI.tetoSeguranca:
+      // acima dele o chão vira névoa e o céu/câmera não alcançam)
+      if (MD && j.voo && j.wx !== undefined) {
+        const tetoS = MD.chaoEm(j.wx, j.wz!) + VOO_KOMBI.tetoSeguranca
+        if (j.y > tetoS) { j.y = tetoS; j.vy = Math.min(j.vy, 0) }
+      }
       // (LU2CA 20/10, B15) subindo por baixo de uma pista, a Kombi bate no fundo
       // dela (não atravessa): trava a subida, tranco, faísca
       if (MD && j.vy > 0) {
