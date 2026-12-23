@@ -20,11 +20,13 @@ type MundoPier = Mundo & { livre: (x: number, z: number, folga: number) => boole
 /** um píer: a localidade, a cor dela, de onde ele sai (na terra) e o rumo (pra dentro da cratera) */
 export type Pier = { id: string; cor: string; x: number; z: number; dx: number; dz: number; y: number; giro: number; livre: boolean }
 
-/** as localidades das missões (sem repetir: o palco do deserto é de duas) */
+/** as localidades das missões (sem repetir: o palco do deserto é de duas). (23/12, o dono)
+ *  a casa da D-Bee não tem píer: ela fica no deserto, longe da beira */
 export function localidadesDasMissoes(M: Mundo): { id: string; cor: string; x: number; z: number }[] {
   const out = new Map<string, { id: string; cor: string; x: number; z: number }>()
   for (const m of Object.values(MISSOES13)) {
     const { chao, lugar } = m.lugar
+    if (chao === "casa") continue
     if (chao) { const l = CHAO_LUGARES[chao as LugarChao]; if (!out.has(chao)) out.set(chao, { id: chao, cor: l.cor, x: l.x, z: l.z }) }
     else if (lugar && !out.has(lugar)) { const c = poseLugar(M, LUGARES[lugar as LugarId]).centro; out.set(lugar, { id: lugar, cor: m.cor, x: c.x, z: c.z }) }
   }
