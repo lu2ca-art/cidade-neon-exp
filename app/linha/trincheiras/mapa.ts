@@ -16,6 +16,17 @@
 // fica em pé. Em cima, o teto de vidro (areia e sol) com as raízes. Os salões
 // têm o mesmo perfil girado em volta, com o teto bem mais alto.
 
+// (21/12, o dono: "túneis em PÉTALA: são 3 entradas, cada uma um cano gigante na parede do
+// lago seco. O rio seco do fundo é o centro da flor e os túneis são a borda das pétalas;
+// cada pétala sai de uma boca, passa por baixo de uma torre e chega na boca seguinte")
+// A rede foi reorganizada assim (o pentágono de antes já tinha "quase esse movimento"):
+// as 3 bocas (BOCA 1–3, nos rumos de LAGO.bocas) mais pra dentro, as 3 torres na ponta de
+// cada pétala (nos rumos das torres, LAGO.centrais), e a volta da corrida dá a flor inteira:
+// TORRE 1 → BOCA 3 → TORRE 2 → BOCA 1 → METRÔ → TORRE 3 → BOCA 2 → GRAFITE → TORRE 1.
+// O METRÔ e o GRAFITE ficam no meio de duas pétalas. Em planta, os rumos são os do mundo
+// (rumo = atan2(z, x)); as distâncias são as do túnel (menores que as do lago).
+import { LAGO } from "../disco/historia"
+
 export type P2 = { x: number; z: number }
 
 // medidas (metros). Antes: leito 8, curva 5,5, teto 11 (16 m de chão, 27 de parede a parede)
@@ -33,27 +44,31 @@ export type TipoSalao = "torre" | "metro" | "grafite" | "descida"
 export type Salao = { i: number; tipo: TipoSalao; nome: string; c: P2; r: number; alto: number; fora: P2; torre: P2 | null }
 export type Avenida = { i: number; de: number; ate: number; nome: string; cor: string; volta: boolean; pts: P2[]; comp: number }
 
-const vertice = (i: number): P2 => {
-  const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5
-  return { x: R_MAPA * Math.cos(a), z: R_MAPA * Math.sin(a) }
-}
 const unit = (x: number, z: number): P2 => { const n = Math.hypot(x, z) || 1; return { x: x / n, z: z / n } }
-
-// a descida: a rampa sai da TORRE 1 pra fora, de lado (longe da torre e do rio A)
-const ANG_DESCIDA = (-25 * Math.PI) / 180
-const COMP_DESCIDA = 300
+const noRumo = (graus: number, r: number): P2 => ({ x: r * Math.cos((graus * Math.PI) / 180), z: r * Math.sin((graus * Math.PI) / 180) })
+// (21/12) as pontas das pétalas (as torres) a R_MAPA do centro; as bocas, mais pra dentro
+// (LAGO.petala: a fração; 0,5 = no meio do caminho até as torres)
+const R_BOCA = R_MAPA * LAGO.petala
+const torreN = (n: number) => noRumo(LAGO.centrais.rumos[n], R_MAPA)
+const bocaN = (n: number) => noRumo(LAGO.bocas.rumos[n], R_BOCA)
+const entre = (a: P2, b: P2): P2 => { const m = unit(a.x + b.x, a.z + b.z), r = (Math.hypot(a.x, a.z) + Math.hypot(b.x, b.z)) / 2; return { x: m.x * r, z: m.z * r } }
 
 // os salões: r = raio até a parede em pé; alto = o vidro lá em cima
+// (21/12) os índices de antes ficam (0 a largada, 1 metrô, 3 grafite, 5 a descida = a boca
+// principal); as outras duas bocas entram no fim
+const B_PRINC = LAGO.bocas.principal, B_OUTRAS = [0, 1, 2].filter((n) => n !== B_PRINC)
 const SALOES_BASE: { tipo: TipoSalao; nome: string; c: P2; r: number; alto: number }[] = [
-  { tipo: "torre", nome: "TORRE 1 · TÚNEIS", c: vertice(0), r: 48, alto: 32 },
-  { tipo: "metro", nome: "SALÃO DO METRÔ", c: vertice(1), r: 100, alto: 42 },
-  { tipo: "torre", nome: "TORRE 2", c: vertice(2), r: 46, alto: 30 },
-  { tipo: "grafite", nome: "SALÃO DO GRAFITE", c: vertice(3), r: 88, alto: 38 },
-  { tipo: "torre", nome: "TORRE 3", c: vertice(4), r: 46, alto: 30 },
-  { tipo: "descida", nome: "A DESCIDA", c: { x: vertice(0).x + Math.cos(ANG_DESCIDA) * COMP_DESCIDA, z: vertice(0).z + Math.sin(ANG_DESCIDA) * COMP_DESCIDA }, r: 36, alto: 26 },
+  { tipo: "torre", nome: "TORRE 1 · TÚNEIS", c: torreN(0), r: 48, alto: 32 },
+  { tipo: "metro", nome: "SALÃO DO METRÔ", c: entre(bocaN(0), torreN(2)), r: 100, alto: 42 },
+  { tipo: "torre", nome: "TORRE 2", c: torreN(1), r: 46, alto: 30 },
+  { tipo: "grafite", nome: "SALÃO DO GRAFITE", c: entre(bocaN(1), torreN(0)), r: 88, alto: 38 },
+  { tipo: "torre", nome: "TORRE 3", c: torreN(2), r: 46, alto: 30 },
+  { tipo: "descida", nome: `A DESCIDA · BOCA ${B_PRINC + 1}`, c: bocaN(B_PRINC), r: 36, alto: 26 },
+  ...B_OUTRAS.map((n) => ({ tipo: "descida" as const, nome: `BOCA ${n + 1}`, c: bocaN(n), r: 36, alto: 26 })),
 ]
 export const SALOES: Salao[] = SALOES_BASE.map((b, i) => {
-  const fora = b.tipo === "descida" ? unit(Math.cos(ANG_DESCIDA), Math.sin(ANG_DESCIDA)) : unit(b.c.x, b.c.z)
+  // (21/12) a porta de cada boca fica do lado do centro (o cano sai pro lago seco)
+  const fora = b.tipo === "descida" ? unit(-b.c.x, -b.c.z) : unit(b.c.x, b.c.z)
   const torre = b.tipo === "torre" ? { x: b.c.x + fora.x * TORRE_DESVIO, z: b.c.z + fora.z * TORRE_DESVIO } : null
   return { ...b, i, fora, torre }
 })
@@ -65,14 +80,18 @@ export const SALAO_GRAFITE = SALOES[3]
 
 // os rios: de/ate são salões. "volta" = faz parte da volta da corrida (em ordem)
 // amp = o quanto serpenteia (com sinal); fase = a segunda onda
+// (21/12) a flor: as 3 pétalas (boca → torre → boca), em ordem, fazem a volta inteira.
+// Os rios curvam pra fora (a pétala abre); a galeria do atalho saiu (cruzava as pétalas)
+const sb = (n: number) => (n === B_PRINC ? 5 : 6 + B_OUTRAS.indexOf(n)) // o salão da boca n
 const AVENIDAS_BASE: { de: number; ate: number; nome: string; cor: string; volta: boolean; amp: number; fase: number }[] = [
-  { de: 0, ate: 1, nome: "RIO SECO A", cor: "#ff3fb0", volta: true, amp: 95, fase: 0.3 },
-  { de: 1, ate: 2, nome: "RIO SECO B", cor: "#2fe8ff", volta: true, amp: -95, fase: 1.4 },
-  { de: 2, ate: 3, nome: "RIO SECO C", cor: "#ffc857", volta: true, amp: 95, fase: 2.2 },
-  { de: 3, ate: 4, nome: "RIO SECO D", cor: "#7dffb0", volta: true, amp: -95, fase: 3.1 },
-  { de: 4, ate: 0, nome: "RIO SECO E", cor: "#c08cff", volta: true, amp: 95, fase: 4.0 },
-  { de: 1, ate: 3, nome: "GALERIA DO ATALHO", cor: "#ff7a3c", volta: false, amp: 70, fase: 0.9 },
-  { de: 5, ate: 0, nome: "RAMPA DA DESCIDA", cor: "#ffcf8a", volta: false, amp: -18, fase: 0 },
+  { de: 0, ate: sb(2), nome: "RIO SECO A", cor: "#ff3fb0", volta: true, amp: 60, fase: 0.3 },
+  { de: sb(2), ate: 2, nome: "RIO SECO B", cor: "#2fe8ff", volta: true, amp: -60, fase: 1.4 },
+  { de: 2, ate: sb(0), nome: "RIO SECO C", cor: "#ffc857", volta: true, amp: 60, fase: 2.2 },
+  { de: sb(0), ate: 1, nome: "RIO SECO D", cor: "#7dffb0", volta: true, amp: -40, fase: 3.1 },
+  { de: 1, ate: 4, nome: "RIO SECO E", cor: "#c08cff", volta: true, amp: -40, fase: 4.0 },
+  { de: 4, ate: sb(1), nome: "RIO SECO F", cor: "#ff7a3c", volta: true, amp: 60, fase: 0.9 },
+  { de: sb(1), ate: 3, nome: "RIO SECO G", cor: "#ffcf8a", volta: true, amp: -40, fase: 2.6 },
+  { de: 3, ate: 0, nome: "RIO SECO H", cor: "#9bff5d", volta: true, amp: -40, fase: 1.1 },
 ]
 
 // o rio serpenteia: zero e reto nas duas pontas (sai e chega no salão reto)
@@ -175,15 +194,36 @@ const metroC = SALAO_METRO.c, metroF = SALAO_METRO.fora
 // o trem: encostado na plataforma, do lado de fora do salão (longe das bocas dos rios)
 export const TREM: Caixa = { c: { x: metroC.x + metroF.x * 62, z: metroC.z + metroF.z * 62 }, ax: -metroF.z, az: metroF.x, meioC: 31, meioL: 2.3, alto: 4.6 }
 // as trincheiras de verdade: 3 muros baixos no fundo do salão do grafite (o grafite dos dois lados)
-const grafC = SALAO_GRAFITE.c, grafA = Math.atan2(SALAO_GRAFITE.fora.z, SALAO_GRAFITE.fora.x)
+// (21/12) na flor os rios chegam no salão por outros lados: os muros vão pro meio do maior
+// arco livre entre as bocas dos rios (antes ficavam no lado de fora e travavam a passagem)
+function arcoLivre(sl: Salao) {
+  const angs = AVENIDAS.filter((a) => a.de === sl.i || a.ate === sl.i).map((a) => {
+    const p = a.de === sl.i ? a.pts[Math.min(a.pts.length - 1, 40)] : a.pts[Math.max(0, a.pts.length - 41)]
+    return Math.atan2(p.z - sl.c.z, p.x - sl.c.x)
+  }).sort((x, y) => x - y)
+  if (!angs.length) return Math.atan2(sl.fora.z, sl.fora.x)
+  let melhor = 0, meio = 0
+  for (let i = 0; i < angs.length; i++) {
+    const a = angs[i], b = i + 1 < angs.length ? angs[i + 1] : angs[0] + Math.PI * 2
+    if (b - a > melhor) { melhor = b - a; meio = (a + b) / 2 }
+  }
+  return meio
+}
+const grafC = SALAO_GRAFITE.c, grafA = arcoLivre(SALAO_GRAFITE)
 export const MUROS: Caixa[] = [-1, 0, 1].map((j) => {
   const a = grafA + j * 0.42, d = j === 0 ? 56 : 46
   return { c: { x: grafC.x + Math.cos(a) * d, z: grafC.z + Math.sin(a) * d }, ax: -Math.sin(a), az: Math.cos(a), meioC: 7, meioL: 0.6, alto: 3.6 }
 })
 // a porta de entrada: no fundo da descida, de pé no pé da parede (sobe pro subúrbio)
-const descC = SALAO_DESCIDA.c, descF = SALAO_DESCIDA.fora, portaD = SALAO_DESCIDA.r - CURVA + 0.4
-export const PORTA: Caixa = { c: { x: descC.x + descF.x * portaD, z: descC.z + descF.z * portaD }, ax: -descF.z, az: descF.x, meioC: 5, meioL: 0.4, alto: 10 }
-export const CAIXAS: Caixa[] = [TREM, ...MUROS, PORTA]
+// (21/12) uma em cada boca (sobe pro cano na parede do lago seco); PORTA é a da principal
+const portaDe = (s: Salao): Caixa => {
+  const d = s.r - CURVA + 0.4
+  return { c: { x: s.c.x + s.fora.x * d, z: s.c.z + s.fora.z * d }, ax: -s.fora.z, az: s.fora.x, meioC: 5, meioL: 0.4, alto: 10 }
+}
+export const PORTAS: Caixa[] = SALOES.filter((s) => s.tipo === "descida").map(portaDe)
+export const PORTA: Caixa = PORTAS[0]
+export const portaDoSalao = (s: Salao) => PORTAS[SALOES.filter((x) => x.tipo === "descida").indexOf(s)] ?? PORTA
+export const CAIXAS: Caixa[] = [TREM, ...MUROS, ...PORTAS]
 
 // bateu numa torre ou no trem: devolve o ponto empurrado pra fora e a normal (ou null)
 export function batenaTorre(x: number, z: number, folga = 0.6): { x: number; z: number; nx: number; nz: number } | null {

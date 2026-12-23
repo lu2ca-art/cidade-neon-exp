@@ -25,6 +25,23 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "lago.seco",
+    nome: "O lago seco: a cratera virou um buraco de 420 m, com as bocas dos túneis e as centrais de sucção",
+    data: "2026-12-21",
+    tarefa: "lago seco",
+    olhar: "Abre na margem, perto do bar, de frente pro buraco. Desce de Kombi pela parede (a beira cai a pique, o fundo é suave): o barro rachado, as faixas claras de onde a água batia, o pilar da torre do meio saindo lá do fundo. Na parede, os 3 canos gigantes (as bocas dos túneis): parar na frente de um desce pros túneis. Na beira, as 3 centrais com os canos descendo até o fundo.",
+    perguntas: ["A fundura (420 m) e a forma da parede estão boas, ou quer mais suave/mais a pique?", "As bocas dos canos estão na altura certa da parede?", "As missões na margem ficaram bem espalhadas?"],
+    mais: [{ parte: "missao.tuneis.trincheiras", nome: "os túneis em pétala (lá embaixo)" }, { parte: "bar", nome: "o bar na margem" }],
+  },
+  {
+    parte: "freio",
+    nome: "Freio e ré: as acrobacias viraram freio",
+    data: "2026-12-21",
+    tarefa: "controle",
+    olhar: "No celular, segure os dois lados da tela: a Kombi freia; continue segurando parada e ela vai de ré, e a câmera dá a volta sozinha pra frente dela. Solte um lado: ela segue sem acelerar e vira pro lado que ficou. No teclado, ↑ vai pra frente e ↓ freia e dá ré. No chão a Kombi vai até 140 km/h (turbo ~178); nas pistas continua o dobro do BPM. No ar não tem mais giro nem mortal.",
+    perguntas: ["A freada com os dois lados está forte o bastante?", "A câmera virando na ré ficou suave, sem enjoar?", "Soltar um lado e seguir sem acelerar ficou claro?", "140 km/h no chão ficou bom, ou ficou devagar demais?", "Na moto e no patins (mais lentos agora) o freio e a ré fazem sentido?"],
+  },
+  {
     parte: "livre",
     nome: "O mundo virou o mapa novo: as pistas são voltas de vinil em volta da cratera",
     data: "2026-11-19",

@@ -428,6 +428,51 @@ export const giroPraCratera = (x: number, z: number) => Math.atan2(CRATERA.x - x
 // empurra de volta. A casa da D-Bee (a 2,8 km) fica dentro, perto da beira.
 export const ILHA = { x: CRATERA.x, z: CRATERA.z, r: 3300, fundo: 2150, beira: 120 }
 export const naIlha = (x: number, z: number, margem = 0) => Math.hypot(x - ILHA.x, z - ILHA.z) < ILHA.r - margem
+// (21/12, o dono: "a cratera é um lago muito profundo que secou: as centrais de sucção
+// puxam a água pra cidade") O LAGO SECO: a cratera vira um buraco de verdade, um cone
+// irregular que segue a beira (beiraCratera). O desenho e a física: estrada/lago.ts.
+// TUDO que o painel do dono edita mora aqui (um lugar só, pra sincronizar depois).
+// Rumos em graus, rumo = atan2(z - cz, x - cx) a partir do centro da cratera
+export const LAGO = {
+  fundo: 420, // m abaixo do chão, no meio
+  fundoPlano: 120, // m, o raio do fundo plano (o rio seco, "o centro da flor")
+  // a forma da parede: profundidade = fundo × (1 - u)^forma, u = (d - fundoPlano)/(beira - fundoPlano)
+  // (< 1: a beira cai a pique e o fundo abre suave; 1: um cone reto)
+  forma: 0.75,
+  // AS BOCAS DOS TÚNEIS (as pétalas): 3 canos gigantes na parede, no meio entre as torres
+  bocas: {
+    rumos: [22, 130, 238],
+    altura: 0.45, // a fração da profundidade em que fica o chão da boca
+    diametro: 40, // m, a boca do cano
+    patamar: 46, // m, o patamar plano na frente da boca (pra Kombi parar)
+    entra: 34, // m, quanto o cano entra na parede (o fundo escuro dele)
+    principal: 2, // a boca do mapa e da missão dos túneis (a de 238°: a parede mais suave)
+  },
+  // a largura das pétalas (os túneis entre uma boca e a outra, passando embaixo de uma torre):
+  // a fração do caminho boca→torre→boca que a pétala abre pra fora (RASCUNHO, ainda sem uso no túnel)
+  petala: 0.5,
+  // AS CENTRAIS DE SUCÇÃO: na beira, nos rumos das 3 torres (os canos descem a parede até o fundo)
+  centrais: { rumos: [166.1, -49.9, 94.1], cano: 9 /* m, o raio do cano */ },
+  // AS 9 MISSÕES na margem, viradas pro lago, igualmente espaçadas pelo comprimento da beira
+  // (na ordem do vol. 1, começando pelo bar): `fora` m pra fora da beira; desvia de pista/torre até `desvio` m
+  missoes: { rumo0: -142.5, fora: 70, desvio: 95 },
+}
+const GRAU = Math.PI / 180
+// a profundidade do lago (m, positiva) a `d` m do centro, no rumo `a` (radianos)
+export function fundoLagoEm(a: number, d: number) {
+  if (d <= LAGO.fundoPlano) return LAGO.fundo
+  const B = beiraCratera(a)
+  if (d >= B) return 0
+  return LAGO.fundo * Math.pow(1 - (d - LAGO.fundoPlano) / (B - LAGO.fundoPlano), LAGO.forma)
+}
+// a boca n (0–2): o rumo (rad), a distância do centro até a frente dela e o ponto
+export function bocaDoLago(n: number) {
+  const a = LAGO.bocas.rumos[n] * GRAU, B = beiraCratera(a)
+  const u = 1 - Math.pow(LAGO.bocas.altura, 1 / LAGO.forma)
+  const d = LAGO.fundoPlano + u * (B - LAGO.fundoPlano)
+  return { n, a, d, ax: Math.cos(a), az: Math.sin(a), x: CRATERA.x + Math.cos(a) * d, z: CRATERA.z + Math.sin(a) * d, fundo: LAGO.fundo * LAGO.bocas.altura }
+}
+const BOCA_PRINCIPAL = bocaDoLago(LAGO.bocas.principal)
 // os lugares do chão do subúrbio (longe das pistas e das torres)
 export const CHAO_LUGARES = {
   // (09/11, bíblia §13) o bar fica bem na porta: na beira do subúrbio do lado do
@@ -435,8 +480,10 @@ export const CHAO_LUGARES = {
   // (19/11) os lugares do anel: os pontos do mapa ilustrado (abertos ×1.22 da cratera, como o
   // disco); os que caíam em pista/torre (M.livre) ou na rua da corrida andaram até 95 m
   // (a peças do lixão abriram junto; o pé da torre 1, o destino do final, foi com a torre)
-  bar: { x: -640, z: -826, nome: "O COPO", cor: "#ff6a35" },
-  oficina: { x: 215, z: 1393, nome: "OFICINA", cor: "#ff9000" },
+  // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 1: o ponto da margem (scripts/lago-missoes.ts; antes -640, -826)
+  bar: { x: -561, z: -766, nome: "O COPO", cor: "#ff6a35" },
+  // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 2: o ponto da margem (scripts/lago-missoes.ts; antes 215, 1393)
+  oficina: { x: 80, z: -1267, nome: "OFICINA", cor: "#ff9000" },
   palco: { x: 1067, z: -1157, nome: "PALCO", cor: "#e0ff4f" },
   // (09/11, o dono) o último show é no centro do deserto: o trecho mais plano entre a
   // casa da D-Bee e a borda do mapa, longe das pistas e dos morros (disco/final.ts)
@@ -449,15 +496,18 @@ export const CHAO_LUGARES = {
   // (T57) a quadra é um lugar de verdade (o piso, as cestas, o alambrado) e os
   // túneis, uma boca no chão: o ponto é a porta, no fundo da rampa (estrada/chao.ts, BOCA)
   quadra: { x: -330, z: -1520, nome: "QUADRA", cor: "#ff6a35" },
-  tuneis: { x: -650, z: -180, nome: "TÚNEIS", cor: "#9b8cff" },
+  // (21/12, o dono: "a boca atual no subúrbio sai") os túneis entram pelos canos na parede do
+  // lago seco (LAGO.bocas): o ponto é a frente da boca principal, no patamar
+  tuneis: { x: BOCA_PRINCIPAL.x - BOCA_PRINCIPAL.ax * 8, z: BOCA_PRINCIPAL.z - BOCA_PRINCIPAL.az * 8, nome: "TÚNEIS", cor: "#9b8cff" },
   // (T09) os achados da missão da oficina: o painel solar velho no lixão (a mancha
   // de lixo a leste do subúrbio) e a água no deserto. Só aparecem
   // (e só vão pro mapa) quando é a vez deles. RASCUNHO de onde ficam
   // (T57) a reciclagem no deserto: o painel e mais três peças espalhadas no lixão
   // (pega passando, de Kombi ou de patins; disco/achados.ts)
-  painel: { x: -508, z: -821, nome: "PAINEL", cor: "#4fc3ff" },
-  lavadora: { x: -323, z: -899, nome: "MÁQUINA DE LAVAR", cor: "#c9d3e6" },
-  ventilador: { x: -408, z: -617, nome: "VENTILADOR", cor: "#4fc3ff" },
+  // (21/12) as peças que caíram dentro do lago seco foram pra fora da beira, no mesmo rumo
+  painel: { x: -526, z: -837, nome: "PAINEL", cor: "#4fc3ff" },
+  lavadora: { x: -445, z: -1052, nome: "MÁQUINA DE LAVAR", cor: "#c9d3e6" },
+  ventilador: { x: -541, z: -713, nome: "VENTILADOR", cor: "#4fc3ff" },
   radio: { x: -569, z: -426, nome: "RÁDIO", cor: "#ff6a35" },
   // (14/11, o dono: "a água bem escassa, mas presente em poucos lugares no deserto")
   // saiu a goteira: a água do motor se coleta no mundo, em três pontos do deserto
@@ -477,20 +527,25 @@ export const CHAO_LUGARES = {
   // lugares que faltavam no chão: cada um abre a experiência que já existe
   // (disco/abertos.ts). Longe uns dos outros (90 m ou mais), fora da rua da
   // corrida (40 m ou mais) e das pistas (conferido com M.livre). docs/suburbio-lugares.md
-  ginasio: { x: 413, z: -1309, nome: "GINÁSIO", cor: "#ff9000" },
+  // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 3 (a quadra do Alohan): o ponto da margem (scripts/lago-missoes.ts; antes 413, -1309)
+  ginasio: { x: 949, z: -1012, nome: "GINÁSIO", cor: "#ff9000" },
   galeria: { x: 1586, z: 32, nome: "GALERIA", cor: "#3d7bff" },
-  discos: { x: -386, z: 223, nome: "DISCOS", cor: "#ffc857" },
+  // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 4 (o Mubarak): o ponto da margem (scripts/lago-missoes.ts; antes -386, 223)
+  discos: { x: 1252, z: -140, nome: "DISCOS", cor: "#ffc857" },
   batida: { x: -383, z: 899, nome: "BATIDA", cor: "#ff6b6b" },
   flores: { x: 1370, z: -572, nome: "FLORES", cor: "#5dffa0" },
   brecho: { x: 1005, z: 418, nome: "BRECHÓ", cor: "#ff3fb0" },
   // (09/11, ep. 5) a feira do Tony Gordo: a rua das barracas, entre o bar e a oficina (disco/FeiraRua.tsx)
-  feira: { x: 882, z: 1230, nome: "FEIRA", cor: "#ff3fb0" },
+  // (21/12, o dono: "as 9 missões na margem do lago, viradas pra ele, igualmente espaçadas") ep. 5 (o Tony Gordo): o ponto da margem (scripts/lago-missoes.ts; antes 882, 1230)
+  feira: { x: 658, z: 23, nome: "FEIRA", cor: "#ff3fb0" },
 } as const
 export type LugarChao = keyof typeof CHAO_LUGARES
 // (09/11) a porta do bar vira pro deserto (quem chega vem de lá), e não pro centro da cidade
-export const GIRO_BAR = Math.atan2(CASA.x - CHAO_LUGARES.bar.x, CASA.z - CHAO_LUGARES.bar.z)
-// onde a Kombi reaparece na fase do bar: no deserto, de frente pra porta dele
-export const PONTO_BAR = { x: CHAO_LUGARES.bar.x + Math.sin(GIRO_BAR) * 90, z: CHAO_LUGARES.bar.z + Math.cos(GIRO_BAR) * 90, rumo: GIRO_BAR + Math.PI }
+// (21/12, o dono: as missões na margem "viradas pro lago") a porta do bar vira pro lago seco
+export const GIRO_BAR = giroPraCratera(CHAO_LUGARES.bar.x, CHAO_LUGARES.bar.z)
+// onde a Kombi reaparece na fase do bar: na margem, de frente pra porta dele
+// (21/12: 40 m na frente, entre a porta e a beira do lago; antes 90 m, que agora cai no buraco)
+export const PONTO_BAR = { x: CHAO_LUGARES.bar.x + Math.sin(GIRO_BAR) * 40, z: CHAO_LUGARES.bar.z + Math.cos(GIRO_BAR) * 40, rumo: GIRO_BAR + Math.PI }
 // (T09) os que não são lugar (não têm fachada nem ponto fixo no mapa)
 // (lote D) a torre também: é só a porta (o gatilho), sem fachada
 export const CHAO_ACHADOS: readonly LugarChao[] = ["painel", "lavadora", "ventilador", "radio", "agua1", "agua2", "agua3", "torre", "casa", "torresFinal"]

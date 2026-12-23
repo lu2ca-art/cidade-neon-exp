@@ -8,7 +8,7 @@
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import {
-  AVENIDAS, CURVA, COR_TORRE, LEITO, MEIA, MUROS, NOME_AVENIDA, NOME_SALAO, PORTA, SALOES, TETO, TORRE_R, TRECHOS_RIO, TREM,
+  AVENIDAS, CURVA, COR_TORRE, LEITO, MEIA, MUROS, NOME_AVENIDA, NOME_SALAO, PORTA, SALOES, portaDoSalao, TETO, TORRE_R, TRECHOS_RIO, TREM,
   type Avenida, type Caixa, type P2, type Salao,
 } from "./mapa"
 import { GRAFITES } from "../grafite/grafites"
@@ -300,7 +300,7 @@ export function texturaAtlas() {
   NOME_AVENIDA.forEach((n, i) => placa(n, AVENIDAS[i].cor, PLACA_RIO(i)))
   placa("SUBIR · RUA", "#ffcf8a", PLACA_SUBIR)
   placa("METRÔ · LINHA 9", "#ff7a3c", PLACA_METRO)
-  placa("↑ SUBÚRBIO", "#ffcf8a", PLACA_PORTA)
+  placa("↑ O LAGO", "#ffcf8a", PLACA_PORTA) // (21/12) a porta sobe pro cano na parede do lago seco
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
   atlasAtual = { c, t }
   return t
@@ -530,7 +530,7 @@ function salao(s: Salao, L: Camadas) {
   }
   if (s.tipo === "metro") metro(L)
   if (s.tipo === "grafite") for (const m of MUROS) muro(m, L)
-  if (s.tipo === "descida") porta(PORTA, L)
+  if (s.tipo === "descida") porta(portaDoSalao(s), L) // (21/12) uma porta em cada boca
   // os grafites dos salões
   for (const g of lugaresGrafite()) if (g.av === -1 - s.i && !paredesLivres().includes(g)) L.atlas.push(quadro(g.x, g.y, g.z, g.nx, g.nz, g.w, g.h, C("#d8d0e8"), uvGrafite(g.slot)))
   // as raízes e a poeira

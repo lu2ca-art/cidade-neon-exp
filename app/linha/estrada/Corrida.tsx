@@ -42,6 +42,7 @@ import { V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as n
 import { ANEL_CFG, linhasNoAnel } from "./anel"
 import { irTorreAgora, limparIrTorre } from "../parteTeste"
 import { TorreCentral } from "./Torre"
+import { LagoSeco } from "./LagoSeco"
 import { PORTAL_CFG, Portoes } from "./Portoes"
 import { Perto, SoQuando, type PontoXZ } from "./Perto"
 import { Monumentos } from "./Monumentos"
@@ -91,6 +92,7 @@ import { VeiculoModelo, VeiculosCena, VeiculosHud, novoEstadoVeiculos, type Esta
 import { CONFIG_PERSEGUICAO, FALAS_PERSEGUICAO, veiculoPorId } from "../disco/perseguicao"
 import type { ResultadoRacha } from "../disco/corredores"
 import { BOCA, lixoNoChao, passouGabarito } from "./chao"
+import { fundoLago } from "./lago"
 import { materialAreia } from "./areia"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { CompilaSemTravar, LuzesProximas, compilarSemTravar } from "./luzes"
@@ -162,13 +164,19 @@ import { fita, texAsfalto, texBrilho, texJanelas, texTexto, texTurbo } from "./g
 import { EmQuadras, GradeXZ, QUADRA_DISCO, copiarFita, cortarPelaNevoa, fitaEmQuadras, montarGeoPista, pilaresDoMundo, postesDoMundo, quadraDo, tingirApagadas } from "./pistaQuadras"
 import { DISTRITOS, hexRgb, type Distrito } from "./distritos"
 import { FRASE_GERAL, Outdoors, type Outdoor } from "./Outdoors"
+import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
 
 // (16/10, LU2CA: "aumentar a velocidade como um todo") 46 → 55,6 m/s; (17/10,
 // REA do Horizon Drive: "a Kombi está muito lenta") 69,4 m/s = 250 km/h de verdade
-const VMAX = 69.4 // m/s
-// (moto, 05/11) a moto: mais rápida que o patins (150 km/h), arranca mais e vira
+// (21/12, o dono: "no chão a Kombi vai até 140 km/h") a máxima do chão agora é
+// V_CHAO (controle.ts); VMAX ficou só como a ESCALA dos 250 km/h (o som do motor,
+// a câmera, as marchas, o peso do drift), pra as pistas soarem e andarem como antes
+const VMAX = 69.4 // m/s (escala)
+const V_CHAO = CONTROLE.vChao
+// (moto, 05/11) a moto: mais rápida que o patins, arranca mais e vira
 // mais que a Kombi; sem propulsor e sem dash (não voa). Pula rampa normal
-const MOTO = { vmax: 185 / 3.6, acel: 1.4, vira: 1.35, giroAr: 1.25 }
+// (21/12) 185 → ~104 km/h e o patins 150 → ~84 (a mesma proporção da Kombi)
+const MOTO = { vmax: CONTROLE.vMoto, acel: 1.4, vira: 1.35 }
 // (22/10, 2.1) a chegada do buraco de minhoca: a velocidade de saída do túnel
 // (T37: agora em disco/historia.ts, CHEGADA; a Kombi para em PARADA_CASA)
 const CHEGADA_V0 = CHEGADA.v0
@@ -187,10 +195,11 @@ const FUMACA = true
 // de lado, o multiplicador cresce com o drift seguido e tudo só conta quando
 // o drift acaba limpo (encostar no muro perde o que estava em jogo)
 const DRIFT_JUNTA = 1.2 // s pra emendar um drift no outro sem perder o combo
-const VTURBO = 88
-// o soco do Horizon: 30 m/s² parado, suavizando até a máxima (0 → 216 km/h em ~4,5 s)
-const ACEL = 30
-const FREIO = 30
+// (21/12) o turbo do chão na mesma proporção de antes (88/69,4): ~178 km/h
+const VTURBO = CONTROLE.vTurbo
+// o soco do Horizon: 30 m/s² parado, suavizando até a máxima (no chão, 0 → 126 km/h em ~3 s)
+const ACEL = CONTROLE.acel
+const FREIO = CONTROLE.freio
 const G = 24
 // (LU2CA 21/10 (2)) no mapa-disco, a gravidade da Terra: tudo cai a 9,8 m/s²
 // (a Kombi, o pulo, o propulsor solto, os carros arremessados)
@@ -446,10 +455,10 @@ type Jogo = {
   // quique = a última batida de pinball (não quica duas vezes no mesmo encosto)
   tProp?: number; rampaProp?: number; quique?: number
   // o modo arcade (17/10, LU2CA: "arcade, divertido, psicodélico, fidget"):
-  // o combo de anéis, a onda psicodélica (0–1) e o giro da Kombi no ar
-  combo?: number; comboT?: number; psi?: number; giroAr?: number
-  // as manobras no ar (19/10): o giro e o mortal com inércia, o combo de manobras, o dash do patins
-  vGiro?: number; flipAr?: number; vFlip?: number; trComboN?: number; trComboT?: number; dashou?: boolean
+  // o combo de anéis e a onda psicodélica (0–1)
+  combo?: number; comboT?: number; psi?: number
+  // o dash do patins (as manobras no ar de 19/10 saíram em 21/12)
+  dashou?: boolean
   // (19/10) o EMBALO: a velocidade ganha com drift, manobra e voo, sem teto
   // (m/s acima da velocidade da pista; cai devagar, o muro e o freio comem);
   // vBase = a velocidade da pista agora (a polícia e o helicóptero medem por ela)
@@ -556,7 +565,7 @@ type Evs = {
 // freio: freia e, parada, dá ré. Drift não tem botão: é a finta (ver Cena)
 // (09/11) o que move a Kombi: fora daqui (F, C, H) segue como sempre
 const TECLAS_DIRECAO = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", "shift", "e", " ", "q", "x"])
-type Input = { semVoo?: boolean; semJato?: boolean; ambos?: boolean; ambosAntes?: boolean; mods?: string[]; esq: boolean; dir: boolean; gas: boolean; freio: boolean; turbo: boolean; toqueE: boolean; toqueD: boolean; mao: boolean; ultimo: number; pulo?: boolean; ultimoToque?: number; ultimoEspaco?: number; propulsor?: boolean; espacoDesde?: number; propulsorBotao?: boolean; semHolo?: boolean; infinito?: boolean }
+type Input = { semGas?: boolean; semVoo?: boolean; semJato?: boolean; ambos?: boolean; ambosAntes?: boolean; mods?: string[]; esq: boolean; dir: boolean; gas: boolean; freio: boolean; turbo: boolean; toqueE: boolean; toqueD: boolean; mao: boolean; ultimo: number; pulo?: boolean; ultimoToque?: number; ultimoEspaco?: number; propulsor?: boolean; espacoDesde?: number; propulsorBotao?: boolean; semHolo?: boolean; infinito?: boolean }
 // mola amortecida crítica (a SmoothDamp da Unity): chega no alvo em ~`tempo`
 // segundos sem passar dele e sem tranco quando o alvo muda. A velocidade fica em o[k]
 function amortece<K extends string>(atual: number, alvo: number, o: Record<K, number>, k: K, tempo: number, dt: number) {
@@ -569,7 +578,7 @@ function amortece<K extends string>(atual: number, alvo: number, o: Record<K, nu
 }
 // a menor diferença entre dois ângulos (−π a π)
 const angDif = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
-const VRE = 15 // ré: m/s
+const VRE = CONTROLE.vRe // ré: m/s
 // celular: acelerador automático (dois polegares já cuidam de virar/drift/ré)
 // as marcas do velocímetro (0–140 km/h, 270°)
 const DIAL = Array.from({ length: 15 }, (_, k) => {
@@ -1888,7 +1897,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       if (r === "alto") dica = alvoL.chao ? "desce: o lugar é aqui embaixo, no chão" : "desce na pista: o lugar é aqui"
       else if (r === "baixo") dica = "sobe pra pista: o lugar é lá em cima"
       else if (r === "sim" && celularRef.current) dica = "fecha o celular: a missão começa aqui"
-      else if (alvoL.chao === "tuneis" && d < CHEGADA_MISSAO.avisar && !r) dica = "desce a rampa até a porta do túnel"
+      else if (alvoL.chao === "tuneis" && d < CHEGADA_MISSAO.avisar && !r) dica = "desce a parede do lago até a boca do cano"
       if (!dica && ofertaAqui.current) dica = ofertaAqui.current
       // (começo novo, 05/11) tocou "depois" na introdução: no raio, o notch chama de volta
       if (!dica && r === "sim" && INTRO_ADIADA.texto) dica = INTRO_ADIADA.texto
@@ -2548,11 +2557,10 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         }
         if (hudDrift.current) {
           const em = j.dPts > 0, msg = j.tempo < j.dMsgT ? j.dMsg : ""
-          // (a manobra no ar: "★nome|+pontos")
-          const man = !em && msg.startsWith("★") ? msg.slice(1).split("|") : null
+          const man = null as string[] | null // (21/12) a manobra no ar ("★nome|+pontos") saiu
           hudDrift.current.classList.toggle("is-on", em || !!msg)
           hudDrift.current.classList.toggle("is-ganhou", !em && (msg.startsWith("+") || !!man))
-          hudDrift.current.classList.toggle("is-perdeu", !em && (msg.startsWith("bateu") || msg === "caiu torto"))
+          hudDrift.current.classList.toggle("is-perdeu", !em && (msg.startsWith("bateu")))
           const [b, i, sm] = hudDrift.current.children as unknown as HTMLElement[]
           b.textContent = em ? Math.round(j.dPts).toLocaleString("pt-BR") : man ? man[0] : msg.startsWith("+") ? msg : ""
           i.textContent = em ? `×${j.dMult.toFixed(1)}` : man ? man[1] : ""
@@ -2795,16 +2803,23 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const toques = useRef(new Map<number, "esq" | "dir">())
   const longo = useRef(new Map<number, { x0: number; y0: number; t: number }>())
   const soltarLongo = (id: number) => { const l = longo.current.get(id); if (l) { clearTimeout(l.t); longo.current.delete(id) } }
+  const memToque = useRef<MemToque>({ freou: false })
   const atualizarToque = () => {
     const l = [...toques.current.values()]
     const e = l.includes("esq")
     const d = l.includes("dir")
-    if (e && !d && !input.current.esq) input.current.toqueE = true
-    if (d && !e && !input.current.dir) input.current.toqueD = true
-    input.current.esq = e && !d
-    input.current.dir = d && !e
-    // (LU2CA 21/10) os dois lados ao mesmo tempo = freio (no chão) ou a manobra (no ar: o mortal)
-    input.current.ambos = e && d
+    // (21/12, o dono) os dois lados = freio (e ré parado, no chão e no ar: o
+    // mortal saiu). Soltou um lado: continua desacelerando, sem acelerar, e o
+    // lado que ficou vira. Tirou os dedos: o acelerador automático volta
+    const t = lerToque(e, d, jogo.current.v, memToque.current)
+    if (t.vira < 0 && !input.current.esq) input.current.toqueE = true
+    if (t.vira > 0 && !input.current.dir) input.current.toqueD = true
+    input.current.esq = t.vira < 0
+    input.current.dir = t.vira > 0
+    input.current.ambos = t.freio
+    input.current.semGas = t.semGas
+    // segurando os dois pra frear, o toque longo (turbo) não dispara
+    if (t.freio) longo.current.forEach((_, id) => soltarLongo(id))
   }
   // (09/11) o que estava apertado solta ao abrir a tela
   const semDirecaoRef = useRef(semDirecao)
@@ -2812,8 +2827,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     semDirecaoRef.current = semDirecao
     if (!semDirecao) return
     const i = input.current
-    i.esq = i.dir = i.gas = i.freio = i.mao = i.turbo = i.ambos = i.toqueE = i.toqueD = i.propulsorBotao = false
+    i.esq = i.dir = i.gas = i.freio = i.mao = i.turbo = i.ambos = i.toqueE = i.toqueD = i.propulsorBotao = i.semGas = false
     i.espacoDesde = 0
+    memToque.current.freou = false
     toques.current.clear()
     longo.current.forEach((_, id) => soltarLongo(id))
   }, [semDirecao])
@@ -2951,11 +2967,14 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
             if (cinemaRef.current || semDirecaoRef.current) return
             const r = (e.target as HTMLElement).getBoundingClientRect()
             // toque duplo (dois toques em menos de 0,3 s): pula
+            // (21/12) só com a tela vazia: o segundo dedo com o primeiro ainda
+            // apertado é o freio, não o pulo
             const agora = performance.now()
-            if (agora - (input.current.ultimoToque ?? 0) < 300) { input.current.pulo = true; input.current.ultimoToque = 0 } else input.current.ultimoToque = agora
+            if (toques.current.size > 0) input.current.ultimoToque = 0
+            else if (agora - (input.current.ultimoToque ?? 0) < 300) { input.current.pulo = true; input.current.ultimoToque = 0 } else input.current.ultimoToque = agora
             // toque LONGO (segurou ~0,55 s sem arrastar): turbo, uma vez por toque
             const id = e.pointerId, x0 = e.clientX, y0 = e.clientY
-            longo.current.set(id, { x0, y0, t: window.setTimeout(() => { if (longo.current.has(id)) { input.current.turbo = true; vib(20); longo.current.delete(id) } }, 550) })
+            if (toques.current.size === 0) longo.current.set(id, { x0, y0, t: window.setTimeout(() => { if (longo.current.has(id)) { input.current.turbo = true; vib(20); longo.current.delete(id) } }, 550) })
             toques.current.set(e.pointerId, e.clientX - r.left < r.width / 2 ? "esq" : "dir")
             atualizarToque()
           }}
@@ -4013,7 +4032,7 @@ function CenaBase({
   // relação ao da Kombi (nas curvas e no drift aparece a lateral), a distância
   // respira com a aceleração, olha pra dentro da curva, deita um pouco com ela,
   // e parada dá uma volta lenta de cinema
-  const camDin = useRef({ pil: 0, f: new THREE.Vector3(0, 0, -1), vAnt: 0, puxa: 0, parada: 0, orbita: 0, roll: 0, lado: 0, ok: false, carF: new THREE.Vector3(), dir: new THREE.Vector3(), off: new THREE.Vector3(), offOk: false, yS: 0, ySok: false, enc: 1,
+  const camDin = useRef({ re: false, reA: 0, vReA: 0, pil: 0, f: new THREE.Vector3(0, 0, -1), vAnt: 0, puxa: 0, parada: 0, orbita: 0, roll: 0, lado: 0, ok: false, carF: new THREE.Vector3(), dir: new THREE.Vector3(), off: new THREE.Vector3(), offOk: false, yS: 0, ySok: false, enc: 1,
     cz: { ok: false, ant: false, patins: false, t: 1, yaw: 0, vYaw: 0, dist: 8, vDist: 0, alt: 3, vAlt: 0, y: 0, vY: 0, de: new THREE.Vector3(), deOlhar: new THREE.Vector3() } })
   useEffect(() => {
     const el = gl.domElement
@@ -4432,8 +4451,9 @@ function CenaBase({
     const pil = pilaresDoMundo(M)
     const pilares = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial({ color: "#10122a", roughness: 0.8 }), Math.max(1, pil.length))
     pil.forEach(([x, y, z], i) => {
-      const h = y + 12
-      d.position.set(x, -12 + h / 2 - 1.8, z)
+      const f = fundoLago(x, z), b = f > 0 ? -18 - f : -12 // (21/12) no lago seco, o pilar desce até o chão do lago (e entra nele)
+      const h = y - b
+      d.position.set(x, b + h / 2 - 1.8, z)
       d.rotation.set(0, 0, 0)
       d.scale.set(1, h, 1)
       d.updateMatrix()
@@ -5085,7 +5105,7 @@ function CenaBase({
     qMarca: new THREE.Quaternion(), qDeriva: new THREE.Quaternion(), roda: new THREE.Vector3(),
     qDeitar: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2),
     sol: new THREE.Vector3(), lua: new THREE.Vector3(),
-    y0: new THREE.Vector3(0, 1, 0), z0: new THREE.Vector3(0, 0, 1), x0: new THREE.Vector3(1, 0, 0), qFlip: new THREE.Quaternion(), camUp: new THREE.Vector3(0, 1, 0), upMix: new THREE.Vector3(),
+    y0: new THREE.Vector3(0, 1, 0), z0: new THREE.Vector3(0, 0, 1), x0: new THREE.Vector3(1, 0, 0), camUp: new THREE.Vector3(0, 1, 0), upMix: new THREE.Vector3(),
     c1: new THREE.Color(), c2: new THREE.Color(),
   }), [])
   const hudN = useRef(0)
@@ -5312,7 +5332,7 @@ function CenaBase({
       const naEspiral = !!infV && naEspiralParte(infV.parte)
       const fxP = infV && !naEspiral ? faixasDisco[infV.pista] ?? null : null
       const deMoto = patins && !!combRef.current.moto
-      let vmax = patins ? (deMoto ? MOTO.vmax : 150 / 3.6) : naEspiral ? V_TORRE * (j.turboT > 0 && !seco ? 1.25 : 1) : fxP ? velPista(fxP) * (j.turboT > 0 && !seco ? 1.25 : 1) : (j.turboT > 0 && !seco ? VTURBO : VMAX) * (V.tipo === "saida" ? 1.2 : 1) * (limitadoRef.current ? 0.45 : 1) * (auto ? 0.78 : 1) * (noCel ? 0.5 : 1) * (seco ? 0.22 : 1)
+      let vmax = patins ? (deMoto ? MOTO.vmax : CONTROLE.vPatins) : naEspiral ? V_TORRE * (j.turboT > 0 && !seco ? 1.25 : 1) : fxP ? velPista(fxP) * (j.turboT > 0 && !seco ? 1.25 : 1) : (j.turboT > 0 && !seco ? VTURBO : V_CHAO) * (V.tipo === "saida" ? 1.2 : 1) * (limitadoRef.current ? 0.45 : 1) * (auto ? 0.78 : 1) * (noCel ? 0.5 : 1) * (seco ? 0.22 : 1)
       j.vBase = vmax
       // (T28) o veículo escolhido depois da perseguição anda mais ou menos que a Kombi
       if (!patins && combRef.current.vel) vmax *= combRef.current.vel
@@ -5325,14 +5345,17 @@ function CenaBase({
       // 10 s sem tocar em nada: tira o pé, freia devagar e desliga (no
       // automático da primeira pessoa e com o celular aberto ela segue)
       // (LU2CA 21/10) sem os botões de freio e de freio de mão: tocar os dois
-      // lados da tela ao mesmo tempo freia (ré parado); no ar, é o mortal
-      if (inp.ambos) { if (j.ar) { inp.mao = true; inp.freio = false } else { inp.freio = true; inp.mao = false } }
-      else if (inp.ambosAntes) { inp.freio = false; inp.mao = false }
+      // lados da tela ao mesmo tempo freia (ré parado)
+      // (21/12, o dono: "trocar as acrobacias ... para freio") no ar também é
+      // freio (o mortal saiu). Soltou um lado depois de frear: segue no embalo,
+      // sem acelerar, até tirar todos os dedos (ver lerToque, controle.ts)
+      if (inp.ambos) { inp.freio = true; inp.mao = false }
+      else if (inp.ambosAntes) inp.freio = false
       inp.ambosAntes = !!inp.ambos
       if (inp.esq || inp.dir || inp.gas || inp.freio || inp.mao) inp.ultimo = j.ultimoDir = performance.now()
       const ocioso = !auto && !abAqui && inp.ultimo > 0 && performance.now() - inp.ultimo > 10000
       if (ocioso && Math.abs(j.v) < 0.3) j.desligada = true
-      const gas = !j.desligada && !ocioso && !(abAqui && (ab.semGas || ab.fase !== "dirige")) && (auto || inp.gas || (toqueTela && !inp.freio))
+      const gas = !j.desligada && !ocioso && !(abAqui && (ab.semGas || ab.fase !== "dirige")) && (auto || inp.gas || (toqueTela && !inp.freio && !inp.semGas))
       if (j.desligada || ocioso) {
         j.v = Math.abs(j.v) < 0.3 ? 0 : j.v - Math.sign(j.v) * FREIO * 0.3 * dt
       } else if (inp.freio && !auto) {
@@ -5849,7 +5872,8 @@ function CenaBase({
         j.voo = true; j.wx = p.x; j.wz = p.z; j.rumo = Math.atan2(a.tx, a.tz)
       }
       if (j.voo) {
-        j.rumo = (j.rumo ?? 0) - (inp.mao ? 0 : j.steer * dt * (j.ar ? 1.1 : 1.8) * (combRef.current.moto && !j.ar ? MOTO.vira : 1))
+        // (21/12) o freio de mão no voo não segura mais o volante (era pro mortal)
+        j.rumo = (j.rumo ?? 0) - (j.steer * dt * (j.ar ? 1.1 : 1.8) * (combRef.current.moto && !j.ar ? MOTO.vira : 1))
         if (j.chegadaCasa && j.wx !== undefined) {
           // (22/10, 2.1/2.3) o piloto da chegada: mira a porta e freia pela
           // distância que falta (rápido longe, devagarinho perto), até parar
@@ -5914,33 +5938,12 @@ function CenaBase({
       }
     }
     if (inp.pulo && j.ar && j.tAr > 0.3 && j.vy < 0 && j.y - yPista > 2.2) inp.pulo = false // cedo demais: não guarda
-    // ── AS MANOBRAS NO AR (LU2CA 19/10: "as manobras no ar aprimoradas") ──
-    // no pulo, o volante gira a carroceria; segurando o freio de mão, o
-    // mortal (de costas; com ↑, pra frente) e, junto com o volante, o
-    // parafuso. No voo, só com o freio de mão (sem ele, o volante é o rumo).
-    // Com inércia: a rotação acelera e freia, tem peso. De patins, mais ágil
-    j.giroAr = j.giroAr ?? 0; j.vGiro = j.vGiro ?? 0; j.flipAr = j.flipAr ?? 0; j.vFlip = j.vFlip ?? 0
-    if (j.ar) {
-      const agil = combRef.current.moto ? MOTO.giroAr : combRef.current.patins ? 1.45 : 1
-      const manobra = (!j.voo || inp.mao) && !(inp.propulsor && j.voo)
-      // (num pulo de ~0,6 s, um 360 ou um mortal cabem se você entra na hora)
-      const alvoG = manobra ? j.steer * 14 * agil : 0
-      const alvoF = manobra && inp.mao ? (inp.gas && !inp.freio ? -1 : 1) * 13 * agil : 0
-      // soltou: a carroceria se ajeita pro giro completo mais perto (passou da
-      // metade, completa; antes, desfaz). Assim o pouso limpo depende de
-      // soltar na hora, não de adivinhar a inércia
-      const T = Math.PI * 2
-      const prumoG = alvoG ? alvoG : (Math.round(j.giroAr / T) * T - j.giroAr) * 7
-      const prumoF = alvoF ? alvoF : (Math.round(j.flipAr / T) * T - j.flipAr) * 7
-      j.vGiro += (prumoG - j.vGiro) * Math.min(1, dt * 10)
-      j.vFlip += (prumoF - j.vFlip) * Math.min(1, dt * 10)
-      j.giroAr += j.vGiro * dt
-      j.flipAr += j.vFlip * dt
-    } else {
-      j.vGiro = 0; j.vFlip = 0
-      if (j.giroAr) { j.giroAr *= Math.exp(-dt * 9); if (Math.abs(j.giroAr) < 0.01) j.giroAr = 0 }
-      if (j.flipAr) { j.flipAr *= Math.exp(-dt * 9); if (Math.abs(j.flipAr) < 0.01) j.flipAr = 0 }
-    }
+    // (21/12, o dono: "trocar as acrobacias que podemos fazer com o carro e com
+    // os veículos, para freio") saíram as manobras no ar de 19/10: o giro da
+    // carroceria com o volante (360°), o mortal e o parafuso no freio de mão ou
+    // nos dois lados da tela, e o pouso que dava nome, pontos, combo, turbo e
+    // embalo. No ar a Kombi (e a moto, o patins) fica de prumo; os dois lados freiam
+
     // (patins) o dash: o turbo no ar empurra pra frente, uma vez por pulo
     if (inp.turbo && combRef.current.patins && !combRef.current.moto && j.ar && !j.dashou) {
       j.dashou = true; inp.turbo = false
@@ -5988,38 +5991,6 @@ function CenaBase({
         }
         j.propulsou = false
         j.dashou = false
-        // o pouso julga a manobra: alinhado = o nome dela, turbo, onda e o
-        // combo (manobra atrás de manobra, menos de 3 s, multiplica); torto =
-        // cambaleia e perde o embalo (nunca capota: é pra dar vontade de tentar)
-        {
-          const T = Math.PI * 2
-          const vg = Math.round((j.giroAr ?? 0) / T), sg = (j.giroAr ?? 0) - vg * T
-          const vf = Math.round((j.flipAr ?? 0) / T), sf = (j.flipAr ?? 0) - vf * T
-          if (vg || vf) {
-            if (Math.abs(sg) < 0.9 && Math.abs(sf) < 0.75) {
-              const ag = Math.abs(vg), af = Math.abs(vf)
-              const nome = af && ag ? `parafuso ${ag * 360}°` : af ? `${af > 1 ? `${af}× ` : ""}mortal${vf > 0 ? " de costas" : ""}` : `${ag * 360}°`
-              j.trComboN = j.tempo - (j.trComboT ?? -9) < 3 ? (j.trComboN ?? 0) + 1 : 1
-              j.trComboT = j.tempo
-              const mult = Math.min(5, j.trComboN)
-              const pts = (2 * ag + 3 * af) * mult
-              if (Math.abs(j.v) > 5) { const g = (5 * ag + 7 * af) * (1 + 0.25 * (mult - 1)); j.v += Math.sign(j.v) * g; j.embalo = (j.embalo ?? 0) + g }
-              j.turboT = Math.max(j.turboT, 0.8 + 0.3 * af)
-              j.carga = Math.min(1, j.carga + 0.1 * (ag + af))
-              j.psi = Math.min(1, (j.psi ?? 0) + 0.45)
-              ev.sinal(pts, `${nome}${mult > 1 ? ` ×${mult}` : ""}!`, af ? "#5dffa0" : "#ff5bd6")
-              j.dMsg = `★${nome}${mult > 1 ? ` ×${mult}` : ""}|+${pts}`; j.dMsgT = j.tempo + 1.8
-              vib([20, 20, 40])
-            } else {
-              j.trComboN = 0
-              j.v *= 0.55
-              j.shake = Math.max(j.shake, 1)
-              j.dMsg = "caiu torto"; j.dMsgT = j.tempo + 1.4
-              vib([60, 40, 60])
-            }
-          }
-          j.giroAr = sg; j.flipAr = sf
-        }
         // (T36, J2:3, "tem um confete escroto que sai do carro quando chega, não
         // é pra ter, é mais tipo fumaça que vai embora") o voo da chegada não é
         // manobra do jogador: não vale sinal, e o sinal dele (11) abria a
@@ -6191,7 +6162,8 @@ function CenaBase({
         // cada pista tem a sua): fugir é questão de embalo
         const forca = Math.min(1, 0.95 + 0.05 * (k.t / 30))
         // (T28) na perseguição eles são sempre mais rápidos que você (o turbo só adia)
-        const vCap = perseg ? Math.max(VMAX, j.vBase ?? VMAX, Math.abs(j.v) * 1.2 + 12) * 1.06 : Math.max(VMAX, j.vBase ?? VMAX) * 1.06 * forca
+        // (21/12) a polícia mede pela máxima do chão (140 km/h), como antes media pelos 250
+        const vCap = perseg ? Math.max(V_CHAO, j.vBase ?? V_CHAO, Math.abs(j.v) * 1.2 + 12) * 1.06 : Math.max(V_CHAO, j.vBase ?? V_CHAO) * 1.06 * forca
         if (perseg && k.t > CONFIG_PERSEGUICAO.pegaEmS) jogar()
         if (k.via !== j.via) {
           // trocou de rua: eles vêm atrás (06/10: fugir ficou mais difícil) —
@@ -6245,7 +6217,7 @@ function CenaBase({
             // te enxerga, a distância não despista. Ele te perde se você passar
             // uns segundos embaixo de outra pista, ou volta pra base em 45 s
             const MDh = "disco" in M ? (M as MundoDisco) : null
-            if (MDh && !k.heliOn && j.v >= 2 * (j.vBase ?? VMAX)) {
+            if (MDh && !k.heliOn && j.v >= 2 * (j.vBase ?? V_CHAO)) {
               k.heliOn = true; k.heliT = 0; k.cobertoT = 0
               k.heliPos.copy(carro.current!.position).add(tmp.p.set(0, 70, 0))
               ev.popup("HELICÓPTERO", "#ff3b4e"); vib([40, 30, 40, 30, 80])
@@ -6254,7 +6226,7 @@ function CenaBase({
             // da pista por 8 s seguidos. Aí a caça inteira acaba (a fuga grande)
             if (k.heliOn) {
               k.heliT += dt
-              j.tresT = j.v >= 3 * (j.vBase ?? VMAX) ? (j.tresT ?? 0) + dt : 0
+              j.tresT = j.v >= 3 * (j.vBase ?? V_CHAO) ? (j.tresT ?? 0) + dt : 0
               if (j.tresT >= 8 && !perseg) {
                 k.heliOn = false; j.tresT = 0; j.fugaGrande = true
                 k.ativa = false; k.espera = 40; j.cacaGap = undefined; j.procurado = false; j.batidas = 0; j.batidaT = 0; ev.estrelas(0); ev.caca("despistou")
@@ -6428,11 +6400,10 @@ function CenaBase({
     tmp.m.makeBasis(tmp.r, tmp.up, tmp.tras.copy(tmp.f).negate())
     const car = carro.current!
     car.quaternion.setFromRotationMatrix(tmp.m)
-    const yaw = (j.giroAr ?? 0) + (vivo ? -j.deriva - j.steer * 0.11 * Math.min(1, Math.abs(j.v) / 25) * Math.sign(j.v || 1) : -Math.atan2(j.vx, Math.max(Math.abs(j.v), 4)) * Math.sign(j.v || 1) - a.curv * j.v * Math.abs(j.v) * 0.0025 - j.deriva)
+    const yaw = (vivo ? -j.deriva - j.steer * 0.11 * Math.min(1, Math.abs(j.v) / 25) * Math.sign(j.v || 1) : -Math.atan2(j.vx, Math.max(Math.abs(j.v), 4)) * Math.sign(j.v || 1) - a.curv * j.v * Math.abs(j.v) * 0.0025 - j.deriva)
     tmp.qYaw.setFromAxisAngle(tmp.y0, yaw)
     tmp.qRoll.setFromAxisAngle(tmp.z0, j.steer * 0.05 * Math.min(1, pct))
-    tmp.qFlip.setFromAxisAngle(tmp.x0, j.flipAr ?? 0)
-    car.quaternion.multiply(tmp.qYaw).multiply(tmp.qFlip).multiply(tmp.qRoll)
+    car.quaternion.multiply(tmp.qYaw).multiply(tmp.qRoll)
     if (vivo) car.position.set(j.wx!, j.y + 0.02, j.wz!)
     else car.position.set(a.x - a.tz * j.x * cb, j.y + 0.02, a.z + a.tx * j.x * cb)
     {
@@ -6780,6 +6751,11 @@ function CenaBase({
         o.pitch += (o.alvoPitch - o.pitch) * Math.min(1, dt * (o.arrastando ? 12 : 2.5))
       }
       const vel = Math.max(0, Math.min(1.3, Math.abs(j.v) / VMAX))
+      // (21/12, o dono) dando ré, a câmera dá a volta sozinha (suave, sem tranco)
+      // e fica NA FRENTE da Kombi olhando pra ela, vendo pra onde ela vai; voltou
+      // a andar pra frente, volta pra trás. É um giro do braço em volta da Kombi
+      cd.re = cameraDeRe(cd.re, j.v)
+      cd.reA = amortece(cd.reA, cd.re ? Math.PI : 0, cd, "vReA", CONTROLE.reGiroS, dt)
       if (calma) {
         // (17/10, LU2CA: "uma câmera que acompanha o carro e o personagem como
         // nos jogos atuais") a câmera de perseguição do Horizon: um braço preso
@@ -6813,7 +6789,7 @@ function CenaBase({
         cz.y = amortece(cz.y, car.position.y, cz, "vY", j.ar ? 0.38 : 0.1, dt)
         cd.yS = cz.y
         cd.f.set(Math.sin(cz.yaw), 0, Math.cos(cz.yaw))
-        cd.dir.copy(cd.f).applyAxisAngle(tmp.y0, o.yaw)
+        cd.dir.copy(cd.f).applyAxisAngle(tmp.y0, o.yaw + cd.reA)
         cd.lado = 0; cd.roll = 0
         tmp.alvo.copy(car.position).setY(cz.y).addScaledVector(cd.dir, -cz.dist).addScaledVector(tmp.y0, cz.alt)
         // (piloto) de lado, balançando bem devagar (uma vez a cada ~2 min e pouco)
@@ -6852,7 +6828,7 @@ function CenaBase({
       // a altura de referência: a da Kombi, suavizada (lombada e morro não sacodem)
       if (!cd.ySok || j.encaixar) { cd.yS = car.position.y; cd.ySok = true }
       cd.yS += (car.position.y - cd.yS) * Math.min(1, dt * (calma ? 4 : 30))
-      cd.dir.copy(cd.f).applyAxisAngle(tmp.y0, cd.orbita + (dentroRef.current ? 0 : o.yaw))
+      cd.dir.copy(cd.f).applyAxisAngle(tmp.y0, cd.orbita + (dentroRef.current ? 0 : o.yaw + cd.reA))
       // a lateral: a câmera abre um pouco pro lado de fora da curva
       // (na direção livre, só o volante conta: a curvatura da rua sob a Kombi
       // não é a curva que ela está fazendo, e balançava a câmera à toa)
@@ -7407,6 +7383,7 @@ function CenaBase({
       </Estatico>
       {/* (disco) a central: a torre de onde saem todas as pistas */}
       {"disco" in M && (M as MundoDisco).torres.map((t, i) => <TorreCentral key={i} c={t} janelas={tex.janelas} />)}
+      {"disco" in M && <Seguro nome="lago seco"><LagoSeco /></Seguro>}
       {/* (06/11) a chegada dos elevadores dos túneis: a casinha no anel de cada torre da ponta (só perto) */}
       {"disco" in M && <Seguro nome="elevadores"><ChegadasElevador M={M as MundoDisco} /><PortaDeserto M={M as MundoDisco} /></Seguro>}
       <points geometry={cidade.aviacao} material={cidade.aviacaoMat} />
