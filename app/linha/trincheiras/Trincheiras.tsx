@@ -140,7 +140,6 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
   const sonhoMarca = useRef(0)
   const balanco = useRef({ a: 0, v: 0 })
   const luzes = useRef<THREE.Group>(null)
-  const faiscaDrift = useRef<THREE.Mesh>(null) // (23/12) o drift: o rastro de faíscas atrás das rodas
   const tmp = useMemo(() => ({ q: new THREE.Quaternion(), qy: new THREE.Quaternion(), n: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), alvo: new THREE.Vector3(), olha: new THREE.Vector3(), pose: { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } as Pose, fp: { x: 0, z: 0, y: 0, yaw: 0 }, m: new THREE.Matrix4(), f: new THREE.Vector3(), w: new THREE.Vector3(), r: new THREE.Vector3() }), [])
   const V = FISICA[veiculo]
   const emCorrida = corrida.current.fase !== "livre"
@@ -224,13 +223,6 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         if (Math.abs(b.a) > 1e-3) g.quaternion.multiply(tmp.qy.setFromAxisAngle(EIXO_Z, -b.a))
         const agacha = s.hyper ? BALANCO.agacha : 1
         if (Math.abs(g.scale.y - agacha) > 1e-3) g.scale.y += (agacha - g.scale.y) * (1 - Math.exp(-dtq * 3))
-      }
-      // (23/12, o dono: "desliza liso sem drift") o drift se vê: faíscas atrás, do lado que escorrega
-      const fd = faiscaDrift.current
-      if (fd) {
-        const liga = s.drift.bom && !s.ar && !s.hyper
-        fd.visible = liga
-        if (liga) { const k = 0.7 + Math.random() * 0.7; fd.scale.set(k, 0.8 + Math.random() * 0.9, k); fd.position.x = -Math.sign(s.deriva) * 0.25; fd.rotation.z = Math.sign(s.deriva) * 0.6 }
       }
       if (s.parede) {
         // T14: na parede, as rodas na parede e o nariz na direção em que anda (subindo ou descendo)
@@ -379,10 +371,6 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         )}
         {veiculo === "bmx" && <Ciclista vel={vel} steer={steer} ar={noAr} manobra={manobra} />}
         {veiculo === "skate" && <Skatista vel={vel} steer={steer} ar={noAr} manobra={manobra} grind={() => false} empurra={() => st.current.empurrando} />}
-        <mesh ref={faiscaDrift} position={[0, 0.12, -0.75]} rotation-x={-Math.PI / 2 - 0.25} visible={false} renderOrder={5}>
-          <coneGeometry args={[0.22, 1.4, 8, 1, true]} />
-          <meshBasicMaterial color="#ffb347" transparent opacity={0.85} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-        </mesh>
         {veiculo === "moto" && <Motoqueiro vel={vel} steer={steer} ar={noAr} pitch={pitchMoto} empurra={() => entrada.current.frente || auto} />}
       </group>
     </>
@@ -595,11 +583,12 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         // (23/12) o drift liga o TURBO (o mesmo aviso da Kombi: a vibração do turbo e o roxo do botão)
         if (d.bom && !turboAntes.current && !s.hyper) vib([15, 20, 40])
         turboAntes.current = d.bom
-        driftRef.current.textContent = s.hyper ? "HYPERLAPSE · freie pra voltar" : d.bom ? `TURBO · DRIFT +${Math.round(d.k * 100)}%/s` : d.t > 0 ? "troque de lado" : ""
+        // (23/12, o dono: "só a dinâmica: deu drift, o turbo aciona, como na Kombi") nada de texto
+        // de manobra nem de flow: o rótulo do velocímetro vira TURBO (roxo, como o botão da Kombi)
+        driftRef.current.textContent = s.hyper ? "HYPERLAPSE" : d.bom ? "TURBO" : ""
         driftRef.current.classList.toggle("is-on", s.hyper || d.bom)
         driftRef.current.classList.toggle("is-turbo", d.bom && !s.hyper)
-        // o FLOW: as trocas de lado emendadas (discreto, some sem flow)
-        if (flowRef.current) { const f = s.hyper ? 0 : d.flow; flowRef.current.textContent = f > 0 ? `flow ×${f}` : ""; flowRef.current.classList.toggle("is-on", f > 0) }
+        if (flowRef.current) flowRef.current.textContent = ""
       }
       if (jatoRef.current) jatoRef.current.style.transform = `scaleX(${Math.max(0, 1 - s.jatoT / 2.5)})`
       // a moto: o nariz (no ar, pra acertar o pouso: verde = alinhado com o chão embaixo)
