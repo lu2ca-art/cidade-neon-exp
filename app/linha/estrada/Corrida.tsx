@@ -146,6 +146,7 @@ import type { Ir as IrAtalho } from "../../teste/atalhos"
 import { Mapa, type IconeMapa, type Marca } from "./Mapa"
 import { PARQUE_CONF, Parque, areaDoParque, novoPasseio, pertoDoParque, type PasseioParque } from "./Parque"
 import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./Linha9"
+import { GRIND, esperarGrind, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
 import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
 import dynamic from "next/dynamic"
@@ -5143,6 +5144,9 @@ function CenaBase({
     return { n, pos, vel, vida, g, prox: 0 }
   }, [])
   useEffect(() => () => soltar(faiscas), [faiscas]) // (leveza A) dispose ao trocar/desmontar
+  // (24/12) o grind (estrada/grind.ts): o estado do trilho em que a Kombi/patins está
+  const grindRef = useRef(novoGrind())
+  const grindVel = useMemo(() => ({ x: 0, y: 0, z: 0 }), [])
 
   // céu de cidade grande à noite: gradiente, poluição luminosa no horizonte
   // (sódio laranja + a cor do bairro), um teto de nuvens baixas acesas POR
@@ -5949,6 +5953,51 @@ function CenaBase({
     // embaixo, o deserto ──
     const MD = "disco" in M ? (M as MundoDisco) : null
     let pouso: ReturnType<MundoDisco["pousar"]> = null
+    // (24/12) O GRIND (estrada/grind.ts): no trilho, a física é dele (a gravidade na
+    // tangente, o atrito); sai pela ponta ou com o pulo. Enquanto grinda, o voo e a queda
+    // abaixo não andam (grindou)
+    const gr = grindRef.current
+    const TG = MD ? trilhosDe(MD) : null
+    let grindou = false
+    if (MD && TG) {
+      esperarGrind(gr, dt)
+      if (gr.ativo && (j.encaixar || cine || j.chegadaCasa || j.conduz)) gr.ativo = false
+      if (gr.ativo) {
+        const pulo = !!inp.pulo
+        if (pulo) inp.pulo = false
+        const saiu = passoGrind(TG, gr, dt, { pulo, freio: !!inp.freio && !j.hyper, hyper: !!j.hyper })
+        const sg = gr.v < 0 ? -1 : 1
+        j.voo = true; j.wx = gr.x; j.wz = gr.z; j.y = gr.y
+        j.rumo = Math.atan2(gr.tx * sg, gr.tz * sg)
+        j.v = Math.abs(gr.v); j.vx = 0; j.ar = false; j.tAr = 0; j.pulou = false
+        j.vy = gr.ty * gr.v
+        // o que o trilho deu fica (vira embalo, que cai devagar)
+        j.embalo = Math.max(j.embalo ?? 0, j.v - (j.vBase ?? 0))
+        yPista = j.y
+        if (saiu) {
+          const vs = velSaida(gr, grindVel)
+          j.v = Math.hypot(vs.x, vs.z); j.rumo = Math.atan2(vs.x, vs.z); j.vy = vs.y + (saiu === "pulo" ? GRIND.puloSaida : 0)
+          j.embalo = Math.max(j.embalo ?? 0, j.v - (j.vBase ?? 0))
+          // saiu pela ponta da haste, do lado da pista: entra nela
+          const pp = saiu === "ponta" ? MD.pousar(j.wx, j.wz, j.y + 0.5, vs.x, vs.z, GRIND.pistaMargem) : null
+          if (pp && Math.abs(pp.y - j.y) < 1.5) {
+            j.voo = false
+            const mudou = j.via !== pp.via
+            j.via = pp.via; j.u = pp.u; j.x = Math.max(-MEIA + 1, Math.min(MEIA - 1, pp.x)); j.y = pp.y; j.vy = 0
+            if (mudou) { trocou = true; V = M.vias[j.via]; ev.via(j.via) }
+            // o sentido da via: andando contra, a Kombi vira (no disco não tem ré na pista)
+            j.v = Math.abs(j.v)
+          } else if (saiu === "pulo" || j.y - MD.chaoEm(j.wx, j.wz) > 0.8) {
+            j.ar = true; j.tAr = 0; j.propulsou = true; j.y += 0.05
+          } else j.y = MD.chaoEm(j.wx, j.wz)
+          motor?.whoosh(); vib(saiu === "pulo" ? [14, 10, 30] : 20)
+        } else {
+          grindou = true
+          gr.faisca -= dt
+          if (gr.faisca <= 0) { gr.faisca = GRIND.faiscaCada; soltarFaiscas(faiscas, carro.current, 1); soltarFaiscas(faiscas, carro.current, -1) }
+        }
+      }
+    }
     if (MD) {
       if (j.encaixar) { j.voo = false; j.propulsou = false }
       j.energia = j.energia ?? 1
@@ -6000,7 +6049,7 @@ function CenaBase({
         const p = carro.current!.position
         j.voo = true; j.wx = p.x; j.wz = p.z; j.rumo = Math.atan2(a.tx, a.tz)
       }
-      if (j.voo) {
+      if (j.voo && !grindou) {
         // (21/12) o freio de mão no voo não segura mais o volante (era pro mortal)
         j.rumo = (j.rumo ?? 0) - (j.steer * dt * (j.ar ? 1.1 : 1.8) * (combRef.current.moto && !j.ar ? MOTO.vira : 1))
         if (j.chegadaCasa && j.wx !== undefined) {
@@ -6104,7 +6153,9 @@ function CenaBase({
       j.v += 14; j.vy = Math.max(j.vy, 2.5)
       j.flash = 0.3; motor?.whoosh(); vib([14, 10, 30])
     }
-    if (j.ar) {
+    if (grindou) {
+      // (24/12) no trilho: quem segura a altura é o grind (acima)
+    } else if (j.ar) {
       j.vy -= (MD ? G_KOMBI : j.pulou ? (j.vy > 0 ? 40.8 : 69) : G) * dt
       // (disco) sem o propulsor, a Kombi plana (desce até 10 m/s): dá tempo de mirar numa pista
       if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, -10)
@@ -6193,6 +6244,21 @@ function CenaBase({
       } else {
         j.vy = trocou ? j.vy : vyPista
         j.y = yPista
+      }
+    }
+
+    // (24/12) O ENCAIXE do grind: caindo ou encostando num trilho (a viga da Linha 9, as
+    // hastes), na altura dele e andando parecido, a Kombi/patins encaixa. Na pista só
+    // no ar (pulou) ou no hyperlapse (o ímã); no chão/voo, sempre
+    if (MD && TG && !grindou && !gr.ativo && !cine && !j.chegadaCasa && !j.conduz && !j.encaixar && (j.ar || j.voo || j.hyper)) {
+      let gx: number, gz: number, gvx: number, gvz: number
+      if (j.voo && j.wx !== undefined) { gx = j.wx; gz = j.wz!; gvx = Math.sin(j.rumo ?? 0) * j.v; gvz = Math.cos(j.rumo ?? 0) * j.v }
+      else { amostra(V, j.u, a); gx = a.x - a.tz * j.x; gz = a.z + a.tx * j.x; gvx = a.tx * j.v; gvz = a.tz * j.v }
+      if (tentarEncaixe(TG, gr, gx, j.y, gz, gvx, j.ar ? j.vy : 0, gvz, !!j.hyper)) {
+        j.voo = true; j.wx = gr.x; j.wz = gr.z; j.y = gr.y; j.ar = false; j.pulou = false; j.tAr = 0; j.vx = 0; j.drift = 0
+        j.shake = Math.max(j.shake, 0.25)
+        motor?.baque(); vib([10, 10, 20])
+        if (carro.current) { soltarFaiscas(faiscas, carro.current, 1); soltarFaiscas(faiscas, carro.current, -1) }
       }
     }
 
@@ -6544,7 +6610,11 @@ function CenaBase({
     // (disco, 20/10) no chão das dunas ela acompanha o terreno: a rampa na
     // frente e a inclinação de lado (duas amostras de 2 m)
     let inclF = 0, inclR = 0
-    if ("disco" in M && j.voo && !j.ar && j.wx !== undefined) {
+    const grP = grindRef.current
+    if (grP.ativo) {
+      // (24/12) no trilho: o nariz segue a inclinação dele
+      inclF = (grP.v < 0 ? -grP.ty : grP.ty) / Math.max(0.05, Math.hypot(grP.tx, grP.tz))
+    } else if ("disco" in M && j.voo && !j.ar && j.wx !== undefined) {
       const MD2 = M as MundoDisco, h0 = MD2.chaoEm(j.wx, j.wz!)
       inclF = (MD2.chaoEm(j.wx + fx * 2, j.wz! + fz * 2) - h0) / 2
       inclR = (MD2.chaoEm(j.wx - fz * 2, j.wz! + fx * 2) - h0) / 2
