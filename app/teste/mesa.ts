@@ -35,13 +35,14 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "chuva",
-    nome: "O chafariz tóxico: a névoa parada em volta da torre, a cratera rasa e a torneira dos túneis",
+    nome: "A cúpula central: a chuva tóxica caindo da torre, o chão da cratera opaco",
     data: "2026-12-23",
-    tarefa: "chafariz",
-    olhar: "A névoa furta-cor não varre mais o mapa: fica parada em volta da torre central, como um chafariz, com um espelho d'água tóxico no chão, e para antes das bocas dos túneis. A cratera ficou bem mais rasa (140 m) e o piso opaco; perto da torre não tem pilar de pista. Entre no chafariz: a Kombi enferruja de vez, perde força, turbo e voo, e o GPS leva pra oficina, onde o Mubarak conserta. Desça até uma boca: o cano mergulha no chão e tem a torneira grande.",
-    perguntas: ["O chafariz tomando o centro ficou do tamanho certo?", "O espelho d'água e a cortina parada ficaram com cara de tóxico?", "Quebrar a Kombi e ir até a oficina: castigo bom, ou pesado demais?", "A cratera rasa e o piso opaco: agora dá a noção certa?", "A torneira dos túneis: dá pra ver e entender que vai ser fechada no final?"],
+    tarefa: "cúpula",
+    olhar: "No centro da cratera, uma cúpula de vidro com treliça de triângulos acesa envolve a torre. Do furo no topo despenca a chuva tóxica furta-cor, num funil, até um lago raso em volta da base (200 m). Entrar no lago quebra a Kombi (GPS pra oficina). O chão e a parede da cratera agora são barro escuro opaco: não dá mais pra ver através. Nas bocas dos túneis, a torneira grande.",
+    perguntas: ["A cúpula parece a de Singapura? Tamanho e brilho certos?", "A chuva caindo do furo ficou com cara de chuva tóxica?", "O chão da cratera ficou opaco de verdade em todo lugar?", "Quebrar a Kombi no lago e ir pra oficina: castigo bom?"],
     mais: [{ parte: "hyperlapse", nome: "no hyperlapse a névoa não pega (intangível)" }],
   },
+
 
   {
     parte: "deserto.solitario",
