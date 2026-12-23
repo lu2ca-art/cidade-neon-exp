@@ -2745,6 +2745,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         // (disco: as barras do módulo são verticais)
         const eixo = "disco" in M ? "scaleY" : "scaleX"
         if (hudTurbo.current) hudTurbo.current.style.transform = `${eixo}(${j.turboT > 0 ? Math.min(1, j.turboT / 2.2) : j.carga})`
+        // (23/12) a Kombi tem o voo livre (zonas.ts, VOO_KOMBI): a barra fica sempre cheia; de patins ela gasta
         if (hudEnergia.current) hudEnergia.current.style.transform = `${eixo}(${j.energia ?? 1})`
         // a sirene sobe da borda de baixo: quanto mais perto, mais forte
         if (sirene.current) sirene.current.style.opacity = j.cacaGap === undefined ? "0" : String(Math.max(0, Math.min(0.9, 1 - j.cacaGap / 180)))
