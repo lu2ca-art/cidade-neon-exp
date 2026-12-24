@@ -167,9 +167,9 @@ import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
 import { MEIA, PASSO, amostra, du, mundo as noMundo, novaAmostra, pontoI, suave, type Pista } from "./pista"
 import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, territorio, type Faixa, type Mundo, type Via } from "./mundo"
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
-import { ParedaoKombi, SOM, SomFoguete } from "./SomFoguete"
+import { AncoraParedao, SOM, SomFoguete } from "./SomFoguete"
 import { MELHORIAS } from "../economia-rascunho"
-import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, passoPitch, pisoPlaneio, subidaPropulsor, vooMixAlvo } from "./vooFisica"
+import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, pisoPlaneio, subidaPropulsor, vooMixAlvo } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -496,6 +496,10 @@ type Jogo = {
   tProp?: number; rampaProp?: number; quique?: number
   // (24/12) a foguetada (vooFisica.ts, FOGUETE): o propulsor no quadro anterior (o chute é na borda)
   fogAntes?: boolean
+  // (24/12, segunda volta) há quanto tempo foi o chute (o impulso entra em FOGUETE.chuteDura)
+  tChute?: number
+  // (24/12, segunda volta) a curva no ar: o banco (deitar pro lado) e o giro do rumo (vooFisica.ts, passoCurva)
+  arCurva?: { banco: number; giro: number }
   // o modo arcade (17/10, LU2CA: "arcade, divertido, psicodélico, fidget"):
   // o combo de anéis e a onda psicodélica (0–1)
   combo?: number; comboT?: number; psi?: number
@@ -4229,7 +4233,7 @@ function CenaBase({
   // e parada dá uma volta lenta de cinema
   const camDin = useRef({ re: false, reA: 0, vReA: 0, pil: 0, f: new THREE.Vector3(0, 0, -1), vAnt: 0, puxa: 0, parada: 0, orbita: 0, roll: 0, lado: 0, ok: false, carF: new THREE.Vector3(), dir: new THREE.Vector3(), off: new THREE.Vector3(), offOk: false, yS: 0, ySok: false, enc: 1,
     // (24/12) a câmera do voo (vooFisica.ts, CAM_VOO): quanto vale (0–1), o enquadramento suavizado e o rumo no plano
-    voo: 0, vooE: 0, vooQ: { dist: CAM_VOO.dist, ang: CAM_VOO.angMin, frente: 0 }, vooAlvo: { dist: 0, ang: 0, frente: 0 }, vooDir: new THREE.Vector3(0, 0, -1),
+    voo: 0, vooE: 0, vooVy: 0, vooQ: { dist: CAM_VOO.dist, ang: CAM_VOO.angMin, frente: 0 }, vooAlvo: { dist: 0, ang: 0, frente: 0 }, vooDir: new THREE.Vector3(0, 0, -1),
     cz: { ok: false, ant: false, patins: false, t: 1, yaw: 0, vYaw: 0, dist: 8, vDist: 0, alt: 3, vAlt: 0, y: 0, vY: 0, de: new THREE.Vector3(), deOlhar: new THREE.Vector3() } })
   useEffect(() => {
     const el = gl.domElement
@@ -5647,7 +5651,7 @@ function CenaBase({
         const vAntes = Math.max(0, j.v)
         j.v = vAntes + acelFoguete(vAntes) * dt
         j.shake = Math.max(j.shake, FOGUETE.shakeVoo)
-        if (vAntes < FOGUETE.boom && j.v >= FOGUETE.boom) { SOM.boom = performance.now(); j.soco = true; j.shake = Math.max(j.shake, 1.3); vib([40, 20, 60]) }
+        if (vAntes < FOGUETE.boom && j.v >= FOGUETE.boom) { SOM.boom = performance.now(); j.soco = true; j.shake = Math.max(j.shake, FOGUETE.shakeBoom); vib([40, 20, 60]) }
       } else if (gas || j.turboT > 0) {
         if (j.v < 0) j.v = Math.min(0, j.v + FREIO * dt)
         else j.v += (ACEL * (deMoto ? MOTO.acel : 1) * Math.max(0, 1 - j.v / vmax) + (j.turboT > 0 ? 16 : 0)) * dt
@@ -6210,12 +6214,20 @@ function CenaBase({
         // (24/12, o dono: "não pode ser um levitar leve, tem que ser uma foguetada") com o
         // voo livre, o quadro em que aperta é um CHUTE (vooFisica.ts, FOGUETE): a vertical
         // pula, o empuxo já vem cheio, a câmera soca (FOV) e treme
+        // (24/12, segunda volta) o chute entra em FOGUETE.chuteDura (easeOut), não num quadro:
+        // a queda é cortada na hora e o impulso vem forte e morre (fracChute)
         if (vooLivre && !j.fogAntes) {
-          j.vy = Math.max(j.vy, FOGUETE.chute)
-          if (j.voo && j.v >= 0) j.v += FOGUETE.chuteFrente
+          if (j.vy < 0) j.vy *= 0.3
+          j.tChute = 0
           j.tProp = Math.max(j.tProp, j.rampaProp ?? 0.4)
           j.soco = true; j.shake = Math.max(j.shake, FOGUETE.shakeChute)
           motor?.whoosh(); vib([30, 10, 40])
+        }
+        if (vooLivre && j.tChute !== undefined && j.tChute < FOGUETE.chuteDura) {
+          const fr = fracChute(j.tChute, dt)
+          j.vy += FOGUETE.chute * fr
+          if (j.voo && j.v >= 0) j.v += FOGUETE.chuteFrente * fr
+          j.tChute += dt
         }
         j.vy = subidaPropulsor(j.vy, vooLivre ? 1 : suave, teto, cheio, G_KOMBI, dt)
         if (!semFim) j.energia = Math.max(0, j.energia - (pat ? 0.34 : 0.22) * dt * (inp.mods?.includes("tanque") ? 0.65 : 1))
@@ -6233,7 +6245,14 @@ function CenaBase({
       }
       if (j.voo && !grindou) {
         // (21/12) o freio de mão no voo não segura mais o volante (era pro mortal)
-        j.rumo = (j.rumo ?? 0) - (j.steer * dt * (j.ar ? 1.1 : 1.8) * (combRef.current.moto && !j.ar ? MOTO.vira : 1))
+        // (24/12, segunda volta) no ar do disco a curva é a de avião: entra e sai devagar e a
+        // Kombi deita pro lado (vooFisica.ts, passoCurva); no chão, a de sempre
+        const cvA = (j.arCurva ??= { banco: 0, giro: 0 })
+        if (j.ar && "disco" in M) { passoCurva(cvA, j.steer, dt); j.rumo = (j.rumo ?? 0) - cvA.giro * dt }
+        else {
+          cvA.banco *= Math.max(0, 1 - dt * 6); cvA.giro = j.steer * 1.1
+          j.rumo = (j.rumo ?? 0) - (j.steer * dt * (j.ar ? 1.1 : 1.8) * (combRef.current.moto && !j.ar ? MOTO.vira : 1))
+        }
         if (j.chegadaCasa && j.wx !== undefined) {
           // (22/10, 2.1/2.3) o piloto da chegada: mira a porta e freia pela
           // distância que falta (rápido longe, devagarinho perto), até parar
@@ -6855,13 +6874,14 @@ function CenaBase({
     car.quaternion.setFromRotationMatrix(tmp.m)
     const yaw = (vivo ? -j.deriva - j.steer * 0.11 * Math.min(1, Math.abs(j.v) / 25) * Math.sign(j.v || 1) : -Math.atan2(j.vx, Math.max(Math.abs(j.v), 4)) * Math.sign(j.v || 1) - a.curv * j.v * Math.abs(j.v) * 0.0025 - j.deriva)
     tmp.qYaw.setFromAxisAngle(tmp.y0, yaw)
-    tmp.qRoll.setFromAxisAngle(tmp.z0, j.steer * 0.05 * Math.min(1, pct))
+    // (24/12, segunda volta) no ar a Kombi deita pra dentro da curva (o banco, vooFisica.ts)
+    tmp.qRoll.setFromAxisAngle(tmp.z0, j.ar && j.arCurva ? -j.arCurva.banco : j.steer * 0.05 * Math.min(1, pct))
     car.quaternion.multiply(tmp.qYaw).multiply(tmp.qRoll)
     if (vivo) car.position.set(j.wx!, j.y + 0.02, j.wz!)
     else car.position.set(a.x - a.tz * j.x * cb, j.y + 0.02, a.z + a.tx * j.x * cb)
-    // (24/12) o paredão de som de quem levita no propulsor (SomFoguete.tsx; era o
-    // impulso eletromagnético). Na Kombi as caixas ficam na traseira (ParedaoKombi,
-    // dentro do corpoK); com o voo livre instalado, sempre lá. Nos patins só as ondas
+    // (24/12) o som que levita (SomFoguete.tsx; era o impulso eletromagnético): o pulso
+    // embaixo, os anéis de ar perto do chão e o estrondo. As caixas (o modelo da ficha)
+    // entram na AncoraParedao, dentro do corpoK
     {
       const pI = combRef.current.aqui ?? car.position
       SOM.ativo = !!j.ar && !!j.propulsou && !cine
@@ -7339,7 +7359,7 @@ function CenaBase({
     // a 15–27 m a 250 km/h e colada parada. Assim a distância é a mesma em
     // qualquer velocidade e só as curvas e os balanços demoram a chegar
     // (24/12, o dono: "a camera subir e ver sempre a kombi de cima") no ar, a câmera
-    // sobe e deita: de cima e de trás, olhando 35°–55° pra baixo (vooFisica.ts, CAM_VOO).
+    // sobe e deita: de cima e de trás, olhando 22°–32° pra baixo (vooFisica.ts, CAM_VOO; era 35°–55°).
     // O rumo é o do plano: o bico pra cima não leva o olhar pro céu. Entra e sai misturada
     {
       const cv = camDin.current
@@ -7353,12 +7373,15 @@ function CenaBase({
         enquadraVoo(Math.max(0, hAr), j.v, cv.vooAlvo)
         const ks = Math.min(1, dt * CAM_VOO.suave), q = cv.vooQ, a2 = cv.vooAlvo
         q.dist += (a2.dist - q.dist) * ks; q.ang += (a2.ang - q.ang) * ks; q.frente += (a2.frente - q.frente) * ks
+        cv.vooVy += (olharVertical(j.vy) - cv.vooVy) * ks
         cv.vooDir.copy(cv.dir).setY(0)
         if (cv.vooDir.lengthSq() < 1e-6) cv.vooDir.copy(cv.carF)
         cv.vooDir.normalize()
-        tmp.p.copy(car.position).addScaledVector(cv.vooDir, -q.dist * Math.cos(q.ang)).addScaledVector(tmp.y0, q.dist * Math.sin(q.ang))
+        // (24/12, segunda volta) o braço sobe junto com o olhar vertical (subindo, a câmera
+        // não fica olhando a barriga; mergulhando, não perde o chão)
+        tmp.p.copy(car.position).addScaledVector(cv.vooDir, -q.dist * Math.cos(q.ang)).addScaledVector(tmp.y0, q.dist * Math.sin(q.ang) + cv.vooVy * 0.5)
         tmp.alvo.lerp(tmp.p, cv.vooE)
-      } else { cv.vooQ.dist = CAM_VOO.dist; cv.vooQ.ang = CAM_VOO.angMin; cv.vooQ.frente = 0 }
+      } else { cv.vooQ.dist = CAM_VOO.dist; cv.vooQ.ang = CAM_VOO.angMin; cv.vooQ.frente = 0; cv.vooVy = 0 }
     }
     const cdx = camDin.current
     if (calma) { cdx.offOk = false; camera.position.copy(tmp.alvo) }
@@ -7388,7 +7411,8 @@ function CenaBase({
       tmp.olhar.copy(tmp.p.set(OLHO.x - Math.sin(o.yaw) * cp * 10, OLHO.y - 0.9 + Math.sin(o.pitch) * 10, OLHO.z - Math.cos(o.yaw) * cp * 10)).applyMatrix4(car.matrixWorld)
     }
     // (24/12) a câmera do voo: o olhar na Kombi (um pouco à frente, no plano), nunca no bico
-    if (camDin.current.vooE > 0) { const cv = camDin.current; tmp.p.copy(car.position).addScaledVector(cv.vooDir, cv.vooQ.frente); tmp.olhar.lerp(tmp.p, cv.vooE) }
+    // (24/12, segunda volta) o olhar à frente na direção da velocidade (o plano + a subida/mergulho)
+    if (camDin.current.vooE > 0) { const cv = camDin.current; tmp.p.copy(car.position).addScaledVector(cv.vooDir, cv.vooQ.frente).addScaledVector(tmp.y0, cv.vooVy); tmp.olhar.lerp(tmp.p, cv.vooE) }
     tmp.camOlhar.lerp(tmp.olhar, cl || primeira || calma ? 1 : camInit.current ? 1 - Math.exp(-dt * 9) : 1)
     tmp.upMix.copy(tmp.up).lerp(tmp.y0, calma ? 1 : 0.45 + 0.55 * camDin.current.vooE).normalize()
     tmp.camUp.lerp(tmp.upMix, camInit.current ? 1 - Math.exp(-dt * 4) : 1).normalize()
@@ -7400,7 +7424,7 @@ function CenaBase({
     camera.position.y += (Math.sin(j.tempo * 37.3 + 1.7) + Math.sin(j.tempo * 61.1) * 0.6) * amp * 0.32
     camera.lookAt(tmp.camOlhar)
     if (!cine && !primeira && !reduz) {
-      camera.rotateZ(camDin.current.roll)
+      camera.rotateZ(camDin.current.roll + (j.ar && j.arCurva ? -j.arCurva.banco * CAM_VOO.rolaBanco * camDin.current.vooE : 0))
       // acima de ~150 km/h: um tremor sutil (como a câmera no carro do GTA)
       const vel = Math.abs(j.v) / VMAX
       if (vel > 0.75 && !calma) { const t = j.tempo, k2 = (vel - 0.75) * 0.012; camera.rotateX(Math.sin(t * 37) * k2 + Math.sin(t * 23) * k2 * 0.6); camera.rotateY(Math.sin(t * 29) * k2 * 0.8) }
@@ -7558,7 +7582,12 @@ function CenaBase({
     const cam = camera as THREE.PerspectiveCamera
     if (j.soco) { cam.fov += reduz ? 0 : 16; j.soco = false }
     const fovAlvo = camChegada ? CAM_CHEGADA.fov : camLugar === 2 ? ANIM_CHEGADA.corte.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
-    const fovMix = eDr > 0 ? fovAlvo + (DRONE_CFG.fov - fovAlvo) * eDr : fovAlvo
+    // (24/12, segunda volta) no voo o FOV é o do voo (vooFisica.ts, fovVoo: 62° → 78°, teto 80°),
+    // sem o extra do hyperlapse (lá em cima ele passava de 120° e a Kombi virava um ponto)
+    const eVoo = camDin.current.vooE
+    const fovMix0 = eDr > 0 ? fovAlvo + (DRONE_CFG.fov - fovAlvo) * eDr : fovAlvo
+    const fovExtra = "disco" in M && !camChegada && camLugar !== 2 ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0
+    const fovMix = eVoo > 0 ? fovMix0 + fovExtra + (fovVoo(j.v) - fovMix0 - fovExtra) * eVoo - fovExtra : fovMix0
     if (camLugar === 2 && cam.fov !== ANIM_CHEGADA.corte.fov) cam.fov = ANIM_CHEGADA.corte.fov
     cam.fov += (fovMix + ("disco" in M && !camChegada && camLugar !== 2 ? Math.min(45, VELO.k * 24) * (1 - eDr) : 0) - cam.fov) * Math.min(1, dt * (eDr > 0 && eDr < 1 ? 6 : 3))
     cam.updateProjectionMatrix()
@@ -8071,8 +8100,8 @@ function CenaBase({
             </Suspense>
           </Seguro>
           )}
-          {/* (24/12) o paredão de som na traseira (SomFoguete.tsx): gira com a Kombi e o bico */}
-          {"disco" in M && !vModelo && <ParedaoKombi />}
+          {/* (24/12) a âncora do paredão na traseira (SomFoguete.tsx, ANCORA_PAREDAO): o modelo 3D da ficha entra aqui */}
+          {"disco" in M && !vModelo && <AncoraParedao />}
         </group>
         <group ref={patinador} visible={false} rotation-y={Math.PI}>
           <Patinador vel={() => jogo.current.v} steer={() => -jogo.current.steer} ar={() => !!jogo.current.ar} jato={() => !!(jogo.current.ar && input.current.propulsor && (jogo.current.energia ?? 0) > 0)} />
