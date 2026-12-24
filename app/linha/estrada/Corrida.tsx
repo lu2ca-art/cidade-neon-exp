@@ -430,8 +430,6 @@ interface Props {
 export type EventoHistoria = "casa" | "chegou" | "cidade" | "drone" | "quebrou" | "flor" | "galao" | "subiu" | "sorteio-quebra" | "enferrujou" | "perseguicao" | "carro" | `chao:${LugarChao}` | `instrumento:${InstrumentoId}`
 
 const SEM_FLORES: string[] = []
-// (ep. 8) a matriz de quem saiu da cidade de vez: escala zero (não desenha)
-const MATRIZ_ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
 
 export type Cinema = "rodando" | "parando" | "lugar" | null
 const VCINEMA = 22 // m/s: de boa, ~80 km/h
@@ -5117,17 +5115,22 @@ function CenaBase({
     const modelos = montarModelos()
     const porModelo = modelos.map(() => 0)
     carros.forEach((c, i) => { c.modelo = i % 13 === 5 ? 5 : i % 5; c.slot = porModelo[c.modelo]++ })
+    const cores = modelos.map((_, k) => Array.from({ length: Math.max(1, porModelo[k]) }, (_, i) => new THREE.Color(MODELOS[k].cores[(i * 7) % MODELOS[k].cores.length])))
     const malhas = modelos.map((m, k) => {
       const n = Math.max(1, porModelo[k])
       const pint = new THREE.InstancedMesh(m.pintada, new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.32 }), n)
       const esc = new THREE.InstancedMesh(m.escura, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25 }), n)
       const luz = new THREE.InstancedMesh(m.luzes, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), n)
-      const cor = new THREE.Color()
-      for (let i = 0; i < n; i++) pint.setColorAt(i, cor.set(MODELOS[k].cores[(i * 7) % MODELOS[k].cores.length]))
-      for (const im of [pint, esc, luz]) im.frustumCulled = false
+      for (let i = 0; i < n; i++) pint.setColorAt(i, cores[k][i])
+      for (const im of [pint, esc, luz]) { im.frustumCulled = false; im.count = 0 }
       return [pint, esc, luz]
     })
-    return { carros, malhas }
+    // (24/12, desempenho) só os carros perto vão pra malha: cada quadro os visíveis de um modelo
+    // ocupam as primeiras instâncias (vis = quantos) e mesh.count = vis. A cor é a do carro (o
+    // slot dele), regravada só quando a instância muda de dono (corDe), sem alocar nada por quadro
+    const vis = new Int32Array(modelos.length)
+    const corDe = modelos.map((_, k) => Int32Array.from({ length: Math.max(1, porModelo[k]) }, (_, i) => i))
+    return { carros, malhas, vis, corDe, cores }
   }), [M, circuitos])
   // teste: a Kombi logo atrás de um carro do trânsito, mais rápida (bate)
   // (ep. 8) nos atalhos (fora do lu2ca.art): o teste dos 200 carros derruba um no build também
@@ -5153,12 +5156,11 @@ function CenaBase({
     const fora = carrosConta ? Math.max(0, trafego.carros.length - (carrosVivos ?? trafego.carros.length)) : 0
     let n = 0
     for (const c of trafego.carros) if (c.morto || c.sai) n++
-    // faltou tirar: os primeiros que estão rodando saem (a matriz zera agora; o passo nem olha mais)
+    // faltou tirar: os primeiros que estão rodando saem (o passo nem olha mais: não vão pra malha)
     for (const c of trafego.carros) {
       if (n >= fora) break
       if (c.morto || c.sai) continue
       c.morto = true; n++
-      for (const m of trafego.malhas[c.modelo]) { m.setMatrixAt(c.slot, MATRIZ_ZERO); m.instanceMatrix.needsUpdate = true }
     }
     // sobrou gente fora (save novo, outro link): volta a rodar (o passo põe no lugar)
     for (const c of trafego.carros) {
@@ -6750,9 +6752,12 @@ function CenaBase({
     const tr = trafego
     const rede = "ligacoes" in M ? (M as MundoRede).ligacoes : null
     const car0 = carro.current!.position
+    tr.vis.fill(0)
+    const RAIO_TRANSITO = Math.min(QUALIDADE.carros, 500)
+    let corMudou = 0
     for (let i = 0; i < tr.carros.length; i++) {
       const c = tr.carros[i]
-      // (ep. 8) derrubado de vez: fora da cidade (a matriz já zerada), nem conta
+      // (ep. 8) derrubado de vez: fora da cidade (não vai pra malha), nem conta
       if (c.morto) continue
       let CV = M.vias[c.via]
       // no mapa novo: quem vem na outra mão da MESMA rua também conta (contramão)
@@ -6798,7 +6803,7 @@ function CenaBase({
         c.giro += c.vgiro * dt
         c.v *= Math.exp(-dt * ATROPELO.freioFrente)
         // (ep. 8) o que saiu da conta cai e some de vez
-        if (c.caido <= 0 && c.sai) { c.morto = true; for (const m of tr.malhas[c.modelo]) m.setMatrixAt(c.slot, MATRIZ_ZERO); continue }
+        if (c.caido <= 0 && c.sai) { c.morto = true; continue }
         if (c.caido <= 0) { c.x = c.x0; c.y = 0; c.vy = 0; c.vx = 0; c.giro = 0; c.v = c.v0; c.u = rede ? Math.random() * CV.L : (c.u + CV.L * 0.5) % CV.L }
       }
       if (aqui && c.caido <= 0 && Math.abs(d) < 3.6 && Math.abs(cx - j.x) < 1.85 && !j.ar && c.bateu <= 0 && !j.hyper) {
@@ -6841,13 +6846,20 @@ function CenaBase({
       tmp.d.position.copy(p)
       tmp.d.rotation.set(0, Math.atan2(a.tx, a.tz) + c.giro, c.caido > 0 ? Math.sin(c.giro) * ATROPELO.tombo : 0)
       // (20/10) longe da câmera (além do que a qualidade do aparelho desenha) o carro some
+      // (24/12) e nem vai pra malha: só os perto ocupam instâncias (a física acima segue igual)
       const cp = state.camera.position, dc2 = (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2
-      const sc = dc2 > QUALIDADE.carros * QUALIDADE.carros ? 0 : 1
-      tmp.d.scale.set(sc, sc, sc)
+      if (dc2 > RAIO_TRANSITO * RAIO_TRANSITO) continue
+      tmp.d.scale.set(1, 1, 1)
       tmp.d.updateMatrix()
-      for (const m of tr.malhas[c.modelo]) m.setMatrixAt(c.slot, tmp.d.matrix)
+      const ms = tr.malhas[c.modelo], k = tr.vis[c.modelo]++
+      for (const m of ms) m.setMatrixAt(k, tmp.d.matrix)
+      if (tr.corDe[c.modelo][k] !== c.slot) { tr.corDe[c.modelo][k] = c.slot; ms[0].setColorAt(k, tr.cores[c.modelo][c.slot]); corMudou |= 1 << c.modelo }
     }
-    for (const ms of tr.malhas) for (const m of ms) m.instanceMatrix.needsUpdate = true
+    for (let k = 0; k < tr.malhas.length; k++) for (const m of tr.malhas[k]) {
+      m.count = tr.vis[k]
+      m.instanceMatrix.needsUpdate = true
+      if (corMudou & (1 << k) && m.instanceColor) m.instanceColor.needsUpdate = true
+    }
 
     // ── pose da Kombi: deita junto com a curva inclinada ──
     amostra(V, j.u, a)
