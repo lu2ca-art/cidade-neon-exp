@@ -6371,7 +6371,7 @@ function CenaBase({
       if (MD && !j.chegadaCasa && !j.conduz && !cine) {
         // (24/12, o dono: "mais leve") o bico é uma mola (vooFisica.ts, passoPitch)
         const bico = (j.arBico ??= { p: 0, w: 0 }); bico.p = j.arPitch ?? 0
-        j.arPitch = passoPitch(bico, (inp.cima ? 1 : 0) - (inp.freio ? 1 : 0), dt)
+        j.arPitch = passoPitch(bico, (inp.freio ? 1 : 0) - (inp.cima ? 1 : 0), dt) // (24/12, o dono: "inverte, pra baixo é pra cima") seta pra baixo levanta, pra cima mergulha
         if (j.arPitch !== 0 && j.v > 0 && (inp.cima || inp.freio || inp.propulsor)) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
       }
       // (disco) sem o propulsor a Kombi cai (o planeio de 10 m/s saiu em 24/12: flutuava)
@@ -7280,7 +7280,8 @@ function CenaBase({
         cz.dist = amortece(cz.dist, atrasD, cz, "vDist", 0.45, dt)
         cz.alt = amortece(cz.alt, altoD, cz, "vAlt", 0.3, dt)
         // a altura: segue morro e rua rápido; no pulo, fica pra trás (a Kombi sobe na tela)
-        cz.y = amortece(cz.y, car.position.y, cz, "vY", j.ar ? 0.38 : 0.1, dt)
+        // (24/12, o dono: "a camera ta numa gravidade e a kombi em outra na queda do voo") no voo a altura vai junto, sem atraso
+        cz.y = amortece(cz.y, car.position.y, cz, "vY", j.voo ? 0.03 : j.ar ? 0.38 : 0.1, dt)
         cd.yS = cz.y
         cd.f.set(Math.sin(cz.yaw), 0, Math.cos(cz.yaw))
         cd.dir.copy(cd.f).applyAxisAngle(tmp.y0, o.yaw + cd.reA)

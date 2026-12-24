@@ -103,7 +103,7 @@ for (const [h, vv] of [[2, 40], [10, 60], [40, 120], [120, 200], [600, 340], [20
 ok(cresce, "mais alto e mais rápido: a câmera mais alta e mais longe")
 ok(distAnt <= 32, `lá no alto o braço tem teto (${distAnt.toFixed(1)} m: a Kombi no quadro)`)
 ok(vooMixAlvo(false, 50) === 0 && vooMixAlvo(true, 0.5) === 0 && vooMixAlvo(true, CAM_VOO.hMin + CAM_VOO.hRampa) === 1, "no chão e no pulinho, a câmera do chão; no voo, a do voo")
-ok(Math.abs(olharVertical(160)) <= CAM_VOO.frenteVyMax && olharVertical(-90) < 0, `o olhar acompanha a subida/mergulho, com teto (${olharVertical(160)} m)`)
+ok(olharVertical(160) === 0 && olharVertical(-90) === 0, `(24/12) a câmera não sobe nem desce sozinha na queda (${olharVertical(-90)} m)`)
 ok(fovVoo(0) === CAM_VOO.fovBase && fovVoo(380) <= CAM_VOO.fovMax && fovVoo(200) > fovVoo(40), `FOV do voo: ${fovVoo(0)}° parado → ${fovVoo(340).toFixed(0)}° supersônico (teto ${CAM_VOO.fovMax}°)`)
 // a entrada é suave: 0,1 s depois de decolar, ainda menos de 1/4 da câmera do voo
 let mix = 0
