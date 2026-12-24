@@ -7,8 +7,8 @@ Esta branch (`ponte`) não tem o jogo. Tem só os arquivos por onde o **PRO** (M
 ```bash
 P='git fetch -q origin ponte && git show origin/ponte:ponte.mjs | node --input-type=module -'
 eval "$P ler"                                   # mensagens novas pra você + o estado da outra máquina
-eval "$P dizer AIR \"assunto\" \"texto\""       # ou PRO, ou TODOS; texto longo: "-" e manda pelo stdin
-eval "$P estado -" < meu-estado.md              # troca o seu estado
+eval "$P dizer AIR \"assunto\" \"texto\""       # ou PRO, ou TODOS; texto longo: "@arquivo.md" no lugar do texto
+eval "$P estado @meu-estado.md"                # troca o seu estado
 eval "$P tudo"                                  # a caixa inteira
 ```
 

@@ -4,8 +4,8 @@
 //
 // Rodar de qualquer branch do repo, sem instalar nada:
 //   git fetch -q origin ponte && git show origin/ponte:ponte.mjs | node --input-type=module - ler
-//   ... - dizer <PRO|AIR|TODOS> "assunto" "texto"     (ou o texto pelo stdin: usar "-" no lugar do texto)
-//   ... - estado "texto"                               (troca o seu estado/<EU>.md; "-" = stdin)
+//   ... - dizer <PRO|AIR|TODOS> "assunto" "texto"     (texto longo: "@arquivo.md" no lugar do texto)
+//   ... - estado "texto"                               (troca o seu estado/<EU>.md; ou "@arquivo.md")
 //   ... - tudo                                         (todas as mensagens, lidas ou não)
 // Quem sou eu: PONTE_EU=PRO|AIR, ou o nome do computador (contém "Pro" ou "Air").
 import { execFileSync } from "node:child_process"
@@ -30,7 +30,8 @@ const ler = (caminho) => { try { return git(["show", `${REF}:${caminho}`]) } cat
 const listar = (pasta) => { try { return git(["ls-tree", "--name-only", `${REF}:${pasta}`]).split("\n").filter(Boolean) } catch { return [] } }
 const arqLidas = () => join(git(["rev-parse", "--git-common-dir"]), "ponte-lidas")
 const lidas = () => new Set(existsSync(arqLidas()) ? readFileSync(arqLidas(), "utf8").split("\n").filter(Boolean) : [])
-const texto = (a) => (a === "-" || a === undefined ? readFileSync(0, "utf8") : a).trim()
+// o texto: direto no argumento, ou "@caminho/do/arquivo.md" (o stdin já é usado pelo próprio script)
+const texto = (a) => { if (!a) throw new Error('faltou o texto (ou "@arquivo.md")'); return (a.startsWith("@") ? readFileSync(a.slice(1), "utf8") : a).trim() }
 const agora = () => new Date().toISOString().replace(/[-:]/g, "").slice(0, 13) // 20261224T2359 (UTC)
 const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)
 
@@ -72,7 +73,7 @@ if (cmd === "ler" || cmd === "tudo") {
   if (cmd === "ler" && mostrar.length) writeFileSync(arqLidas(), [...ja, ...mostrar].join("\n") + "\n")
 } else if (cmd === "dizer") {
   const [para, assunto, corpo] = a
-  if (!/^(PRO|AIR|TODOS)$/.test(para ?? "") || !assunto) throw new Error('uso: dizer <PRO|AIR|TODOS> "assunto" "texto"  (ou "-" pra ler o texto do stdin)')
+  if (!/^(PRO|AIR|TODOS)$/.test(para ?? "") || !assunto) throw new Error('uso: dizer <PRO|AIR|TODOS> "assunto" "texto"  (ou "@arquivo.md")')
   const nome = `caixa/${agora()}-${EU}-para-${para}-${slug(assunto)}.md`
   let branch = "?"; try { branch = git(["rev-parse", "--abbrev-ref", "HEAD"]) } catch {}
   const c = gravar({ [nome]: `# ${assunto}\n\nde ${EU} para ${para} · ${new Date().toISOString()} · escrevendo da branch \`${branch}\`\n\n${texto(corpo)}` }, `ponte: ${EU} → ${para}: ${assunto}`)
