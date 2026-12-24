@@ -74,10 +74,33 @@ export const PRECO_DISCO = 100
 // o violão de volta, que nem no mapa velho nem na fase livre aparece sem ter perdido)
 export interface ItemRascunho { id: string; nome: string; preco: number; desc: string; cor: string; soDepois?: "perdeu-violao" | "violao-perdido" }
 
+// ── OS VIOLÕES DO METRÔ (24/12; o dono, 23/12 23:00) ── RASCUNHO
+// O metrô é um easter egg: quem toca violão sentado no trem chama o guarda e a
+// fuga começa; a fuga É tocar. Cada violão tem uma canção própria, de DOMÍNIO
+// PÚBLICO (autor morto há mais de 70 anos e obra publicada até 1930: a regra de
+// projetos/cidade-neon/dominio-publico.md), tocada no violão. Ela toca enquanto o
+// violão está nas suas costas: quem desvia bem ouve mais. No fim ele SEMPRE fica no
+// trem (agarrado, ou preso na porta). Pra tocar de novo, compra outro.
+// O preço depende do violão (o dono). `audio`: a gravação (ainda por gravar: sem o
+// arquivo, a canção aparece só escrita e o jogo segue)
+export interface ViolaoRascunho extends ItemRascunho { cancao: string; autor: string; ano: string; audio: string }
+const VIOLAO_AUDIO = (id: string) => `/audio/violoes/${id}.mp3`
+// o da D-Bee: presente, não se vende (é o save.violao sem `violaoQual`)
+export const VIOLAO_DBEE: ViolaoRascunho = { id: "dbee", nome: "o violão da D-Bee", preco: 0, desc: "presente da D-Bee", cor: "#c98a4a", cancao: "O Luar do Sertão", autor: "João Pernambuco e Catulo da Paixão Cearense", ano: "1914", audio: VIOLAO_AUDIO("dbee") }
+export const VIOLOES: ViolaoRascunho[] = [
+  { id: "violao", nome: "violão de nylon", preco: 200, desc: "um violão novo, no lugar do que ficou no metrô", cor: "#c98a4a", soDepois: "violao-perdido", cancao: "Cabocla de Caxangá", autor: "João Pernambuco e Catulo da Paixão Cearense", ano: "1913", audio: VIOLAO_AUDIO("violao") },
+  { id: "violao-sor", nome: "violão romântico", preco: 240, desc: "caixa pequena, som de sala de 1830", cor: "#e0b07a", soDepois: "violao-perdido", cancao: "Estudo em si menor, op. 35 nº 22", autor: "Fernando Sor", ano: "1828", audio: VIOLAO_AUDIO("violao-sor") },
+  { id: "violao-lagrima", nome: "violão espanhol", preco: 300, desc: "o de concerto, cordas de tripa", cor: "#ff9f6b", soDepois: "violao-perdido", cancao: "Lágrima", autor: "Francisco Tárrega", ano: "c. 1891", audio: VIOLAO_AUDIO("violao-lagrima") },
+  { id: "violao-corta-jaca", nome: "violão de sete cordas", preco: 360, desc: "a corda grave a mais, a do choro", cor: "#ffc857", soDepois: "violao-perdido", cancao: "Corta-Jaca (Gaúcho)", autor: "Chiquinha Gonzaga", ano: "1895", audio: VIOLAO_AUDIO("violao-corta-jaca") },
+  { id: "violao-alhambra", nome: "violão de luthier", preco: 450, desc: "feito à mão, o mais caro da loja", cor: "#7fe8ff", soDepois: "violao-perdido", cancao: "Recuerdos de la Alhambra", autor: "Francisco Tárrega", ano: "1896", audio: VIOLAO_AUDIO("violao-alhambra") },
+]
+/** o violão (e a canção dele) pelo id curto ("dbee", "violao", "violao-sor"…); desconhecido = o da D-Bee */
+export const violaoPorId = (id: string | null | undefined): ViolaoRascunho => VIOLOES.find((v) => v.id === id) ?? VIOLAO_DBEE
+
 // os instrumentos. O violão vem da D-Bee. Quando ele perde o violão no metrô,
 // "logo ele junta grana pra comprar uma guitarra" (28/10), ou compra outro violão (09/11)
 export const INSTRUMENTOS: ItemRascunho[] = [
-  { id: "violao", nome: "violão", preco: 200, desc: "um violão novo, no lugar do que ficou no metrô", cor: "#c98a4a", soDepois: "violao-perdido" },
+  ...VIOLOES.map((v) => ({ ...v, desc: `${v.desc} · toca ${v.cancao} (${v.autor}, ${v.ano})` })),
   { id: "guitarra", nome: "guitarra", preco: 250, desc: "a que ele junta grana pra comprar depois de perder o violão", cor: "#ff5b3a", soDepois: "perdeu-violao" },
   { id: "baixo", nome: "baixo", preco: 300, desc: "quatro cordas grossas, o chão do show", cor: "#b38cff" },
   { id: "teclado", nome: "teclado", preco: 350, desc: "um sintetizador de lata, remendado no subúrbio", cor: "#2fe8ff" },

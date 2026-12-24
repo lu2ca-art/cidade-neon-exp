@@ -20,8 +20,6 @@
 
 import type { HistoriaDisco } from "./historia"
 import { CONFIG_PERSEGUICAO, esperandoMetro } from "./perseguicao"
-import { episodioAberto, episodioFeito, episodioPorId, quemAbre } from "./episodios"
-import { feita13, pecaFeita } from "./portas"
 import type { FimMetro } from "../metro/Metro"
 
 export const CONFIG_METRO = {
@@ -84,17 +82,15 @@ export function fimDoMetro(h: HistoriaDisco, r: Pick<FimMetro, "escapou" | "temp
 }
 
 // ── (09/11, bíblia §13) a viagem na linha 9 ──
-const EP_METRO = "rollercoaster"
-// as estações aparecem desde o começo; abrem no ep. 8 (lugar trancado diz o que libera)
-export function trancaLinha9(h: HistoriaDisco | null): string | null {
-  if (!h || h.fase === "livre") return null
-  const ep = episodioPorId(EP_METRO)!
-  return episodioFeito(h, ep) || episodioAberto(h, EP_METRO) ? null : quemAbre(ep)
+// (24/12; o dono, 23/12: "o metrô e o violão são easter egg") a estação fica aberta pra
+// todo mundo desde o começo do jogo: não tem mais cadeado (antes abria no ep. 8)
+export function trancaLinha9(_h: HistoriaDisco | null): string | null {
+  return null
 }
-// tocar no trem (o violão, ou um instrumento comprado) começa a fuga? Não no passeio tranquilo do ep. 8
-// (a peça de andar de metrô ainda por fazer). Vale até zerar o jogo; depois fica livre pra tocar
-export const guardaReageAoViolao = (h: HistoriaDisco | null) =>
-  !!h && h.fase !== "livre" && !feita13(h, "final") && (pecaFeita(h, "nizzy", "jogo") || feita13(h, "nizzy"))
+// tocar no trem começa a fuga? (24/12, easter egg) sempre que for um VIOLÃO: a fuga é
+// tocar violão, desde o começo do jogo. O instrumento comprado (guitarra, baixo…) toca
+// sentado e o guarda não liga. Não é missão: não conta em nada nem aparece na feira
+export const guardaReageAoViolao = (h: HistoriaDisco | null, temViolao: boolean) => !!h && temViolao
 
 // (09/11) o cadeado do violão depois do metrô: a loja vende outro
 export const TRANCA_VIOLAO_PERDIDO = "o violão ficou no metrô · a loja vende outro"

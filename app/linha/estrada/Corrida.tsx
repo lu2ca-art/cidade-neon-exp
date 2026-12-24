@@ -153,6 +153,7 @@ import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./
 import { GRIND, HASTE_GEO, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
 import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
+import type { CancaoViolao } from "../metro/Metro"
 import dynamic from "next/dynamic"
 import { Prova } from "../provas"
 import { ESTACOES, dataCurta, estacao as getEstacao, lancada, missao, type EstacaoId } from "../data"
@@ -267,7 +268,9 @@ interface Props {
   elevador?: { tranca: string | null; trancaDeserto?: string | null; onDescer: (n: number) => void } | null
   // (09/11, bíblia §13) o metrô da cidade: o cadeado, se o guarda reage ao violão, o fim
   // do passeio (conta pra peça do ep. 8) e a fuga da história (ep. 9), quando é a hora
-  linha9?: { tranca: string | null; reage: boolean; temInstrumento: boolean; onPasseio: () => void; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null } | null
+  // (24/12, easter egg) cancao: a canção do violão nas costas (toca na fuga); onPerdeuViolao: a fuga
+  // do violão acabou (pulou ou pego): ele SEMPRE fica no trem
+  linha9?: { tranca: string | null; reage: boolean; temInstrumento: boolean; cancao?: CancaoViolao | null; onPerdeuViolao?: () => void; onPasseio: () => void; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null } | null
   save: Save
   nivel: number
   destino: EstacaoId | null
@@ -3261,7 +3264,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       ))}
       {viagem9 && (viagem9.fuga
         ? <MetroFugaDentro historia={viagem9.fuga.historia} onPasso={viagem9.fuga.onPasso} onSair={pulou9} hospede={viagem9.h} />
-        : <MetroDentro hospede={viagem9.h} viagem={{ rotulo: viagem9.rotulo, reage: !!linha9?.reage, temInstrumento: linha9?.temInstrumento }} seguirSePego onSeguir={pulou9} />)}
+        : <MetroDentro hospede={viagem9.h} viagem={{ rotulo: viagem9.rotulo, reage: !!linha9?.reage, temInstrumento: linha9?.temInstrumento, cancao: linha9?.cancao ?? null }} onFim={linha9?.reage && linha9.cancao ? linha9.onPerdeuViolao : undefined} seguirSePego onSeguir={pulou9} />)}
       {/* (elevadores; 14/11, o dono: as placas "estão horrorosas") um botão simples
           por saída, com ícone, empilhados numa coluna só: nunca um em cima do outro.
           Trancado: o cadeado, e o motivo no title/aria-label */}
