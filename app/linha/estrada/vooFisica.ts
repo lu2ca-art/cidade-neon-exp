@@ -233,3 +233,22 @@ export function fovVoo(v: number): number {
 export function vooMixAlvo(noAr: boolean, hAr: number): number {
   return noAr ? sat((hAr - CAM_VOO.hMin) / CAM_VOO.hRampa, 0, 1) : 0
 }
+
+// O POUSO TORTO (24/12, skate 3: o ângulo da prancha contra o chão na hora do pouso decide se
+// o skatista cai; soltou o flick a tempo, a prancha volta e ele pousa). Aqui a "prancha" é o
+// bico da Kombi (passoPitch nivela sozinho quando solta a seta): pousar com o bico muito
+// diferente do chão bate. Mergulhar NUMA DESCIDA no mesmo ângulo é limpo (e dá o embalo)
+export const POUSO = {
+  torto: 0.5, // rad (~29°) de diferença entre o bico e o chão: daqui pra cima bate (o bico vai até 0,62)
+  tMin: 0.35, // s no ar: pulinho não bate
+  guarda: 0.4, // a velocidade que sobra da batida
+}
+
+/**
+ * o pouso bateu? `p` = o bico (rad, + = pra cima), `decl` = a inclinação do chão no sentido
+ * do movimento (m/m, negativo = descida), `tempoAr` em s.
+ */
+export function pousoTorto(p: number, decl: number, tempoAr: number): boolean {
+  if (tempoAr < POUSO.tMin) return false
+  return Math.abs(p - Math.atan(decl)) > POUSO.torto
+}

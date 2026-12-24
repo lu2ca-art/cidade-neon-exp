@@ -2,7 +2,7 @@
 // encaixa na viga da Linha 9 e numa haste curva, ganha velocidade descendo, perde subindo
 // (e volta escorregando), sai pela ponta e pelo pulo; o ímã do hyperlapse alcança mais longe
 import { montarMundoDisco } from "../app/linha/estrada/mundoDisco"
-import { GRIND, HASTE_GEO, novoGrind, passoGrind, pontoTrilho, tentarEncaixe, trilhosDe, type EstadoGrind, type Trilhos } from "../app/linha/estrada/grind"
+import { GRIND, HASTE_GEO, NOME_GRIND, direitaGrind, novoGrind, passoGrind, pontoTrilho, tentarEncaixe, trilhosDe, type EstadoGrind, type Trilhos } from "../app/linha/estrada/grind"
 import { pilaresDoMundo } from "../app/linha/estrada/pistaQuadras"
 
 let falhas = 0
@@ -115,6 +115,48 @@ console.log(`     haste de teste: ${H.h.toFixed(1)} m de altura, ${tr.L.toFixed(
   ok(Math.abs(r.v) < v0 - 10, `haste: subiu perdendo, ${v0.toFixed(1)} → ${Math.abs(r.v).toFixed(1)} m/s`)
   const pp = M.pousar(g.x, g.z, g.y + 0.5, g.tx, g.tz, GRIND.pistaMargem)
   ok(!!pp && Math.abs(pp.y - g.y) < 1.5, `haste: a ponta de cima dá na pista (${pp ? (pp.y - g.y).toFixed(2) : "nenhuma"} m)`)
+}
+
+// ── 4. skate 3 (24/12): só de cima, o tipo pelo ângulo, a velocidade que entra, o equilíbrio ──
+{
+  pontoTrilho(metro, sPlano, P)
+  const g = novoGrind()
+  ok(!tentarEncaixe(T, g, P.x, P.y - 1, P.z, P.tx * 30, 0, P.tz * 30), `skate: 1 m ABAIXO do topo da viga não encaixa (só de cima; tolAbaixo ${GRIND.tolAbaixo} m)`)
+  ok(tentarEncaixe(T, g, P.x, P.y - 0.3, P.z, P.tx * 30, 0, P.tz * 30) && g.tipo === 0, `skate: reto (0°) é ${NOME_GRIND[g.tipo]} e guarda a velocidade (${Math.abs(g.v).toFixed(1)} de 30 m/s)`)
+  // a 40°: crooked, entra com menos e raspa mais
+  const a = (40 * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a)
+  const vx = (P.tx * c - P.tz * sn) * 30, vz = (P.tz * c + P.tx * sn) * 30
+  const h = novoGrind()
+  ok(tentarEncaixe(T, h, P.x, P.y + 0.3, P.z, vx, 0, vz) && h.tipo === 1, `skate: a 40° é ${NOME_GRIND[h.tipo]}`)
+  const esp = 30 * (GRIND.guardaBase + (1 - GRIND.guardaBase) * c)
+  ok(Math.abs(Math.abs(h.v) - esp) < 0.5, `skate: o crooked entra com ${Math.abs(h.v).toFixed(1)} m/s (≈ ${esp.toFixed(1)}; o 50-50, 30)`)
+  const g2 = novoGrind(), h2 = novoGrind()
+  tentarEncaixe(T, g2, P.x, P.y + 0.3, P.z, P.tx * 20, 0, P.tz * 20)
+  tentarEncaixe(T, h2, P.x, P.y + 0.3, P.z, P.tx * 20, 0, P.tz * 20); h2.tipo = 1
+  const v0 = Math.abs(g2.v)
+  for (let k = 0; k < 60; k++) { passoGrind(T, g2, DT); passoGrind(T, h2, DT) }
+  ok(v0 - Math.abs(h2.v) > v0 - Math.abs(g2.v) + 1, `skate: em 1 s o crooked perde ${(v0 - Math.abs(h2.v)).toFixed(1)} m/s, o 50-50 ${(v0 - Math.abs(g2.v)).toFixed(1)}`)
+  // o equilíbrio: sem tocar, cai em uns segundos, pro lado que pendia
+  const e = novoGrind()
+  tentarEncaixe(T, e, P.x, P.y + 0.3, P.z, P.tx * 25, 0, P.tz * 25)
+  let t = 0, saiu: ReturnType<typeof passoGrind> = null
+  while (t < 20 && !saiu) { saiu = passoGrind(T, e, DT, { equilibrio: true }); t += DT }
+  ok(saiu === "queda" && t > 2 && t < 5, `skate: sem tocar nas setas cai do trilho em ${t.toFixed(1)} s (${saiu})`)
+  // segurando a seta contra o lado que pende, fica 15 s
+  const f = novoGrind()
+  tentarEncaixe(T, f, P.x, P.y + 0.3, P.z, P.tx * 25, 0, P.tz * 25)
+  let t2 = 0, s2: ReturnType<typeof passoGrind> = null, bmax = 0
+  while (t2 < 15 && !s2) { s2 = passoGrind(T, f, DT, { equilibrio: true, lado: -Math.sign(f.bal + f.balW * 0.5) }); t2 += DT; bmax = Math.max(bmax, Math.abs(f.bal)) }
+  ok(!s2 && f.ativo, `skate: empurrando contra o lado que pende, fica 15 s no trilho (|bal| máx ${bmax.toFixed(2)})`)
+  // a direita do trilho é perpendicular ao sentido (pro ollie de lado e pra queda)
+  const r = direitaGrind(f, { x: 0, z: 0 }), sg = f.v < 0 ? -1 : 1
+  ok(Math.abs(r.x * f.tx * sg + r.z * f.tz * sg) < 1e-3 && Math.abs(Math.hypot(r.x, r.z) - 1) < 1e-6 && f.tz * sg * r.x - f.tx * sg * r.z < 0, "skate: a direita do trilho é perpendicular e fica à direita (frente × cima)")
+  // o hyperlapse não tem equilíbrio
+  const hy = novoGrind()
+  tentarEncaixe(T, hy, P.x, P.y + 0.3, P.z, P.tx * 25, 0, P.tz * 25)
+  let s3: ReturnType<typeof passoGrind> = null
+  for (let k = 0; k < 600 && !s3; k++) s3 = passoGrind(T, hy, DT, { equilibrio: true, hyper: true })
+  ok(!s3, "skate: no hyperlapse não cai (sem equilíbrio)")
 }
 
 // ── 3. o hyperlapse: o ímã alcança mais longe ──

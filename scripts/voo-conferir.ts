@@ -1,6 +1,6 @@
 // confere o voo mais livre (24/12): o bico no ar, o mergulho, a subida e o embalo da rampa
 // bun scripts/voo-conferir.ts
-import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, pisoPlaneio, subidaPropulsor, VOO_AR, vooMixAlvo } from "../app/linha/estrada/vooFisica"
+import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, pisoPlaneio, POUSO, pousoTorto, subidaPropulsor, VOO_AR, vooMixAlvo } from "../app/linha/estrada/vooFisica"
 import { VOO_KOMBI } from "../app/linha/estrada/zonas"
 import { G_KOMBI } from "../app/linha/estrada/atropelo"
 
@@ -110,5 +110,15 @@ let mix = 0
 for (let i = 0; i < 6; i++) mix += (1 - mix) * Math.min(1, dt * CAM_VOO.entra)
 ok(mix < 0.25, `entrada suave: ${(mix * 100).toFixed(0)}% em 0,1 s`)
 
+// o pouso torto (24/12, skate 3): o ângulo do bico contra o chão decide
+ok(!pousoTorto(0, 0, 2), "pouso reto no plano: limpo")
+ok(pousoTorto(-VOO_AR.pitchMax, 0, 2) && pousoTorto(VOO_AR.pitchMax, 0, 2), `bico no máximo (±${VOO_AR.pitchMax} rad) no plano: bate (limite ${POUSO.torto} rad)`)
+ok(!pousoTorto(-VOO_AR.pitchMax, Math.tan(-0.5), 2), "mergulho numa descida do mesmo ângulo: limpo (e dá embalo)")
+ok(!pousoTorto(-VOO_AR.pitchMax, 0, 0.2), `pulinho (< ${POUSO.tMin} s no ar) não bate`)
+// a queda pesada vale pro pulo também: o pulo de 2,5 m fica com ~0,84 s no ar
+{
+  const v0 = Math.sqrt(2 * G_KOMBI * 2.5), sobe = v0 / G_KOMBI, desce = Math.sqrt((2 * 2.5) / (G_KOMBI * VOO_AR.gQueda))
+  ok(sobe + desce < 0.9, `pulo de 2,5 m: ${sobe.toFixed(2)} s subindo + ${desce.toFixed(2)} s caindo = ${(sobe + desce).toFixed(2)} s (era ${(2 * sobe).toFixed(2)})`)
+}
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo certo")
 process.exit(falhas ? 1 : 0)
