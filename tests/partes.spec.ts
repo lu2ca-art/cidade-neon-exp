@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { saveDoJogo, saveReal } from "./saveDoJogo"
+import { cidadeLiberada } from "../app/linha/disco/cidadeLiberada"
+import type { HistoriaDisco } from "../app/linha/disco/historia"
 
 // ?parte= abre o jogo num ponto da jornada (parteTeste.ts): cada parte carrega sem erro
 // e com o save daquela parte. (notas 04/11, chaveSave.ts) o save pronto vai pro save
@@ -84,5 +86,30 @@ test("os 200 carros: o contador e um carro derrubado que sai de vez", async ({ p
   expect(sobrou).toBeGreaterThanOrEqual(10)
   await expect.poll(async () => (await saveDoJogo(page)).disco.carros, { timeout: 10_000 }).toBe(sobrou)
   await page.screenshot({ path: "test-results/carros-poucos.png" })
+  expect(erros).toEqual([])
+})
+
+// (ep. 8, a cidade liberada) ?parte=cidade.liberada: o ep. 8 feito, a cidade virou parque.
+// A função pura diz que sim, o contador dos carros some e não sobra carro do trânsito pra bater
+test("a cidade liberada: o ep. 8 feito tira o trânsito e o contador", async ({ page }) => {
+  const meio = { fase: "carreira", feitas13: ["dbee", "oficina", "quadra", "mubarak", "tony", "drew", "tuneis", "ella"] } as unknown as HistoriaDisco
+  expect(cidadeLiberada(null)).toBe(false)
+  expect(cidadeLiberada(meio)).toBe(false)
+  expect(cidadeLiberada({ ...meio, feitas13: [...meio.feitas13!, "nizzy"] } as HistoriaDisco)).toBe(true)
+  const erros: string[] = []
+  page.on("pageerror", (e) => erros.push(e.message))
+  await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
+  await page.goto("/linha?mapa=disco&parte=cidade.liberada")
+  const entrar = page.locator(".l-btn-entrar")
+  await expect(entrar).toBeVisible({ timeout: 60_000 })
+  await entrar.click()
+  // o jogo no ar (o número da água) e nenhum contador de carros
+  await expect(page.locator(".l-aneis.is-agua")).toBeVisible({ timeout: 60_000 })
+  expect((await saveDoJogo(page)).disco.feitas13).toContain("nizzy")
+  await page.waitForTimeout(4000)
+  await expect(page.locator(".l-carros-conta")).toHaveCount(0)
+  // nenhum carro do trânsito rodando: o atalho de bater não acha em quem bater
+  expect(await page.evaluate(() => (window as unknown as { __bater?: () => boolean }).__bater?.())).toBe(false)
+  await page.screenshot({ path: "test-results/cidade-liberada.png" })
   expect(erros).toEqual([])
 })

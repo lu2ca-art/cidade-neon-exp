@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "cidade.liberada",
+    nome: "A cidade liberada: depois do ep. 8 ela vira parque",
+    data: "2026-12-24",
+    hora: "03:30",
+    tarefa: "ep. 8",
+    olhar: "Este link abre com o ep. 8 (Rollercoaster) feito. Ande pela cidade: não tem mais nenhum carro do trânsito (o contador \"carros\" some), nem robôs no deserto, nem placas do Núcleo. Ficam a Kombi, os carros de corrida dos rachas, a moto e o patins. Vá por uma avenida até um telão: no lugar do jornal dos procurados passa uma imagem de natureza (céu, folhas, água ou aurora, um em cada telão) e, no meio dela, um aviso da cidade. A cidade ficou mais leve: uns 22 desenhos a menos por quadro.",
+    perguntas: ["Os avisos dos telões são rascunho meu (\"a rua é de quem anda\", \"beba água\", \"hoje tem show nos túneis\", \"olhe pro céu\", \"devagar: gente de patins\", \"escute a música bem alto\", \"a cidade é um parque\", \"respire\"): quais ficam, quais você reescreve?", "As 4 naturezas (céu, folhas, água, aurora) estão insanas e maravilhosas o bastante, ou quer mais loucura (bichos, cores, movimento)?", "A polícia do Núcleo (os carros brancos e o helicóptero) continua existindo depois do ep. 8, porque o ep. 9 tem a perseguição. Certo, ou some também?", "Skate e BMX ainda não existem no jogo, e não tem galera andando pelas ruas de cima: quer gente de patins, skate e BMX nas ruas da cidade liberada?", "Os telões perto dos lugares continuam com o chamado da missão, e a propaganda em holograma dos lugares continua. \"Sem anúncios\" vale pra eles também?", "A conta dos 200 carros no save não muda (se sobravam 150, o save guarda 150), só que nenhum aparece mais. Ou liberar a cidade deve zerar a conta de vez?"],
+    mais: [{ parte: "carreira.meio", nome: "Antes do ep. 8, pra comparar" }],
+  },
+  {
     parte: "oficina",
     nome: "A oficina dos vícios (ep. 2)",
     data: "2026-12-24",

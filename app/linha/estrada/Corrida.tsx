@@ -90,6 +90,7 @@ import { episodiosAbertos, luzDosEpisodios } from "../disco/episodios"
 import { MISSOES13, feita13, type MissaoId } from "../disco/portas"
 import { propagandaDoLugar, type Propaganda as PropagandaDados } from "../disco/propagandaLugares"
 import { manchetesDoJornal } from "../disco/jornalCidade"
+import { cidadeLiberada, telaoLiberado } from "../disco/cidadeLiberada"
 import { RachasCena, RachasHud, novoEstadoRacha, type EstadoRacha } from "../disco/Rachas"
 import { CorridaRuaCena, CorridaRuaHud } from "../disco/CorridaDeRua"
 import { CORRIDA_RUA_CFG, RUA, naVoltaRua, type PoseRua, type ResultadoRua } from "../disco/corridaRua"
@@ -1394,7 +1395,10 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // (disco) no box da central: o elevador troca de linha (de andar)
   const discoM = "disco" in M ? (M as MundoDisco) : null
   // (ep. 8, os 200 carros) quantos sobraram (null fora da história: sem contador, sem conta)
-  const carrosVivos = discoM && contaCarros(historia) ? carrosSobrando(historia) : null
+  // (ep. 8, a cidade liberada) a galera dos túneis tomou as ruas: sai o trânsito todo, os robôs e os
+  // anúncios do Núcleo (disco/cidadeLiberada.ts; sai da história do save, nada por quadro)
+  const liberada = !!discoM && cidadeLiberada(historia)
+  const carrosVivos = discoM && contaCarros(historia) ? (liberada ? 0 : carrosSobrando(historia)) : null
   const ehDisco = !!discoM
   // (LU2CA 20/10) os atos: só as pistas disponíveis acendem o neon; as feitas
   // ficam acesas pra sempre; o resto, apagado (a torre é sempre acesa)
@@ -3169,7 +3173,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           onPointerLeave={(e) => { soltarLongo(e.pointerId); toques.current.delete(e.pointerId); atualizarToque() }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} jornalTxt={jornalTxt} carrosVivos={carrosVivos} />
+          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} jornalTxt={jornalTxt} liberada={liberada} carrosVivos={carrosVivos} />
           {linhaDisco && <Seguro nome="linha 9"><Linha9Fora linha={linhaDisco} escondeTrem={!!viagem9} /></Seguro>}
           {linhaDisco && viagem9 && <Seguro nome="linha 9 por dentro"><ViagemNaLinha9 linha={linhaDisco} viagem={viagem9.h} onChegou={chegou9} zerarEntrada={() => { input.current.espacoDesde = 0; input.current.propulsorBotao = false }} /></Seguro>}
           {discoM && <Seguro nome="rachas"><RachasCena M={discoM} jogo={jogo} estado={rachaRef} ativo={rachasOk} /></Seguro>}
@@ -3646,7 +3650,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {discoM ? (
         <button type="button" className="l-aneis is-agua" data-info="agua" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPerfil((x) => !x)} aria-label={`${aguaVista} de água, ${aneis.viagens} viagens rápidas${carrosVivos !== null ? `, ${carrosVivos} carros na cidade` : ""}`}><i />{aguaVista}{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}
           {/* (ep. 8, os 200 carros) a conta dos que sobraram, pequena, embaixo da água (só na história) */}
-          {carrosVivos !== null && <small className="l-carros-conta" data-carros={carrosVivos}>carros: {carrosVivos}</small>}</button>
+          {carrosVivos !== null && !liberada && <small className="l-carros-conta" data-carros={carrosVivos}>carros: {carrosVivos}</small>}</button>
       ) : (
         <div className="l-aneis" data-info="aneis" aria-label={`${aneis.total} anéis, ${aneis.viagens} viagens rápidas`}><i />{aneis.total % 100}<small>/100</small>{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}</div>
       )}
@@ -4136,7 +4140,7 @@ function copiarPilares(c: { pilaresQ: { em: EmQuadras; m: Float32Array }; pilare
 }
 
 function CenaBase({
-  tags, carrosVivos = null,
+  tags, carrosVivos = null, liberada = false,
   holoRef, M, jogo, input, evs, destinoRef, temTurbo, confeteRef, nivel, objetos, nLib, nLibRef, marcos, marcosRef, estacaoAlvo, corRadio, pausado, cinemaRef, limitadoRef, cacadoRef, dentroRef, discoRef, disco, carona, lugarAlvoRef, fonteRef, jornalTxt, onTocaDiscos, vagaRef, camLugarRef, lugarAlvoId, cenaLugar, segredoRef, aberturaRef, celularRef, combRef, horaRef, abertos, paginaPerto, camEntrada, climaRef, regadas, passeio, respiroRef, marcaRef, floresAsf, viaApagada, missaoAtiva, faseHistoria = null, semPaineis = false, alvoChao = null, missoesMapa = null, veiculo = null, temMoto = false, corridaRua = false, trancaPorta,
 }: {
   // (08/11) o holo aberto (o ref estável do Corrida): os monumentos leem no quadro
@@ -4152,6 +4156,8 @@ function CenaBase({
   corridaRua?: boolean
   // (ep. 8, os 200 carros) quantos carros da cidade sobraram (null: a conta não corre)
   carrosVivos?: number | null
+  /** (ep. 8) a cidade liberada: sem trânsito, sem robôs, sem anúncios do Núcleo; os telões viram natureza */
+  liberada?: boolean
   trancaPorta?: string | null
   faseHistoria?: string | null
   missoesMapa?: IconeMapa[] | null
@@ -4989,11 +4995,14 @@ function CenaBase({
     let g = 0
     M.vias.forEach((v, vi) => {
       if (g >= 8 || !v.rede?.ida || !["expressa", "avenida", "orla"].includes(v.rede.tipo) || v.L < 800) return
+      // (ep. 8, o dono 23/12) na cidade liberada os telões "viram coisas insanas e maravilhosas simulando
+      // natureza, avisos importantes": sem jornal de procurados (a imagem é pintada uma vez, Outdoors.tsx)
+      if (liberada) { const t = telaoLiberado(g); l.push({ via: vi, u: v.L * 0.35, lado: 1, frase: t.aviso, natureza: t.natureza, cor: CORES[(g + 3) % CORES.length], forma: g + 2 }); g++; return }
       const frase = jornal.length && g % 2 === 0 ? jornal[(g / 2) % jornal.length] : FRASE_GERAL
       l.push({ via: vi, u: v.L * 0.35, lado: 1, frase, cor: CORES[(g + 3) % CORES.length], forma: g + 2 }); g++
     })
     return l
-  }, [M, jornalTxt])
+  }, [M, jornalTxt, liberada])
   // ── orbs (todas as vias numa malha só) ──
   const orbs = useMemo(() => {
     const lista: { via: number; u: number; x: number; y: number }[] = []
@@ -5414,6 +5423,8 @@ function CenaBase({
   const dentroDeVerdade = useCallback(() => dentroRef.current, [dentroRef])
   // (leveza A) robôs desmontados (longe do deserto): nenhum fica "vivo" no ROBOS
   const robosFora = useCallback(() => { for (const b of ROBOS) b.vivo = false }, [])
+  // (ep. 8) a cidade liberada não tem robô: desmontados de vez, nenhum fica "vivo"
+  useEffect(() => { if (liberada) robosFora() }, [liberada, robosFora])
   const patinador = useRef<THREE.Group>(null)
   const motoG = useRef<THREE.Group>(null)
   const kombiParada = useRef<THREE.Group>(null)
@@ -7922,8 +7933,8 @@ function CenaBase({
       <HoloDrone M={M} jogo={jogo} marcaRef={marcaRef} vagaRef={vagaRef} alvoChao={alvoChao} lugarAlvo={lugarAlvoId} alvoLivre={faseHistoria === "dunas" ? DUNAS_ALVO : null} apagada={viaApagada} missoes={missoesMapa} fase={faseHistoria} corridaRua={corridaRua} trancaPorta={trancaPorta} />
       {"disco" in M && <Seguro nome="campo de força"><Campo colisores={cidade.colisores} jogo={jogo as unknown as React.RefObject<{ voo?: boolean; wx?: number; wz?: number; y: number; tempo: number }>} toque={campoToque} /></Seguro>}
       {/* (os robôs só vivem no deserto, a mais de 1,3 km do centro: no miolo, desmontados) */}
-      {"disco" in M && livreCaidos && <Perto nome="robôs caídos" raio={1000} pontos={pertoDe.centro} fora><Seguro nome="robôs caídos"><RobosCaidos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} livre={livreCaidos} onAtropelou={atropelouRobo} /></Seguro></Perto>}
-      {"disco" in M && <Perto nome="robôs" raio={1000} pontos={pertoDe.centro} fora aoSair={robosFora}><Seguro nome="robôs"><Robos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} onAtropelou={atropelouRobo} /></Seguro></Perto>}
+      {"disco" in M && livreCaidos && !liberada && <Perto nome="robôs caídos" raio={1000} pontos={pertoDe.centro} fora><Seguro nome="robôs caídos"><RobosCaidos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} livre={livreCaidos} onAtropelou={atropelouRobo} /></Seguro></Perto>}
+      {"disco" in M && !liberada && <Perto nome="robôs" raio={1000} pontos={pertoDe.centro} fora aoSair={robosFora}><Seguro nome="robôs"><Robos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} onAtropelou={atropelouRobo} /></Seguro></Perto>}
       <Estatico>
       <mesh geometry={geo.neon.g} material={matPista.neon} frustumCulled={false} />
       <mesh geometry={geo.saias.g} material={matPista.saias} frustumCulled={false} />
@@ -7940,7 +7951,8 @@ function CenaBase({
       <primitive object={cidade.arcos} />
       <primitive object={cidade.fitas} />
       </Estatico>
-      {cidade.outdoors.map((o, i) => (
+      {/* (ep. 8) a cidade liberada: os outdoors e as placas do Núcleo apagam (nem montam) */}
+      {!liberada && cidade.outdoors.map((o, i) => (
         <mesh key={`out${i}`} position={o.pos} rotation={[0, o.rot, 0]}>
           <planeGeometry args={[28, 7]} />
           <meshBasicMaterial map={o.tex} transparent toneMapped={false} side={THREE.DoubleSide} depthWrite={false} />
@@ -7951,7 +7963,7 @@ function CenaBase({
       {!relevoNovo && <Seguro nome="linha 9"><Metro metro={metro} /></Seguro>}
       <Perto nome="lugares" raio={700} pontos={pertoDe.lugares}><Seguro nome="lugares"><Lugares M={M} alvo={lugarAlvoId} emCena={cenaLugar} revelado={revelado} /></Seguro></Perto>
       <Perto nome="bombas" raio={600} pontos={pertoDe.bombas}><Seguro nome="bombas"><Bombas M={M} /></Seguro></Perto>
-      {"disco" in M && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do núcleo ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do núcleo"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}
+      {"disco" in M && !liberada && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do núcleo ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do núcleo"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}
       <Perto nome="fachadas" raio={600} pontos={pertoDe.fachadas}><Seguro nome="fachadas"><Fachadas M={M} abertos={abertos} perto={paginaPerto} /></Seguro></Perto>
       {/* no mapa novo: as flores do asfalto (só de patins, uma malha pelo mapa todo); no de sempre, os canteiros (medidos pelo Perto) */}
       {"ligacoes" in M ? <Seguro nome="flores"><FloresAsfalto M={M} {...floresAsf} /></Seguro> : <Perto nome="flores" raio={500}><Seguro nome="flores"><Flores M={M} regadas={regadas} /></Seguro></Perto>}
@@ -8069,7 +8081,8 @@ function CenaBase({
       {/* (T62, LU2CA 21/10: "tirar o spray de luz em volta das gotas: só elas já estão perfeitas") no disco, só a joia; o halo fica pros anéis do mapa velho */}
       {!("disco" in M) && <points geometry={orbs.halo} material={orbs.haloMat} />}
 
-      {trafego.malhas.flat().map((m, i) => <primitive key={i} object={m} />)}
+      {/* (ep. 8) a cidade liberada: o trânsito saiu todo, as 18 malhas dele nem vão pra cena */}
+      {!liberada && trafego.malhas.flat().map((m, i) => <primitive key={i} object={m} />)}
       <primitive object={caca.corpo} frustumCulled={false} />
       <primitive object={caca.barra} frustumCulled={false} />
       <primitive object={caca.farol} frustumCulled={false} />
