@@ -23,6 +23,8 @@
 
 .mt-dica { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 10px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(238, 242, 251, 0.45); pointer-events: none; animation: mt-some 1s 5s forwards; }
 .mt-dica span { display: none; }
+/* (24/12) a canção do violão tocando na fuga (easter egg do metrô) */
+.mt-cancao { position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top)); margin: 0; text-align: center; font: 11px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; color: #ffd9a8; text-shadow: 0 0 8px rgba(255, 160, 80, 0.6); pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { .mt-dica { font-size: 0; } .mt-dica span { display: inline; font-size: 10px; } }
 @keyframes mt-some { to { opacity: 0; } }
 
@@ -43,3 +45,5 @@
 .mt-raiz.is-dentro { background: none; }
 .mt-raiz.is-sentado { pointer-events: none; }
 .mt-viagem { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 600 11px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(238, 242, 251, 0.75); text-shadow: 0 1px 6px #000; }
+/* (24/12, easter egg) na fuga do violão a canção toca sozinha: o painel do violão sai da frente (o dedo é pra desviar) */
+body:has(.mt-raiz.is-dentro.mt-fuga) .l-vl-painel { display: none; }

@@ -61,8 +61,13 @@ export function gastar(s: Save, preco: number, m: Moeda = "agua"): Save | null {
 const nomeDe = (id: string) => id.slice(id.indexOf(":") + 1)
 // (09/11) o violão comprado volta a ser O violão: quem manda é o save.violao
 export const ID_VIOLAO = "instrumento:violao"
+// (24/12) os violões da loja (cada um com a sua canção): um de cada vez nas costas,
+// e não ficam nas compras (no metrô ele sempre fica no trem; pra tocar de novo, compra outro)
+export const ehViolao = (id: string) => id === ID_VIOLAO || id.startsWith(`${ID_VIOLAO}-`)
+/** o id curto do violão nas costas ("dbee" = o presente da D-Bee); null = sem violão */
+export const violaoNasCostas = (s: Pick<Save, "violao" | "violaoQual">): string | null => (s.violao ? s.violaoQual ?? "dbee" : null)
 export function tem(s: Save, id: string): boolean {
-  if (id === ID_VIOLAO) return !!s.violao
+  if (ehViolao(id)) return violaoNasCostas(s) === nomeDe(id)
   if (id.startsWith("disco:")) return (s.discos ?? []).includes(nomeDe(id))
   return (s.compras ?? []).includes(id)
 }
@@ -70,12 +75,13 @@ export type Compra = { ok: true; save: Save } | { ok: false; motivo: "nao-existe
 export function comprar(s: Save, id: string): Compra {
   const it = itemPorId(id)
   if (!it || !naLoja(it, historiaDe(s))) return { ok: false, motivo: "nao-existe" }
-  if (tem(s, id)) return { ok: false, motivo: "ja-tem" }
+  if (tem(s, id) || (ehViolao(id) && s.violao)) return { ok: false, motivo: "ja-tem" }
   const pago = gastar(s, it.preco)
   if (!pago) return { ok: false, motivo: "sem-grana" }
   // o disco vai pro toca-discos da Kombi (save.discos, que a Kombi lê); o resto, pras compras
   if (it.cat === "disco") return { ok: true, save: { ...pago, discos: [...(pago.discos ?? []), nomeDe(id)] } }
-  return { ok: true, save: { ...pago, compras: [...(pago.compras ?? []), id], ...(id === ID_VIOLAO ? { violao: true } : {}) } }
+  if (ehViolao(id)) return { ok: true, save: { ...pago, violao: true, violaoQual: nomeDe(id) } }
+  return { ok: true, save: { ...pago, compras: [...(pago.compras ?? []), id] } }
 }
 
 // ── a oficina: só desempenho. (24/12, o dono: "não tem pagamento") de graça: o botão

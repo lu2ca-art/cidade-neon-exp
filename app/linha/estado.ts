@@ -62,6 +62,8 @@ export interface Save {
   dicas: string[]
   // o violão que a D-Bee dá no fim da leitura NECTAR (abre o app VIOLÃO)
   violao: boolean
+  // (24/12) qual violão está nas costas (o id curto de VIOLOES, economia-rascunho.ts); sem = o da D-Bee
+  violaoQual?: string
   // quantas vezes respondeu em cada tom (dormindo / acordando / acordado)
   tons: Record<Tom, number>
   // as relíquias do ritual do deserto que já nasceram (cenas.ts)

@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "metro.segredo",
+    nome: "Metrô e violão viraram easter egg",
+    data: "2026-12-24",
+    hora: "00:57",
+    tarefa: "metro-violao",
+    olhar: "Começo do jogo (só a D-Bee feita), com o violão nas costas, perto da estação. A estação está aberta, sem cadeado. Entre no metrô, sente e toque o violão: o guarda levanta e a fuga começa. No alto aparece a canção daquele violão (♪ O Luar do Sertão, o da D-Bee). Ela toca até o guarda arrancar o violão; quem desvia bem ouve mais. No fim o violão sempre fica no trem e aparece quanto tempo você tocou. Na loja (instrumentos) agora tem 5 violões, cada um com a sua canção e o seu preço; dá pra ter um de cada vez. As gravações ainda não existem: a canção aparece escrita com \"ainda sem gravação\".",
+    perguntas: ["As canções e os preços são rascunho: O Luar do Sertão (o da D-Bee), Cabocla de Caxangá 200, Sor op. 35 nº 22 240, Lágrima (Tárrega) 300, Corta-Jaca (Chiquinha Gonzaga) 360, Recuerdos de la Alhambra 450. Ficam?", "Quem grava as 6 canções no violão? Os arquivos esperados estão em public/audio/violoes/<id>.mp3.", "Na história (ep. 9, a fuga depois da captura da Kombi) ele ainda perde o violão. Se ele já perdeu no easter egg e está sem violão, a fala continua igual?", "Andar de metrô ainda conta como volta de montanha-russa pra missão da Nizzy. Tiro isso, já que o metrô não é missão?", "Guitarra, baixo e outros comprados continuam tocando sentado no trem sem chamar o guarda. Fica assim, ou o guarda também reage a eles?"],
+    mais: [{ parte: "loja.violao", nome: "A loja com os violões" }],
+  },
+  {
     parte: "kombi.dentro",
     nome: "O jogo nunca fica sem som",
     data: "2026-12-24",

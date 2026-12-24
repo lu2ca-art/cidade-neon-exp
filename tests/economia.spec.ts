@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { VAZIO, type Save } from "../app/linha/estado"
-import { CATALOGO, VERSAO_ECONOMIA, cacheDoShow, comprar, instalarMelhoria, ganhar, gastar, migrarEconomia, saldo, tem } from "../app/linha/economia"
-import { MELHORIAS, PAGA, PRECO_DISCO, ROUPAS } from "../app/linha/economia-rascunho"
+import { CATALOGO, VERSAO_ECONOMIA, cacheDoShow, comprar, instalarMelhoria, ganhar, gastar, migrarEconomia, saldo, tem, violaoNasCostas } from "../app/linha/economia"
+import { MELHORIAS, PAGA, PRECO_DISCO, ROUPAS, VIOLAO_DBEE, VIOLOES, violaoPorId } from "../app/linha/economia-rascunho"
 import { IDS13, recompensaDe } from "../app/linha/disco/portas"
 
 // (T03) a economia: ganhar (missão e show), gastar (loja e oficina) e o save antigo migrado
@@ -35,6 +35,32 @@ test("o violão: só vende depois de perder, e comprar devolve o violão", () =>
   const r = comprar(comHist({ fase: "carreira", perdeuViolao: true }), id)
   expect(r.ok).toBe(true)
   if (r.ok) { expect(r.save.violao).toBe(true); expect(tem(r.save, id)).toBe(true); expect(comprar(r.save, id).ok).toBe(false) }
+})
+
+test("(24/12) os violões do metrô: cada um com a sua canção e o seu preço, um de cada vez", () => {
+  const perdeu = (x: Partial<Save> = {}): Save => novo({ agua: 2000, violao: false, disco: { fase: "carreira", perdeuViolao: true }, ...x } as Partial<Save>)
+  // cada violão: canção de domínio público (com autor e ano), áudio próprio e preço próprio
+  expect(VIOLOES.length).toBeGreaterThan(1)
+  expect(new Set(VIOLOES.map((v) => v.cancao)).size).toBe(VIOLOES.length)
+  expect(new Set(VIOLOES.map((v) => v.audio)).size).toBe(VIOLOES.length)
+  expect(new Set(VIOLOES.map((v) => v.preco)).size).toBe(VIOLOES.length)
+  for (const v of VIOLOES) expect(v.autor && v.ano && v.audio.startsWith("/audio/violoes/")).toBeTruthy()
+  // o da D-Bee (sem violaoQual) tem a canção dele
+  expect(violaoNasCostas(novo({ violao: true }))).toBe("dbee")
+  expect(violaoPorId("dbee").cancao).toBe(VIOLAO_DBEE.cancao)
+  // compra um: paga o preço DELE e é ele que fica nas costas (não vai pras compras)
+  const v = VIOLOES[2]
+  const r = comprar(perdeu(), `instrumento:${v.id}`)
+  expect(r.ok).toBe(true)
+  if (!r.ok) return
+  expect(saldo(r.save)).toBe(2000 - v.preco)
+  expect(violaoNasCostas(r.save)).toBe(v.id)
+  expect(violaoPorId(violaoNasCostas(r.save)).cancao).toBe(v.cancao)
+  expect(r.save.compras ?? []).not.toContain(`instrumento:${v.id}`)
+  // com um nas costas, não compra outro
+  expect(comprar(r.save, `instrumento:${VIOLOES[0].id}`)).toEqual({ ok: false, motivo: "ja-tem" })
+  // perdeu no metrô de novo: compra outro (o mesmo, inclusive)
+  expect(comprar({ ...r.save, violao: false, violaoQual: undefined }, `instrumento:${v.id}`).ok).toBe(true)
 })
 
 test("gastar: a loja vende discos, instrumentos, carros e roupas", () => {
