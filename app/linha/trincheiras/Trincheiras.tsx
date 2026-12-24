@@ -76,6 +76,7 @@ const NEVOA = "#1a0f24"
 const NEVOA_LONGE = 340 // a névoa fecha aqui
 // (23/12) a câmera que olha a rota: mira o ponto da volta `frente` m adiante e
 // olha `olha` m naquela direção; entra entre velMin e velMin + velFaixa (m/s)
+const POSE_MAPA: Pose = { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } // (24/12) o ponto do mapa no fluxo
 const CAM_ROTA = { frenteMin: 10, frenteVel: 0.6, frenteMax: 40, frenteHyper: 70, olha: 30, velMin: 14, velFaixa: 18 } as const
 const VER = NEVOA_LONGE + 20 // os pedaços mais longe que isto da câmera não desenham
 
@@ -587,7 +588,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       const s = st.current, c = corrida.current
       if (velRef.current) velRef.current.textContent = String(Math.round(Math.hypot(s.vx, s.vz, s.vy) * 3.6))
       if (ondeRef.current) ondeRef.current.textContent = nomeDe(s.onde)
-      if (ponto.current) { const mp = s.hyper ? naVolta(s.hyperD, 0, tmp.pose) : s; ponto.current.setAttribute("cx", mp.x.toFixed(0)); ponto.current.setAttribute("cy", mp.z.toFixed(0)) } // (24/12) no fluxo, o ponto segue a volta de verdade
+      if (ponto.current) { const mp = s.hyper ? naVolta(s.hyperD, 0, POSE_MAPA) : s; ponto.current.setAttribute("cx", mp.x.toFixed(0)); ponto.current.setAttribute("cy", mp.z.toFixed(0)) } // (24/12) no fluxo, o ponto segue a volta de verdade
       if (torreRef.current) {
         const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.c.x, s.z - t.c.z) < 24) : undefined // (23/12, a junta) no tubo que passa pelo meio do salão
         const naPorta = c.fase === "livre" && PORTAS.some((p) => Math.hypot(s.x - p.c.x, s.z - p.c.z) < 18) // (21/12) qualquer boca
