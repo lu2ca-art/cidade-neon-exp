@@ -225,8 +225,10 @@ export function HyperTunel({ distancia, velocidade }: { distancia: () => number;
     const v = velocidade()
     mat.uniforms.uA.value = suave(a); mat.uniforms.uT.value = t.current; mat.uniforms.uV.value = v
     // os vértices presos no mundo: o metro de cada fileira é múltiplo do passo
-    const d = distancia(), passo = (HT.frente + HT.atras) / HT.n
-    const d0 = Math.floor((d - HT.atras) / passo) * passo
+    // (23/12) rápido demais o piloto desenhado fica até um passo atrás da física: a casca começa mais atrás
+    const atras = HT.atras + Math.min(300, v * 0.06)
+    const d = distancia(), passo = (HT.frente + atras) / HT.n
+    const d0 = Math.floor((d - atras) / passo) * passo
     for (let i = 0; i <= HT.n; i++) {
       const di = d0 + i * passo
       naVolta(di, 0, P)

@@ -142,7 +142,7 @@ export const TUBO = {
   turboTranco: 12, // m/s: o tranco mais forte (driftT × 3,5, até isto)
   turboEmpurra: 16, // m/s²: enquanto o turbo dura
   // (23/12, o dono: "no hyperlapse o controle está meio sem liberdade") lá dentro o lado
-  // tem embalo: segurando acelera pela volta até ladoHyperMax; soltando, plana
-  ladoHyperAcel: 55, ladoHyperMax: 42, ladoHyperPlana: 0.45,
+  // segurando acelera pela volta até ladoHyperMax; soltando, para em ~1 s (24/12, o dono: "sem controle")
+  ladoHyperAcel: 90, ladoHyperMax: 30, ladoHyperPlana: 2.2, ladoHyperContra: 3,
   puloHyper: 12, gHyper: 0.45, // o pulo lá dentro é mais alto e flutua
 } as const

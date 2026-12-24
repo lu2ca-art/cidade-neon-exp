@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "kombi.dentro",
+    nome: "O jogo nunca fica sem som",
+    data: "2026-12-24",
+    hora: "23:20",
+    tarefa: "som",
+    olhar: "Abra numa aba nova: no começo aparece \"LIGUE O SOM!\" (some sozinho ou num toque, uma vez por aba). O botão \"som on/off\" do celular saiu; nos ajustes só a música desce até zero, o resto para em 20. De dentro da Kombi, antes do primeiro toque, aparece \"liga o som\" embaixo. Na cidade, as placas do Núcleo agora também vendem silêncio: DESLIGUE O SOM, ESCUTE NO MUDO e mais 3. Nas fases, sem som a conversa aparece só em legenda (com a etiqueta \"sem som · só legenda\") e segue.",
+    perguntas: ["As 3 placas novas (VOLUME ZERO™, FONE DECORATIVO, MODO AVIÃO) e os slogans de todas são rascunho: ficam, mudam ou saem?", "O \"astral cósmico\" quando o celular está no mudo: o navegador não deixa saber se a chave do mudo está ligada nem o volume do celular. Hoje o jogo só sabe se o som foi destravado por um toque. Serve assim?", "O piso de 20 nos volumes (geral, ambiente, efeitos, vozes) está bom, ou mais alto?"],
+    mais: [{ parte: "livre", nome: "A cidade com as placas" }, { parte: "bar", nome: "Uma conversa de fase" }],
+  },
+  {
     parte: "carros.poucos",
     nome: "Os 200 carros: cada um que você derruba sai de vez",
     data: "2026-12-24",
@@ -90,8 +100,8 @@ export const MESA: Cartao[] = [
     data: "2026-12-24",
     hora: "23:59",
     tarefa: "half-pipe",
-    olhar: "O drift agora é o da Kombi: vire pra um lado e a traseira escorrega, o piloto fica atravessado (uns 40°) e vai de lado, atrasado, pela parede. Solte (ou vire pro outro lado) depois de meio segundo de drift: o TURBO dá o tranco na hora, com a lente abrindo e o celular vibrando. Zigue-zague emendado: lá pelos 10 s +50% e por volta dos 20 s o HYPERLAPSE. Lá dentro a velocidade DOBRA a cada 5 s (começa em ~1 000 km/h e passa de 20 000) e a lente vai abrindo. O controle lá dentro ficou solto: segurando um lado ele acelera pela volta do tubo e, soltando, continua planando; o pulo é mais alto e flutua (no ar, cada toque é manobra). Segurar um lado ainda dá a volta pelo teto sem inverter.",
-    perguntas: ["O drift agora dá pra sentir (atravessado, escorregando)?", "Soltando o drift, o tranco do TURBO aparece?", "O hyperlapse ficou insano o bastante? Rápido demais em algum momento?", "Lá dentro, o controle ficou livre? Plana bem quando solta?", "Passando pelo teto, a direção continua certa?"],
+    olhar: "O drift agora é o da Kombi: vire pra um lado e a traseira escorrega, o piloto fica atravessado (uns 40°) e vai de lado, atrasado, pela parede. Solte (ou vire pro outro lado) depois de meio segundo de drift: o TURBO dá o tranco na hora, com a lente abrindo e o celular vibrando. Zigue-zague emendado: lá pelos 10 s +50% e por volta dos 20 s o HYPERLAPSE. Lá dentro a velocidade DOBRA a cada 6 s (começa em ~1 000 km/h e para em ~4 300, em uns 12 s) e a lente vai abrindo. O controle lá dentro ficou firme: segurando um lado ele vai pela volta do tubo, soltando ele para em ~1 s, e virar pro outro lado troca na hora; o pulo é mais alto e flutua (no ar, cada toque é manobra). Segurar um lado ainda dá a volta pelo teto sem inverter.",
+    perguntas: ["O drift agora dá pra sentir (atravessado, escorregando)?", "Soltando o drift, o tranco do TURBO aparece?", "A ~4 300 km/h ficou no ponto, ou dá pra subir um pouco?", "Lá dentro, o boneco vai onde você quer? Para bem quando solta?", "Passando pelo teto, a direção continua certa?"],
   },
   {
     parte: "lago.seco",
