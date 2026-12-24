@@ -44,7 +44,8 @@ import { aoChegarNoSuburbio, definirZonaSom } from "./disco/radioAntiga"
 import { introDe } from "./disco/introMissoes"
 import { IntroMissao } from "./disco/IntroMissao"
 import { CHEGADA_MISSAO, INTRO_ADIADA, lerGuia } from "./estrada/alvoMissao"
-import { abafar, abaixarUmPouco, audioCtx, fazerMusica, disco, fonteSom, gota, ligarChuva, moeda, mudo, pistaSom, player, silenciarKombi, somCena, trilha, voz } from "./som"
+import { AvisoSom } from "./AvisoSom"
+import { abafar, abaixarUmPouco, audioCtx, fazerMusica, disco, fonteSom, gota, ligarChuva, moeda, pistaSom, player, silenciarKombi, somCena, trilha, voz } from "./som"
 import { TRILHA_PROPRIA_DAS_MISSOES, somDaMissao, somDoLugar } from "./disco/sons"
 import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
@@ -315,7 +316,6 @@ export default function LinhaPage() {
   const [pronto, setPronto] = useState(false)
   const [tela, setTela] = useState<Tela>({ t: "entrada" })
   const [aviso, setAviso] = useState<Aviso | null>(null)
-  const [semSom, setSemSom] = useState(false)
   const [xpFlutua, setXpFlutua] = useState<{ id: number; n: number } | null>(null)
   const [radio, setRadio] = useState<{ titulo: string; tocando: boolean } | null>(null)
   const nivelAnt = useRef<number | null>(null)
@@ -2636,12 +2636,6 @@ export default function LinhaPage() {
   // o ícone do celular: pega o celular (a estrada pausa por baixo)
   const sairDaCorrida = () => setTela({ t: "home" })
 
-  const alternarSom = () => {
-    const m = !semSom
-    setSemSom(m)
-    mudo(m)
-  }
-
   // (leveza B) as props do <Corrida>: funções fixas e objetos que só mudam quando o conteúdo muda
   const cOnHistoria = useFixo(onHistoria)
   // (24/12, o dono: "não tem pagamento") a melhoria da Kombi instala de graça, na oficina
@@ -3244,11 +3238,8 @@ export default function LinhaPage() {
 
         {tela.t === "final" && <Final save={save} onVoltar={() => setTela({ t: "home" })} />}
 
-        {(tela.t === "home" || tela.t === "chat" || tela.t === "bloqueio" || tela.t === "chegada") && (
-          <button type="button" className="l-som" onClick={alternarSom} aria-label={semSom ? "ligar som" : "desligar som"}>
-            {semSom ? "som off" : "som on"}
-          </button>
-        )}
+        {/* (23/12, o dono: "não tem botão de tirar o som") o antigo "som on/off" saiu; no começo da sessão, o aviso */}
+        <AvisoSom />
         {tela.t !== "entrada" && tela.t !== "bloqueio" && tela.t !== "chegada" && tela.t !== "home" && tela.t !== "corrida" && dentro && (
           <button type="button" className="l-home-bar" onClick={() => setTela({ t: "home" })} aria-label="início" />
         )}
@@ -3265,7 +3256,6 @@ export default function LinhaPage() {
             objetos={save.objetos}
             reliquias={(save.reliquias ?? []) as Reliquia[]}
             tom={tomMaior}
-            semSom={semSom}
             onLinha={(texto) => setSave((s) => ({ ...s, linha: texto }))}
             onTom={(tom) => setSave((s) => ({ ...s, tons: { ...s.tons, [tom]: (s.tons?.[tom] ?? 0) + 1 } }))}
             onFim={cena.especial === "visita" ? fimVisita : cena.especial === "visita-bar" ? fimVisitaBar : cena.especial === "ella-galeria" ? fimCasaMissao : cena.especial === "disco-casa" ? fimCasaDisco : cena.especial === "dbee-instrumentos" ? fimCasaInstrumentos : cena.especial === "disco-bar" ? fimBarDisco : cena.especial === "show-nectar" ? fimShowNectar : cena.especial === "disco-oficina" ? fimOficina : cena.inicio ? fimInicio : cena.especial === "mubarak-drew" ? fimMubarakDrew : fimCena}

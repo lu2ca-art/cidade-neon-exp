@@ -768,8 +768,18 @@
 .l-final-voz { margin: 6px 0 0; text-align: center; font: italic 13px Georgia, serif; }
 
 /* ── globais ─────────────────────────────────────────────── */
-.l-som { position: absolute; z-index: 30; top: calc(14px + env(safe-area-inset-top)); right: 12px; padding: 6px 10px; border-radius: 999px; font: 600 10px var(--mono) !important; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mut) !important; background: rgba(10, 9, 24, 0.6) !important; border: 1px solid var(--linha) !important; backdrop-filter: blur(8px); }
-.l-chat ~ .l-som { top: calc(20px + env(safe-area-inset-top)); }
+/* (23/12, o dono: "não tem botão de tirar o som") o "som on/off" saiu; no começo da sessão, o aviso (AvisoSom.tsx) */
+.l-aviso-som { position: fixed; z-index: 90; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 30px 18px; border-radius: 22px; color: #fff; text-align: center; background: rgba(10, 9, 24, 0.72); border: 1px solid rgba(47, 232, 255, 0.45); box-shadow: 0 0 40px rgba(255, 63, 176, 0.35), inset 0 0 24px rgba(47, 232, 255, 0.12); backdrop-filter: blur(10px); pointer-events: none; animation: l-aviso-som 3.8s ease both; }
+.l-aviso-som b { font: 900 26px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 3px 0 #ff3fb0, -3px 0 #2fe8ff; }
+.l-aviso-som small { font: 600 11px var(--mono); letter-spacing: 0.08em; color: var(--mut); }
+.l-aviso-som-ico { width: 44px; height: 44px; color: #2fe8ff; animation: l-aviso-som-pulsa 0.9s ease-in-out infinite alternate; }
+@keyframes l-aviso-som { 0% { opacity: 0; transform: translate(-50%, -46%) scale(0.92); } 10%, 85% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -52%) scale(1); } }
+@keyframes l-aviso-som-pulsa { to { transform: scale(1.12); color: #ff3fb0; } }
+/* o lembrete da primeira pessoa, enquanto o som estiver preso */
+.l-lembra-som { position: absolute; z-index: 6; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 9px; border-radius: 999px; font: 600 10px var(--mono) !important; letter-spacing: 0.08em; text-transform: uppercase; color: #e6f0ff !important; background: rgba(10, 9, 24, 0.55) !important; border: 1px solid rgba(47, 232, 255, 0.35) !important; backdrop-filter: blur(8px); opacity: 0.85; animation: l-aviso-som-pulsa-leve 2.4s ease-in-out infinite; }
+.l-lembra-som-ico { width: 15px; height: 15px; color: #2fe8ff; }
+@keyframes l-aviso-som-pulsa-leve { 50% { opacity: 0.55; } }
+.l-cena-semsom-tag { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); font: 700 10px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); font-style: normal; pointer-events: none; }
 .l-aviso { position: absolute; z-index: 40; left: 12px; right: 12px; top: calc(62px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: rgba(12, 14, 34, 0.94); border: 1px solid var(--cor); box-shadow: 0 0 40px -6px var(--cor); animation: l-aviso 4.2s cubic-bezier(0.2, 1, 0.3, 1) both; }
 .l-aviso b { font-family: var(--cond); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; color: var(--cor); }
 .l-aviso span { font-size: 13.5px; color: rgba(232, 239, 255, 0.85); }
@@ -3185,3 +3195,4 @@ button.l-aneis.is-agua { cursor: pointer; font: inherit; color: inherit; }
 .l-sair-missao:hover, .l-sair-missao:focus-visible, .l-sair-missao:active { color: rgba(255, 255, 255, 0.9) !important; border-color: rgba(255, 255, 255, 0.35) !important; }
 /* na tela larga o canto de cima tem o olho do holo: ao lado dos botões do holo (o vazio até o notch) */
 @media (min-width: 700px) { .l-sair-missao { top: calc(env(safe-area-inset-top, 0px) + 35px); left: 116px; } }
+@media (prefers-reduced-motion: reduce) { .l-aviso-som-ico, .l-lembra-som { animation: none; } }

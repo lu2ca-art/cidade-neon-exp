@@ -6,6 +6,8 @@
 // seguir. Roteiros em cenas.ts.
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { soltarSom } from "@/lib/mesa"
+import { useSomSolto } from "@/lib/useSomSolto"
 import { COPOS, RELIQUIAS, type Cena, type PassoCena, type Reliquia } from "./cenas"
 import { estacao as getEstacao, type EstacaoId } from "./data"
 import { MEMORIAS } from "./missoes"
@@ -38,7 +40,7 @@ type Fila = { de?: string; texto: string; tipo: "fala" | "acao" | "nucleo" }[]
 
 // `gestos3d`: os gestos que a sala em 3D faz (interior/): a legenda só dá
 // a dica e espera a sala avisar que acabou
-export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], tom: tomAgora = "dormindo", semSom = false, gestos3d = [], loops = 0, gestoShow, onTom, onLinha, onFim, onNeon }: { cena: Cena; gestoShow?: (pronto: () => void) => React.ReactNode; memoria: number; objetos: EstacaoId[]; reliquias?: Reliquia[]; tom?: Tom; semSom?: boolean; gestos3d?: string[]; loops?: number; onTom: (t: Tom) => void; onLinha?: (texto: string) => void; onFim: (r: ResultadoCena) => void; onNeon?: (n: number) => void }) {
+export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], tom: tomAgora = "dormindo", gestos3d = [], loops = 0, gestoShow, onTom, onLinha, onFim, onNeon }: { cena: Cena; gestoShow?: (pronto: () => void) => React.ReactNode; memoria: number; objetos: EstacaoId[]; reliquias?: Reliquia[]; tom?: Tom; gestos3d?: string[]; loops?: number; onTom: (t: Tom) => void; onLinha?: (texto: string) => void; onFim: (r: ResultadoCena) => void; onNeon?: (n: number) => void }) {
   // o tom vale o do começo da cena (responder no meio não reembaralha os passos)
   const [tom] = useState(tomAgora)
   // os passos com `se` só entram se a pessoa já passou por aquela estação;
@@ -119,6 +121,10 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
     return () => clearTimeout(t)
   }, [gestoAgora, gesto3d])
 
+  // (23/12, o dono, resposta das 23:00) sem som, o diálogo aparece SÓ COMO LEGENDA (o texto,
+  // sem a voz) e o jogo segue. Fica só uma etiqueta "sem som · só legenda"; o toque tenta soltar o som
+  const solto = useSomSolto()
+
   // máquina de escrever na legenda
   useEffect(() => {
     if (!atual) return
@@ -144,6 +150,7 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
 
   const avancar = () => {
     if (!atual) return
+    if (!solto) soltarSom()
     if (letras < atual.texto.length) { setLetras(atual.texto.length); return }
     if (fila.length) { setFila((f) => f.slice(1)); return }
     if (passo?.t === "perde") setGanhos((g) => ({ ...g, perdeViolao: true }))
@@ -167,6 +174,7 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
       <div className="l-cena-tarja is-baixo" />
       <small className="l-cena-lugar">{cena.titulo ?? [LUGARES[cena.lugar].letreiro.toLowerCase(), LUGARES[cena.lugar].nome].filter(Boolean).join(" · ")}</small>
 
+      {atual && !solto && <i className="l-cena-semsom-tag">sem som · só legenda</i>}
       {atual && atual.tipo === "nucleo" && (
         <div className="l-cena-nucleo"><b>NÚCLEO</b><p>{atual.texto.slice(0, letras)}</p></div>
       )}
@@ -203,7 +211,7 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
       {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "holo" && <EntregaHolo onFim={() => setPos((p) => p + 1)} />}
       {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "fuga" && <Fuga onFim={() => setPos((p) => p + 1)} />}
       {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "ordem" && <Ordem frases={passo.frases} onFim={() => setPos((p) => p + 1)} />}
-      {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "silencio" && <Silencio semSom={semSom} onFim={() => setPos((p) => p + 1)} />}
+      {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "silencio" && <Silencio onFim={() => setPos((p) => p + 1)} />}
       {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "linha" && <Linha onFim={(t) => { onLinha?.(t); setPos((p) => p + 1) }} />}
       {!gesto3d && !atual && passo?.t === "gesto" && passo.id === "prova" && (
         <div className="l-cena-prova" onClick={(e) => e.stopPropagation()}>
@@ -391,7 +399,7 @@ function Fuga({ onFim }: { onFim: () => void }) {
 
 // O GESTO do terraço: 15 segundos de silêncio absoluto. O jogo inteiro cala
 // (sem música, sem legenda, sem nada), só a cidade lá embaixo
-function Silencio({ semSom, onFim }: { semSom: boolean; onFim: () => void }) {
+function Silencio({ onFim }: { onFim: () => void }) {
   const [t0] = useState(() => Date.now())
   const [agora, setAgora] = useState(t0)
   const fim = useRef(onFim)
@@ -399,9 +407,9 @@ function Silencio({ semSom, onFim }: { semSom: boolean; onFim: () => void }) {
   useEffect(() => {
     mudo(true)
     const iv = setInterval(() => setAgora(Date.now()), 250)
-    const t = setTimeout(() => { mudo(semSom); fim.current() }, 15000)
-    return () => { clearInterval(iv); clearTimeout(t); mudo(semSom) }
-  }, [semSom])
+    const t = setTimeout(() => { mudo(false); fim.current() }, 15000)
+    return () => { clearInterval(iv); clearTimeout(t); mudo(false) }
+  }, [])
   const p = Math.min(1, (agora - t0) / 15000)
   return (
     <div className="l-silencio" onClick={(e) => e.stopPropagation()}>
