@@ -126,9 +126,13 @@ test("?parte=oficina.catar: pegar as peças no lixão completa a reciclagem", as
   expect(s0.disco.passos13 ?? []).not.toContain("oficina:arte")
   // de volta na oficina: ela monta (sem toque, só o "seguir" no fim)
   const of = CHAO_LUGARES.oficina
-  await kombiEm(page, of.x + 6, of.z + 6)
   const monta = page.getByRole("dialog", { name: "a oficina monta" })
-  await expect(monta).toBeVisible({ timeout: 20_000 })
+  // (23/12) com a máquina ocupada, um teleporte só às vezes não "chega" (a cena engasga e a Kombi escorrega):
+  // repete o teleporte até a tela de montar abrir, em vez de esperar 20 s de um só
+  await expect(async () => {
+    await kombiEm(page, of.x + 6, of.z + 6)
+    await expect(monta).toBeVisible({ timeout: 5_000 })
+  }).toPass({ timeout: 45_000 })
   await monta.getByRole("button", { name: "seguir →" }).click({ timeout: 20_000 })
   await expect(monta).toBeHidden()
   // (leveza B) o save vai pro localStorage com folga (até 3 s depois da mudança): espera ele.
