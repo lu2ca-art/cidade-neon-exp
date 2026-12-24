@@ -13,23 +13,37 @@
 //      parar seco.
 // Os números moram aqui pra afinar sem mexer no código.
 
+// (24/12, segunda volta, o dono: "o voo tá estranho, vê se faz engenharia reversa em
+// algum jogo de avião e de carro legal") as regras dos arcades (ver o relatório):
+//   - a seta manda na VELOCIDADE do giro, não no ângulo (Godot "Arcade-style
+//     Airplane": pitch_speed 0,5 rad/s; Rocket League no ar): segurou, o bico vai
+//     subindo devagar; soltou, ele NIVELA sozinho, devagar (o auto-level do Rogue
+//     Squadron / Ace Combat), sem mola, sem tranco;
+//   - a direção do voo segue o bico aos poucos (o "lift": a velocidade alinha com o
+//     nariz numa taxa fixa), então o bico é o volante de verdade, não enfeite;
+//   - virando no ar, ela DEITA pro lado (o banco), proporcional à seta, e desdeita
+//     quando solta (Godot: lerp com level_speed 3/s, roll ∝ turn_input).
+// Antes: alvo de ângulo (mola, pitchMax 0,6, resposta 3,2/s, volta 2,2/s, leme ∝ |sen p|).
 export const VOO_AR = {
-  // (24/12, o dono: "o subir do bico e descer do bico da kombi tem que ser mais leve")
-  // o bico vira uma mola criticamente amortecida (sem tranco no aperto, sem parada
-  // seca na volta). Antes: pitchMax 0,75 / giro linear 1,8 rad/s / volta linear 1,2 rad/s
-  pitchMax: 0.6, // rad (~34°): o quanto o bico inclina no máximo (era 0,75 ≈ 43°)
-  pitchVel: 1.1, // rad/s: o giro mais rápido possível (era 1,8, e já no primeiro quadro)
-  resposta: 3.2, // 1/s: a mola segurando a seta (~83% do máximo em 1 s, ~99% em 2 s)
-  pitchVolta: 2.2, // 1/s: a mola da volta pro reto quando solta (era 1,2 rad/s linear)
+  pitchMax: 0.62, // rad (~36°): o máximo do bico (era 0,6)
+  taxa: 0.75, // rad/s: o giro com a seta segura (Godot 0,5; era 1,1 e o alvo pulava)
+  resposta: 5, // 1/s: o giro chega na taxa em ~0,4 s (a inércia do nariz)
+  nivela: 1.1, // 1/s: soltou, o bico volta pro reto (63% em ~0,9 s, sem passar)
+  pitchVel: 0.9, // rad/s: teto do giro (nunca mais rápido que isso)
   // a gravidade ao longo do bico (fração da G): mergulhando acelera, subindo freia
   ganhoG: 0.9,
-  // o quanto a velocidade vertical segue a direção do bico (1/s): o "leme"
-  guia: 2.4,
+  // o quanto a velocidade vertical segue a direção do bico (1/s): o "lift". Fixo
+  // (antes era × |sen p|: no bico quase reto a Kombi não obedecia)
+  guia: 2.2,
   // mergulhando, o planeio (−10 m/s) não segura: a queda pode ir até isso
   quedaMax: 90,
   vMin: 0, // subindo não dá ré
+  // o banco (deitar pro lado virando no ar) e a curva no ar
+  bancoMax: 0.55, // rad (~32°) com a seta toda (Godot: até 1 rad; aqui uma Kombi)
+  bancoSuave: 3, // 1/s: deita e desdeita (Godot level_speed 3)
+  giroAr: 1.0, // rad/s: a curva no ar com a seta toda (era 1,1, seco)
+  giroSuave: 2.5, // 1/s: a curva entra e sai devagar (sem virar no quadro)
 }
-
 export const EMBALO_RAMPA = {
   // quanto da velocidade ao longo do chão fica no pouso (o resto vira tranco)
   guarda: 0.92,
@@ -45,18 +59,34 @@ const sat = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x)
 export type Bico = { p: number; w: number }
 
 /**
- * o bico: entrada +1 (levanta), −1 (abaixa), 0 (volta pro reto). Uma mola
- * criticamente amortecida puxa p pro alvo (entrada × pitchMax): começa e chega
- * devagar, sem tranco. Mexe em `b` e devolve o p novo. Nada alocado.
+ * o bico (arcade): entrada +1 (levanta), −1 (abaixa), 0 (nivela). A entrada pede uma
+ * VELOCIDADE de giro (taxa); o giro chega nela com inércia (resposta). Sem entrada,
+ * o pedido é voltar pro reto devagar (nivela × p). Mexe em `b` e devolve o p novo.
  */
 export function passoPitch(b: Bico, entrada: number, dt: number): number {
-  const alvo = sat(entrada, -1, 1) * VOO_AR.pitchMax
-  const om = entrada !== 0 ? VOO_AR.resposta : VOO_AR.pitchVolta
-  b.w = sat(b.w + (om * om * (alvo - b.p) - 2 * om * b.w) * dt, -VOO_AR.pitchVel, VOO_AR.pitchVel)
-  b.p = sat(b.p + b.w * dt, -VOO_AR.pitchMax, VOO_AR.pitchMax)
+  const e = sat(entrada, -1, 1)
+  const wAlvo = e !== 0 ? e * VOO_AR.taxa : -b.p * VOO_AR.nivela
+  b.w += (wAlvo - b.w) * Math.min(1, VOO_AR.resposta * dt)
+  b.w = sat(b.w, -VOO_AR.pitchVel, VOO_AR.pitchVel)
+  b.p += b.w * dt
+  if (b.p > VOO_AR.pitchMax) { b.p = VOO_AR.pitchMax; if (b.w > 0) b.w = 0 }
+  else if (b.p < -VOO_AR.pitchMax) { b.p = -VOO_AR.pitchMax; if (b.w < 0) b.w = 0 }
   // soltou e já está quase reto: encosta no zero (aplicaPitch só age com p ≠ 0)
-  if (entrada === 0 && Math.abs(b.p) < 0.002 && Math.abs(b.w) < 0.01) { b.p = 0; b.w = 0 }
+  if (e === 0 && Math.abs(b.p) < 0.003 && Math.abs(b.w) < 0.01) { b.p = 0; b.w = 0 }
   return b.p
+}
+
+/** o estado da curva no ar: banco (rad, + = deita pra direita), giro (rad/s do rumo) */
+export type Curva = { banco: number; giro: number }
+
+/**
+ * a curva no ar: `steer` (−1…1, + = direita, como j.steer). Escreve em `c` o banco
+ * (o quanto deita) e o giro do rumo (rad/s; o Corrida.tsx faz rumo −= giro·dt).
+ */
+export function passoCurva(c: Curva, steer: number, dt: number): void {
+  const s = sat(steer, -1, 1)
+  c.banco += (s * VOO_AR.bancoMax - c.banco) * Math.min(1, VOO_AR.bancoSuave * dt)
+  c.giro += (s * VOO_AR.giroAr - c.giro) * Math.min(1, VOO_AR.giroSuave * dt)
 }
 
 /**
@@ -70,7 +100,7 @@ export function aplicaPitch(v: number, vy: number, p: number, g: number, dt: num
   const nv = Math.max(VOO_AR.vMin, v - g * VOO_AR.ganhoG * s * dt)
   // a vertical segue o bico (o leme), sem passar da queda máxima
   const alvo = nv * Math.tan(p)
-  const nvy = sat(vy + (alvo - vy) * Math.min(1, VOO_AR.guia * Math.abs(s) * dt * 2), -VOO_AR.quedaMax, Infinity)
+  const nvy = sat(vy + (alvo - vy) * Math.min(1, VOO_AR.guia * dt), -VOO_AR.quedaMax, Infinity)
   return { v: nv, vy: nvy }
 }
 
@@ -101,13 +131,26 @@ export function embaloDoPouso(v: number, vy: number, decl: number): number {
 //   - no ar, o jato empurra pra frente com a curva de `acelFoguete` até `vAr`
 //     (supersônico: o som é 343 m/s); passou de `boom`, o estrondo (SomFoguete.tsx).
 export const FOGUETE = {
-  chute: 55, // m/s: a vertical no primeiro quadro
-  chuteFrente: 30, // m/s somados pra frente no primeiro quadro (já voando)
+  // (24/12, segunda volta) o chute não é mais um teleporte da vertical: o impulso
+  // entra em `chuteDura` com a curva easeOut (forte no começo, morrendo), como o
+  // boost do Rocket League (a força entra em poucos quadros, não num quadro só)
+  chute: 55, // m/s: o total da vertical do chute
+  chuteFrente: 30, // m/s: o total pra frente (já voando)
+  chuteDura: 0.35, // s: o tempo do chute
   acel: 160, // m/s²: o empurrão pra frente parado
   vAr: 380, // m/s: o teto pra frente no jato (~1370 km/h)
   boom: 340, // m/s: a barreira do som
-  shakeChute: 1.1, // o tremor do chute
-  shakeVoo: 0.22, // o tremor de fundo enquanto o jato empurra
+  shakeChute: 0.8, // o tremor do chute (era 1,1)
+  shakeVoo: 0.06, // o tremor de fundo do jato (era 0,22: o tremor fica só no boost)
+  shakeBoom: 0.9, // o tremor da barreira do som (era 1,3)
+}
+
+/** a fração do chute que entra neste quadro (t = segundos desde o aperto): easeOut quadrático */
+export function fracChute(t: number, dt: number): number {
+  const T = FOGUETE.chuteDura
+  if (t >= T) return 0
+  const F = (x: number) => { const u = sat(x / T, 0, 1); return 1 - (1 - u) * (1 - u) }
+  return F(t + dt) - F(t)
 }
 
 /** o empurrão pra frente do jato (m/s²): forte parado, morre perto do teto (vAr) */
@@ -126,35 +169,59 @@ export function subidaPropulsor(vy: number, suave: number, teto: number, cheio: 
   return Math.min(teto, vy + empuxo * dt)
 }
 
-// A CÂMERA DO VOO (24/12, o dono: "a camera subir e ver sempre a kombi de cima. para
-// podermos ver o que tem por trás, senão você sobe e só vê céu, não dá pra ter noção
-// do que acontece"). No ar, a câmera sobe e deita: olha a Kombi de cima e de trás
-// (35°–55° pra baixo), o chão e o caminho na tela. Quanto mais alto e mais rápido,
-// mais alta e mais longe, com a Kombi sempre no quadro. O bico não arrasta o olhar
-// pro céu (o rumo é o do plano). O Corrida.tsx mistura com a câmera do chão (vooMix).
+// A CÂMERA DO VOO (24/12, segunda volta). As regras que vieram dos jogos:
+//   - Rocket League (os pros: distância 270, altura 100, ângulo −3°, FOV 110 horizontal,
+//     rigidez 0,35–0,5): o braço fica ATRÁS e um pouco acima (atan(100/270) ≈ 20°),
+//     a ~2,3 Kombis; a rigidez < 1 é o atraso da posição (a mola do braço);
+//   - "50 Game Camera Mistakes" (John Nesky, GDC 2014): a câmera segue a intenção do
+//     jogador (o rumo, não o bico), nunca corta, nunca gira o horizonte sozinha, e
+//     mostra pra onde você vai (olhar à frente na direção da velocidade);
+//   - o dono: "ver sempre a Kombi de cima" e o chão: no ar o olhar desce 22°–32° (o
+//     chão e o horizonte juntos; antes era 36°–50°, o chão tomava a tela e o
+//     horizonte sumia, o voo parecia mapa).
+// Mais rápido, mais longe (a velocidade aparece no chão passando, não na Kombi).
 export const CAM_VOO = {
   hMin: 1.5, // m acima do chão: abaixo disso é pulo, a câmera é a do chão
   hRampa: 8, // m: de hMin até hMin + hRampa a câmera do voo entra toda
-  entra: 1.6, // 1/s: o quanto ela entra (sem pulo de câmera)
+  entra: 1.4, // 1/s: o quanto ela entra (sem pulo de câmera)
   sai: 1.2, // 1/s: o quanto ela volta pro chão depois do pouso
-  dist: 13, // m: o braço perto do chão
-  distAlt: 16, // m a mais lá no alto (cheio em hCheia)
-  distVel: 9, // m a mais na velocidade cheia (vCheia)
-  hCheia: 120, // m de altura pro braço e o ângulo cheios
+  dist: 12, // m: o braço perto do chão (era 13)
+  distAlt: 6, // m a mais lá no alto (era 16)
+  distVel: 12, // m a mais na velocidade cheia (era 9)
+  hCheia: 120, // m de altura pro ângulo cheio
   vCheia: 340, // m/s (a barreira do som)
-  angMin: 0.68, // rad (~39°) o braço perto do chão (olhando ~36° pra baixo)
-  angMax: 0.96, // rad (~55°) lá no alto (olhando ~50° pra baixo)
-  frente: 0.1, // × o braço: o olhar um pouco à frente da Kombi (o caminho aparece)
+  angMin: 0.5, // rad (~29°) o braço perto do chão: o olhar desce ~22° (era 0,68)
+  angMax: 0.72, // rad (~41°) lá no alto: o olhar desce ~32° (era 0,96)
+  frente: 0.3, // × o braço: o olhar à frente, na direção da velocidade (era 0,1)
+  frenteVy: 0.18, // s: subindo/mergulhando, o olhar vai junto (vy × isso, com teto)
+  frenteVyMax: 8, // m
   suave: 2.5, // 1/s: o braço e o ângulo não pulam quando a altura muda de repente
+  rolaBanco: 0.25, // o horizonte deita isso × o banco da Kombi (Ace Combat: a câmera acompanha pouco)
+  // o FOV no ar (vertical; o FOV 110 horizontal do RL é ~78° vertical em 16:9)
+  fovBase: 62,
+  fovVel: 16, // ° a mais na barreira do som
+  fovMax: 80,
 }
 
 /** o enquadramento do voo: escreve em `o` o braço (m), o ângulo (rad) e o olhar à frente (m) */
 export function enquadraVoo(hAr: number, v: number, o: { dist: number; ang: number; frente: number }): void {
   const kH = sat(hAr / CAM_VOO.hCheia, 0, 1), kV = sat(Math.abs(v) / CAM_VOO.vCheia, 0, 1)
   const eH = kH * (2 - kH) // sobe rápido no começo
-  o.dist = CAM_VOO.dist + CAM_VOO.distAlt * eH + CAM_VOO.distVel * kV
+  const eV = kV * (2 - kV)
+  o.dist = CAM_VOO.dist + CAM_VOO.distAlt * eH + CAM_VOO.distVel * eV
   o.ang = CAM_VOO.angMin + (CAM_VOO.angMax - CAM_VOO.angMin) * eH
   o.frente = o.dist * CAM_VOO.frente
+}
+
+/** o olhar acompanha a subida e o mergulho (m, + = pra cima), com teto */
+export function olharVertical(vy: number): number {
+  return sat(vy * CAM_VOO.frenteVy, -CAM_VOO.frenteVyMax, CAM_VOO.frenteVyMax)
+}
+
+/** o FOV do voo (graus, vertical): abre com a velocidade, com teto */
+export function fovVoo(v: number): number {
+  const k = sat(Math.abs(v) / CAM_VOO.vCheia, 0, 1)
+  return Math.min(CAM_VOO.fovMax, CAM_VOO.fovBase + CAM_VOO.fovVel * k * (2 - k))
 }
 
 /** o quanto a câmera do voo vale (0–1, antes de suavizar): no ar e acima de hMin */
