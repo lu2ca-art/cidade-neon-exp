@@ -67,6 +67,7 @@ import { BRISA, brisaEm, noSonho, suave } from "../brisa/brisa"
 import { MULTIVERSO, ouvirMultiverso, tocarPortal } from "../brisa/multiverso"
 import { SalaMultiverso } from "../brisa/SalaMultiverso"
 import { HyperTunel } from "./HyperTunel"
+import { naFluxo } from "./fluxo"
 import { PortaisParede } from "./PortaisParede"
 import { DRIFT } from "./drift"
 import { atalhosLiberados } from "../../teste/atalhos"
@@ -75,6 +76,7 @@ const NEVOA = "#1a0f24"
 const NEVOA_LONGE = 340 // a névoa fecha aqui
 // (23/12) a câmera que olha a rota: mira o ponto da volta `frente` m adiante e
 // olha `olha` m naquela direção; entra entre velMin e velMin + velFaixa (m/s)
+const POSE_MAPA: Pose = { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 } // (24/12) o ponto do mapa no fluxo
 const CAM_ROTA = { frenteMin: 10, frenteVel: 0.6, frenteMax: 40, frenteHyper: 70, olha: 30, velMin: 14, velFaixa: 18 } as const
 const VER = NEVOA_LONGE + 20 // os pedaços mais longe que isto da câmera não desenham
 
@@ -138,6 +140,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
   const ultCp = useRef(-1)
   const acc = useRef(0)
   const cam = useRef({ p: new THREE.Vector3(), olhar: new THREE.Vector3(), ok: false, u: new THREE.Vector3(0, 1, 0) })
+  const hyperAntes = useRef(false)
   const sonhoMarca = useRef(0)
   const balanco = useRef({ a: 0, v: 0 })
   const luzes = useRef<THREE.Group>(null)
@@ -184,7 +187,10 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     // (23/12) no multiverso as rodas calam (a corrida está parada)
     if (MULTIVERSO.aberto) somPatins.current?.atualizar(0, false, false)
     else somPatins.current?.atualizar(Math.hypot(s.vx, s.vz) / V.vmax, !s.ar && !travado, s.ar)
-    const k = acc.current / PASSO
+    // (24/12) entrando/saindo do túnel do fluxo o piloto salta de lugar: sem interpolar, a câmera vai junto
+    const saltou = s.hyper !== hyperAntes.current
+    if (saltou) { hyperAntes.current = s.hyper; cam.current.ok = false; cam.current.u.set(s.ux, s.uy, s.uz) }
+    const k = saltou ? 1 : acc.current / PASSO
     const x = s.ant.x + (s.x - s.ant.x) * k, z = s.ant.z + (s.z - s.ant.z) * k, y = s.ant.y + (s.y - s.ant.y) * k
     let dy = s.yaw - s.ant.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy))
     const yaw = s.ant.yaw + dy * k
@@ -277,7 +283,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     let rx = fx, rz = fz, wr = 0, ry = y
     if (emCorrida || s.hyper) {
       const frente = s.hyper ? CAM_ROTA.frenteHyper : Math.min(CAM_ROTA.frenteMax, CAM_ROTA.frenteMin + vel * CAM_ROTA.frenteVel)
-      naVolta((s.hyper ? s.hyperD : CUM[s.iVolta]) + frente, 0, tmp.pose)
+      if (s.hyper) naFluxo(s.hyperD + frente, tmp.pose); else naVolta(CUM[s.iVolta] + frente, 0, tmp.pose)
       const ax = tmp.pose.x - x, az = tmp.pose.z - z, al = Math.hypot(ax, az) || 1
       rx = ax / al; rz = az / al; ry = tmp.pose.y
       const indo = vel > 0.5 ? (s.vx * rx + s.vz * rz) / vel : 0
@@ -290,7 +296,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     // (23/12, o half-pipe) "em cima" do piloto é a normal da superfície (na parede, no teto)
     const camU = cam.current.u.lerp(tmp.w.set(s.ux, s.uy, s.uz), 1 - Math.exp(-dtq * 4)), alto = 4.4 + vc * 0.012 - wr * 0.6
     tmp.alvo.set(x - cx * longe + camU.x * alto, y + camU.y * alto, z - cz * longe + camU.z * alto)
-    prenderNoTubo(tmp.alvo, 1.4)
+    if (!s.hyper) prenderNoTubo(tmp.alvo, 1.4)
     tmp.olha.set(x + fx * 5 + camU.x * 1.3, y + camU.y * 1.3, z + fz * 5 + camU.z * 1.3)
     if (wr > 0) { const lf = CAM_ROTA.olha; tmp.olha.lerp(tmp.r.set(x + rx * lf, Math.max(y, ry) + 1.1, z + rz * lf), wr) }
     if (par) { tmp.alvo.set(par.x + par.nx * PAREDE_ABERTA.d, par.y, par.z + par.nz * PAREDE_ABERTA.d); tmp.olha.set(par.x, par.y, par.z) }
@@ -305,7 +311,8 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha * rapido : 12)))
     camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z)
     // (23/12, o loop) a câmera atrasada não sai pelo vidro nem pelo chão
-    prenderNoTubo(camera.position, 1.0); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z)
+    if (!s.hyper) prenderNoTubo(camera.position, 1.0)
+    tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z)
     // (23/12, o dono: "o teto está invertendo a direção") a câmera gira junto com o piloto:
     // o "em cima" da tela é o "em cima" dele (no teto também), e a esquerda dele fica na esquerda da tela
     camera.up.copy(camU).normalize(); camera.lookAt(tmp.r)
@@ -339,9 +346,9 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
         <directionalLight position={[0.3, 1, 0.2]} intensity={0.9} color="#ffb070" />
       </group>
       {/* (23/12, o dono: "tem que parecer que a gente continua dentro do túnel") as raízes e os neons viram riscos de luz presos no mundo */}
-      <HyperTunel distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
+      <HyperTunel fluxo={() => st.current.hyper} distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
       {/* (23/12) os portais do flashback: adesivos ovais na parede, presos no mundo, que esticam com a velocidade */}
-      <PortaisParede distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.min(DRIFT.vHyper, Math.hypot(st.current.vx, st.current.vz))} />
+      <PortaisParede fluxo={() => st.current.hyper} distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.min(DRIFT.vHyper, Math.hypot(st.current.vx, st.current.vz))} />
       {pedacos.map((p, i) => (
         <group key={i} ref={(g) => { grupos.current[i] = g }} matrixAutoUpdate={false}>
           {p.concreto && <mesh geometry={p.concreto} material={mats.concreto} matrixAutoUpdate={false} />}
@@ -581,7 +588,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       const s = st.current, c = corrida.current
       if (velRef.current) velRef.current.textContent = String(Math.round(Math.hypot(s.vx, s.vz, s.vy) * 3.6))
       if (ondeRef.current) ondeRef.current.textContent = nomeDe(s.onde)
-      if (ponto.current) { ponto.current.setAttribute("cx", s.x.toFixed(0)); ponto.current.setAttribute("cy", s.z.toFixed(0)) }
+      if (ponto.current) { const mp = s.hyper ? naVolta(s.hyperD, 0, POSE_MAPA) : s; ponto.current.setAttribute("cx", mp.x.toFixed(0)); ponto.current.setAttribute("cy", mp.z.toFixed(0)) } // (24/12) no fluxo, o ponto segue a volta de verdade
       if (torreRef.current) {
         const perto = c.fase === "livre" ? TORRES.find((t) => Math.hypot(s.x - t.c.x, s.z - t.c.z) < 24) : undefined // (23/12, a junta) no tubo que passa pelo meio do salão
         const naPorta = c.fase === "livre" && PORTAS.some((p) => Math.hypot(s.x - p.c.x, s.z - p.c.z) < 18) // (21/12) qualquer boca

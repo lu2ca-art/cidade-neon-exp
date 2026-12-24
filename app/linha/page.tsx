@@ -11,7 +11,7 @@
 import { contaCarros, derrubarCarro } from "./disco/carrosCidade"
 import { registrarRacha } from "./disco/corredores"
 import { placarComCorrida, type ResultadoRua } from "./disco/corridaRua"
-import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
+import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type RefObject } from "react"
 import "./linha.css"
 import { ESTACOES, NIVEIS, dataCurta, estacao as getEstacao, lancada, missao, nivelDe, UNTITLED, type EstacaoId, type ProvaId } from "./data"
 import { ROTEIROS, VOZES, jogoVelho, type ChatId } from "./roteiros"
@@ -59,11 +59,13 @@ import type { Categoria } from "./economia-rascunho"
 import type { AppDef } from "./os"
 import { PostoDentro } from "./posto"
 import { ACERVO } from "./discos"
-import { cacheDoShow, comprar, instalarMelhoria, ganhar, gastar, podePagar } from "./economia"
-import { PAGA, POSTO } from "./economia-rascunho"
+import { cacheDoShow, comprar, instalarMelhoria, ganhar, gastar, podePagar, violaoNasCostas } from "./economia"
+import { PAGA, POSTO, violaoPorId } from "./economia-rascunho"
 import { EVENTO_CADERNO } from "./Caderno"
 import type { Onde } from "./parte"
 import { aplicarParteDeTeste, parteAberta } from "./parteTeste"
+import { pedir360 } from "./disco/camera360"
+import { Terraco360Tela } from "./disco/Terraco360Tela"
 import { BLOCOS, ITENS, NEON_POR_ITEM, PRIMEIRA, blocoAtual, emTutorial, feito, ligou, type ItemTutorial } from "./tutorial"
 import dynamic from "next/dynamic"
 import { CANTEIROS, ESPECIES, canteiroPorId } from "./estrada/canteiros"
@@ -83,7 +85,7 @@ import { definirNaKombi, definirTem, ouvirSample } from "./disco/instrumentosMun
 import { Violao as ViolaoMundo } from "./disco/Violao"
 import { TRANCA_VIOLAO_PERDIDO, emMetro, entrarNoMetro, guardaReageAoViolao, podeMetro, trancaLinha9, type PassoMetro } from "./disco/metro"
 import { instrumentoDoTrem } from "./disco/instrumentosLoja"
-import { tocouViolaoNoTrem } from "./metro/mundo"
+import { ouvirSentadoNoTrem, sentadoNoTrem, tocouViolaoNoTrem } from "./metro/mundo"
 import { GRAFITES as GRAFITES_T12 } from "./grafite/grafites"
 import { comParede } from "./grafite/paredes"
 import { CENA_BAR_VISITA, cenaVisita, donaDaFaixa, facaMissao, pedidoDaPorta, trancaSinuca } from "./disco/vitrine"
@@ -1284,6 +1286,16 @@ export default function LinhaPage() {
   })()
   // (09/11, ep. 5) a barganha e a cozinha, nas barracas da feira: a peça da missão ou, depois dela, de graça
   const [feiraLivre, setFeiraLivre] = useState(false)
+  // (24/12, protótipo) a câmera 360 do terraço (?parte=terraco.360): a Kombi para, a câmera vai
+  // pro meio do terraço e gira em volta (disco/camera360.ts). Só liga pelo link de teste
+  const [terraco360, setTerraco360] = useState(false)
+  useEffect(() => {
+    if (!terraco360) return
+    pedir360(true)
+    setAoVivo(null)
+    setCinema("lugar")
+    return () => { pedir360(false); setCinema(null) }
+  }, [terraco360])
   const feiraAgora = (() => {
     if (!HIST || cena || tela.t !== "corrida") return null
     if (feiraLivre) return { missao: null, qual: "jogo" as const }
@@ -1626,6 +1638,7 @@ export default function LinhaPage() {
       // (vitrine) o túnel no começo e a sinuca do bar
       else if (qual === "tunel") descerTrincheiras(null)
       else if (qual === "sinuca") setSinucaBar(true)
+      else if (qual === "terraco360") setTerraco360(true)
       else if (qual.startsWith("visita:")) visitarSalaRef.current(qual.slice(7) as LugarId)
     }, 1200)
   }, [HIST, tela.t, cena])
@@ -2218,6 +2231,8 @@ export default function LinhaPage() {
   }
   // (jogador novo 2) o "entrar" que uma pedra da trilha segurou: volta quando ela sai, se ele ainda está lá
   const pedraTela = usePedraNaTela()
+  // (24/12, easter egg do metrô) sentado no trem, o tutorial não esconde o violão: tocar ali é a fuga, desde o começo do jogo
+  const sentadoNoMetro = useSyncExternalStore(ouvirSentadoNoTrem, sentadoNoTrem, () => false)
   const chaoSegurado = useRef<LugarAberto | null>(null)
   useEffect(() => {
     const id = chaoSegurado.current
@@ -2676,12 +2691,16 @@ export default function LinhaPage() {
   const cFugaPasso = useFixo(fimMetroPasso)
   const cFugaSair = useFixo(sairDoMetro)
   const trancaMetro = HIST ? trancaLinha9(h13) : null
-  const reageMetro = HIST && guardaReageAoViolao(h13)
+  const reageMetro = HIST && guardaReageAoViolao(h13, !!save.violao)
+  // (24/12, easter egg) a canção do violão nas costas; no fim da fuga ele fica no trem
+  const violaoAgora = violaoNasCostas(save)
+  const cancaoMetro = useMemo(() => { if (!violaoAgora) return null; const v = violaoPorId(violaoAgora); return { titulo: v.cancao, autor: v.autor, ano: v.ano, audio: v.audio } }, [violaoAgora])
+  const cPerdeuViolao = useFixo(() => setSave((s) => (s.violao ? { ...comHistoria(s, perderViolao), violao: false, violaoQual: undefined } : s)))
   // (09/11) sem o violão, o gesto de tocar no trem usa o instrumento comprado (e a caixa nas costas só existe se tiver um dos dois)
   const compradoTrem = instrumentoDoTrem(save)
   const temInstrumentoTrem = !!save.violao || !!compradoTrem
   const historiaFuga = noMetro ? h13 : null
-  const linha9Cidade = useMemo(() => (HIST ? { tranca: trancaMetro, reage: reageMetro, temInstrumento: temInstrumentoTrem, onPasseio: cOnPasseio9, fuga: historiaFuga ? { historia: historiaFuga, onPasso: cFugaPasso, onSair: cFugaSair } : null } : null), [HIST, trancaMetro, reageMetro, temInstrumentoTrem, cOnPasseio9, historiaFuga, cFugaPasso, cFugaSair])
+  const linha9Cidade = useMemo(() => (HIST ? { tranca: trancaMetro, reage: reageMetro, temInstrumento: temInstrumentoTrem, cancao: cancaoMetro, onPerdeuViolao: cPerdeuViolao, onPasseio: cOnPasseio9, fuga: historiaFuga ? { historia: historiaFuga, onPasso: cFugaPasso, onSair: cFugaSair } : null } : null), [HIST, trancaMetro, reageMetro, temInstrumentoTrem, cancaoMetro, cPerdeuViolao, cOnPasseio9, historiaFuga, cFugaPasso, cFugaSair])
   const elevadorCidade = useMemo(() => (HIST ? { tranca: trancaElevador, trancaDeserto, onDescer: cOnDescerElevador } : null), [HIST, trancaElevador, trancaDeserto, cOnDescerElevador])
   const cOnPerseguicao = useFixo((...[e, id]: Parameters<NonNullable<ComponentProps<typeof CorridaTipo>["onPerseguicao"]>>) => {
     if (e === "jogada") setSave((s) => comHistoria(s, kombiJogada))
@@ -3097,6 +3116,7 @@ export default function LinhaPage() {
           track("mission_step", { mission_id: `disco-${c.missao}`, step: c.id, perfil: saveRef.current.perfil ?? "?", fio_pos: -1 })
           if (ok) pecaFeitaNaMissao(c.missao, c.qual)
         }} />}
+        {terraco360 && tela.t === "corrida" && !cena && <Terraco360Tela onFliperama={() => setTela({ t: "app", id: "fliperama" })} onSair={() => setTerraco360(false)} />}
         {feiraAgora && <FeiraTela livre={!feiraAgora.missao} onFim={(okPedido, conta) => {
           const f = feiraAgora
           // saldo caiu antes de fechar: não leva os sacos, a peça não conta sem cobrar
@@ -3142,7 +3162,7 @@ export default function LinhaPage() {
         {oficinaTela === "pagar" && <Pagamento agua={save.agua ?? 0} onPago={(n) => setSave((s) => gastar(s, n, "agua") ?? s)} onFim={montarMotor} />}
         {/* (T64, lote D) o violão: o botão aparece com o disco, a rádio ou a faixa da rua tocando; sem o violão, com o cadeado e o que libera */}
         {D && tela.t === "corrida" && <ViolaoMundo onTocou={tocouViolao} temViolao={!!save.violao} // (jogador novo 2) antes da D-Bee dar o violão (as dunas, no meio da trilha) o cadeado não aparece: dizia "faça a missão da D-Bee" no meio dela
-          comprado={compradoTrem} tranca={HIST && feita13(h13, "dbee") ? TRANCA_VIOLAO_PERDIDO : null} escondido={(HIST && (faltaRecompensaHolo(hist) || pedraTela)) || noMetro || emSala || !!cena || !!cinema || !!oficinaTela || !!trincheiras || !!recompensa || pingpong || !!provaMissao || !!showAgora || !!letraAgora || !!batidaMissao || !!basquete || !!cenaAgora || celularAberto || !!visor || !!jornal} />}
+          comprado={compradoTrem} tranca={HIST && feita13(h13, "dbee") ? TRANCA_VIOLAO_PERDIDO : null} escondido={(HIST && !sentadoNoMetro && (faltaRecompensaHolo(hist) || pedraTela)) || noMetro || emSala || !!cena || !!cinema || !!oficinaTela || !!trincheiras || !!recompensa || pingpong || !!provaMissao || !!showAgora || !!letraAgora || !!batidaMissao || !!basquete || !!cenaAgora || celularAberto || !!visor || !!jornal} />}
         {/* (T07, J1: 6) lá fora, o holo com destaque (o que é e como funciona); depois, o tutorial passo a passo */}
         {HIST && tela.t === "corrida" && !cena && !minhoca && faltaRecompensaHolo(hist) && <RecompensaHolo onSeguir={() => setSave((s) => comHistoria(s, (h) => ({ ...h, drone: true, tutorial: [...new Set([...(h.tutorial ?? []), "recompensa"])] })))} />}
         {/* (notas 03/11, 16:09) a trilha de pedras: o tutorial vivo, uma pedra por vez, presa na coisa real (disco/trilhaPedras.ts) */}
@@ -3220,7 +3240,8 @@ export default function LinhaPage() {
             save={save}
             tranca={trancaApp}
             onApp={abrirApp}
-            onVoltar={() => setTela({ t: "home" })}
+            // (24/12) quem abriu a máquina pelo terraço (a câmera 360) volta pro terraço
+            onVoltar={() => setTela(terraco360 ? { t: "corrida", destino: null } : { t: "home" })}
             onJogou={(id, pulou) => {
               setSave((s) => ({ ...s, jogados: { ...s.jogados, [id]: (s.jogados[id] ?? 0) + 1 } }))
             }}

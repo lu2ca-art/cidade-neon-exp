@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import { BRISA, ESCURO, SONHO, apagou, passoBrisa, suave } from "../brisa/brisa"
 import { L_VOLTA, naVolta, type Pose } from "./corrida"
+import { naFluxo } from "./fluxo"
 import { CURVA } from "./mapa"
 import { LAMPADA_Y } from "./geo"
 import { HALFPIPE } from "./halfpipe"
@@ -175,7 +176,7 @@ void main() {
   .replace(/CRIST_Q/g, HT.cristais.toFixed(3)).replace(/CRIST_B/g, HT.brilhoCristal.toFixed(2)).replace(/S_MAX/g, S_MAX.toFixed(3)).replace(/S_FIM/g, S_FIM.toFixed(3)).replace(/S_CURVA/g, S_CURVA.toFixed(3)).replace(/S_QUINA/g, S_QUINA.toFixed(3)).replace(/S_LAMPADA/g, S_LAMPADA.toFixed(3))
 
 /** distancia: o metro da volta do piloto; velocidade: m/s */
-export function HyperTunel({ distancia, velocidade }: { distancia: () => number; velocidade: () => number }) {
+export function HyperTunel({ distancia, velocidade, fluxo }: { distancia: () => number; velocidade: () => number; fluxo: () => boolean }) {
   const { camera, scene } = useThree()
   const malha = useRef<THREE.Mesh>(null)
   const t = useRef(0)
@@ -229,9 +230,10 @@ export function HyperTunel({ distancia, velocidade }: { distancia: () => number;
     const atras = HT.atras + Math.min(300, v * 0.06)
     const d = distancia(), passo = (HT.frente + atras) / HT.n
     const d0 = Math.floor((d - atras) / passo) * passo
+    const fl = fluxo() // (24/12) no hyperlapse a casca é o túnel do fluxo (fluxo.ts)
     for (let i = 0; i <= HT.n; i++) {
       const di = d0 + i * passo
-      naVolta(di, 0, P)
+      if (fl) naFluxo(di, P); else naVolta(di, 0, P)
       const dm = ((di % L_VOLTA) + L_VOLTA) % L_VOLTA
       for (let j = 0; j < M; j++) {
         const q = PERFIL[j], k = (i * M + j) * 3

@@ -71,6 +71,8 @@ import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
 import { CAM_FEIRA } from "../disco/feira"
+import { CAM_360, CFG_360, ouvir360, passo360 } from "../disco/camera360"
+import { Terraco360SePedido } from "./Terraco360"
 import { CHEGADA_MISSAO, CONDUZ_MISSAO, chegouNoAlvo, escreverGuia, escreverPiloto, INTRO_ADIADA, pontoDoAlvo, type LugarMissao } from "./alvoMissao"
 import { NAV, ladoDaFaixa, pistaPerto } from "./nav"
 import { temJetpack } from "../disco/metro"
@@ -90,6 +92,7 @@ import { episodiosAbertos, luzDosEpisodios } from "../disco/episodios"
 import { MISSOES13, feita13, type MissaoId } from "../disco/portas"
 import { propagandaDoLugar, type Propaganda as PropagandaDados } from "../disco/propagandaLugares"
 import { manchetesDoJornal } from "../disco/jornalCidade"
+import { cidadeLiberada, telaoLiberado } from "../disco/cidadeLiberada"
 import { RachasCena, RachasHud, novoEstadoRacha, type EstadoRacha } from "../disco/Rachas"
 import { CorridaRuaCena, CorridaRuaHud } from "../disco/CorridaDeRua"
 import { CORRIDA_RUA_CFG, RUA, naVoltaRua, type PoseRua, type ResultadoRua } from "../disco/corridaRua"
@@ -153,6 +156,7 @@ import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./
 import { GRIND, HASTE_GEO, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
 import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
+import type { CancaoViolao } from "../metro/Metro"
 import dynamic from "next/dynamic"
 import { Prova } from "../provas"
 import { ESTACOES, dataCurta, estacao as getEstacao, lancada, missao, type EstacaoId } from "../data"
@@ -267,7 +271,9 @@ interface Props {
   elevador?: { tranca: string | null; trancaDeserto?: string | null; onDescer: (n: number) => void } | null
   // (09/11, bíblia §13) o metrô da cidade: o cadeado, se o guarda reage ao violão, o fim
   // do passeio (conta pra peça do ep. 8) e a fuga da história (ep. 9), quando é a hora
-  linha9?: { tranca: string | null; reage: boolean; temInstrumento: boolean; onPasseio: () => void; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null } | null
+  // (24/12, easter egg) cancao: a canção do violão nas costas (toca na fuga); onPerdeuViolao: a fuga
+  // do violão acabou (pulou ou pego): ele SEMPRE fica no trem
+  linha9?: { tranca: string | null; reage: boolean; temInstrumento: boolean; cancao?: CancaoViolao | null; onPerdeuViolao?: () => void; onPasseio: () => void; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null } | null
   save: Save
   nivel: number
   destino: EstacaoId | null
@@ -427,8 +433,6 @@ interface Props {
 export type EventoHistoria = "casa" | "chegou" | "cidade" | "drone" | "quebrou" | "flor" | "galao" | "subiu" | "sorteio-quebra" | "enferrujou" | "perseguicao" | "carro" | `chao:${LugarChao}` | `instrumento:${InstrumentoId}`
 
 const SEM_FLORES: string[] = []
-// (ep. 8) a matriz de quem saiu da cidade de vez: escala zero (não desenha)
-const MATRIZ_ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
 
 export type Cinema = "rodando" | "parando" | "lugar" | null
 const VCINEMA = 22 // m/s: de boa, ~80 km/h
@@ -721,6 +725,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const lugarDaMissao: LugarId | null = !caido && alvo?.t === "lugar" ? alvo.lugar : null
   // o destino que você marcou no mapa (senão, o mapa aponta a missão)
   const [marca, setMarca] = useState<Marca | null>(null)
+  // (24/12, protótipo) a câmera 360 do terraço (disco/camera360.ts): só liga pelo link ?parte=terraco.360
+  const [t360, setT360] = useState(CAM_360.pedido)
+  useEffect(() => { setT360(CAM_360.pedido); return ouvir360(() => setT360(CAM_360.pedido)) }, [])
   // (16/11) o mapa ilustrado com os cartões (disco/MapaCartoes.tsx): "mapa" abre na camada de onde
   // ele está, "feira" na lista dos cartões (o ícone do holo). null = fechado (nem montado)
   // (23/12, o dono) "foco": o primeiro clique no minimapa apaga o resto e abre o menuzinho dos lugares
@@ -1391,7 +1398,10 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // (disco) no box da central: o elevador troca de linha (de andar)
   const discoM = "disco" in M ? (M as MundoDisco) : null
   // (ep. 8, os 200 carros) quantos sobraram (null fora da história: sem contador, sem conta)
-  const carrosVivos = discoM && contaCarros(historia) ? carrosSobrando(historia) : null
+  // (ep. 8, a cidade liberada) a galera dos túneis tomou as ruas: sai o trânsito todo, os robôs e os
+  // anúncios do Núcleo (disco/cidadeLiberada.ts; sai da história do save, nada por quadro)
+  const liberada = !!discoM && cidadeLiberada(historia)
+  const carrosVivos = discoM && contaCarros(historia) ? (liberada ? 0 : carrosSobrando(historia)) : null
   const ehDisco = !!discoM
   // (LU2CA 20/10) os atos: só as pistas disponíveis acendem o neon; as feitas
   // ficam acesas pra sempre; o resto, apagado (a torre é sempre acesa)
@@ -2874,6 +2884,17 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     }
   })
 
+  // (24/12, protótipo) a câmera 360 do terraço: a Kombi fica estacionada na vaga do lugar (lá embaixo, na pista)
+  useEffect(() => {
+    if (!t360 || !("disco" in M)) return
+    const o = M.onde?.("lugar:topo")
+    if (!o) return
+    const j = jogo.current
+    j.via = o.via; j.u = o.u; j.x = o.lado * (MEIA - 1.8); j.v = 0; j.vx = 0; j.voo = false; j.ar = false
+    j.naVaga = "topo"; j.encaixar = true
+    evs.current?.via(o.via)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t360, M])
   // ir agora (painel MISSÕES): um corte preto e a Kombi reaparece ~140 m
   // antes do lugar, já andando — passar na frente entra na missão
   const telChave = teleporte?.chave ?? 0
@@ -3166,7 +3187,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           onPointerLeave={(e) => { soltarLongo(e.pointerId); toques.current.delete(e.pointerId); atualizarToque() }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} jornalTxt={jornalTxt} carrosVivos={carrosVivos} />
+          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} jornalTxt={jornalTxt} liberada={liberada} carrosVivos={carrosVivos} />
           {linhaDisco && <Seguro nome="linha 9"><Linha9Fora linha={linhaDisco} escondeTrem={!!viagem9} /></Seguro>}
           {linhaDisco && viagem9 && <Seguro nome="linha 9 por dentro"><ViagemNaLinha9 linha={linhaDisco} viagem={viagem9.h} onChegou={chegou9} zerarEntrada={() => { input.current.espacoDesde = 0; input.current.propulsorBotao = false }} /></Seguro>}
           {discoM && <Seguro nome="rachas"><RachasCena M={discoM} jogo={jogo} estado={rachaRef} ativo={rachasOk} /></Seguro>}
@@ -3261,7 +3282,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       ))}
       {viagem9 && (viagem9.fuga
         ? <MetroFugaDentro historia={viagem9.fuga.historia} onPasso={viagem9.fuga.onPasso} onSair={pulou9} hospede={viagem9.h} />
-        : <MetroDentro hospede={viagem9.h} viagem={{ rotulo: viagem9.rotulo, reage: !!linha9?.reage, temInstrumento: linha9?.temInstrumento }} seguirSePego onSeguir={pulou9} />)}
+        : <MetroDentro hospede={viagem9.h} viagem={{ rotulo: viagem9.rotulo, reage: !!linha9?.reage, temInstrumento: linha9?.temInstrumento, cancao: linha9?.cancao ?? null }} onFim={linha9?.reage && linha9.cancao ? linha9.onPerdeuViolao : undefined} seguirSePego onSeguir={pulou9} />)}
       {/* (elevadores; 14/11, o dono: as placas "estão horrorosas") um botão simples
           por saída, com ícone, empilhados numa coluna só: nunca um em cima do outro.
           Trancado: o cadeado, e o motivo no title/aria-label */}
@@ -3643,7 +3664,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {discoM ? (
         <button type="button" className="l-aneis is-agua" data-info="agua" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPerfil((x) => !x)} aria-label={`${aguaVista} de água, ${aneis.viagens} viagens rápidas${carrosVivos !== null ? `, ${carrosVivos} carros na cidade` : ""}`}><i />{aguaVista}{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}
           {/* (ep. 8, os 200 carros) a conta dos que sobraram, pequena, embaixo da água (só na história) */}
-          {carrosVivos !== null && <small className="l-carros-conta" data-carros={carrosVivos}>carros: {carrosVivos}</small>}</button>
+          {carrosVivos !== null && !liberada && <small className="l-carros-conta" data-carros={carrosVivos}>carros: {carrosVivos}</small>}</button>
       ) : (
         <div className="l-aneis" data-info="aneis" aria-label={`${aneis.total} anéis, ${aneis.viagens} viagens rápidas`}><i />{aneis.total % 100}<small>/100</small>{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}</div>
       )}
@@ -4133,7 +4154,7 @@ function copiarPilares(c: { pilaresQ: { em: EmQuadras; m: Float32Array }; pilare
 }
 
 function CenaBase({
-  tags, carrosVivos = null,
+  tags, carrosVivos = null, liberada = false,
   holoRef, M, jogo, input, evs, destinoRef, temTurbo, confeteRef, nivel, objetos, nLib, nLibRef, marcos, marcosRef, estacaoAlvo, corRadio, pausado, cinemaRef, limitadoRef, cacadoRef, dentroRef, discoRef, disco, carona, lugarAlvoRef, fonteRef, jornalTxt, onTocaDiscos, vagaRef, camLugarRef, lugarAlvoId, cenaLugar, segredoRef, aberturaRef, celularRef, combRef, horaRef, abertos, paginaPerto, camEntrada, climaRef, regadas, passeio, respiroRef, marcaRef, floresAsf, viaApagada, missaoAtiva, faseHistoria = null, semPaineis = false, alvoChao = null, missoesMapa = null, veiculo = null, temMoto = false, corridaRua = false, trancaPorta,
 }: {
   // (08/11) o holo aberto (o ref estável do Corrida): os monumentos leem no quadro
@@ -4149,6 +4170,8 @@ function CenaBase({
   corridaRua?: boolean
   // (ep. 8, os 200 carros) quantos carros da cidade sobraram (null: a conta não corre)
   carrosVivos?: number | null
+  /** (ep. 8) a cidade liberada: sem trânsito, sem robôs, sem anúncios do Núcleo; os telões viram natureza */
+  liberada?: boolean
   trancaPorta?: string | null
   faseHistoria?: string | null
   missoesMapa?: IconeMapa[] | null
@@ -4986,11 +5009,14 @@ function CenaBase({
     let g = 0
     M.vias.forEach((v, vi) => {
       if (g >= 8 || !v.rede?.ida || !["expressa", "avenida", "orla"].includes(v.rede.tipo) || v.L < 800) return
+      // (ep. 8, o dono 23/12) na cidade liberada os telões "viram coisas insanas e maravilhosas simulando
+      // natureza, avisos importantes": sem jornal de procurados (a imagem é pintada uma vez, Outdoors.tsx)
+      if (liberada) { const t = telaoLiberado(g); l.push({ via: vi, u: v.L * 0.35, lado: 1, frase: t.aviso, natureza: t.natureza, cor: CORES[(g + 3) % CORES.length], forma: g + 2 }); g++; return }
       const frase = jornal.length && g % 2 === 0 ? jornal[(g / 2) % jornal.length] : FRASE_GERAL
       l.push({ via: vi, u: v.L * 0.35, lado: 1, frase, cor: CORES[(g + 3) % CORES.length], forma: g + 2 }); g++
     })
     return l
-  }, [M, jornalTxt])
+  }, [M, jornalTxt, liberada])
   // ── orbs (todas as vias numa malha só) ──
   const orbs = useMemo(() => {
     const lista: { via: number; u: number; x: number; y: number }[] = []
@@ -5114,17 +5140,22 @@ function CenaBase({
     const modelos = montarModelos()
     const porModelo = modelos.map(() => 0)
     carros.forEach((c, i) => { c.modelo = i % 13 === 5 ? 5 : i % 5; c.slot = porModelo[c.modelo]++ })
+    const cores = modelos.map((_, k) => Array.from({ length: Math.max(1, porModelo[k]) }, (_, i) => new THREE.Color(MODELOS[k].cores[(i * 7) % MODELOS[k].cores.length])))
     const malhas = modelos.map((m, k) => {
       const n = Math.max(1, porModelo[k])
       const pint = new THREE.InstancedMesh(m.pintada, new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.32 }), n)
       const esc = new THREE.InstancedMesh(m.escura, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25 }), n)
       const luz = new THREE.InstancedMesh(m.luzes, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), n)
-      const cor = new THREE.Color()
-      for (let i = 0; i < n; i++) pint.setColorAt(i, cor.set(MODELOS[k].cores[(i * 7) % MODELOS[k].cores.length]))
-      for (const im of [pint, esc, luz]) im.frustumCulled = false
+      for (let i = 0; i < n; i++) pint.setColorAt(i, cores[k][i])
+      for (const im of [pint, esc, luz]) { im.frustumCulled = false; im.count = 0 }
       return [pint, esc, luz]
     })
-    return { carros, malhas }
+    // (24/12, desempenho) só os carros perto vão pra malha: cada quadro os visíveis de um modelo
+    // ocupam as primeiras instâncias (vis = quantos) e mesh.count = vis. A cor é a do carro (o
+    // slot dele), regravada só quando a instância muda de dono (corDe), sem alocar nada por quadro
+    const vis = new Int32Array(modelos.length)
+    const corDe = modelos.map((_, k) => Int32Array.from({ length: Math.max(1, porModelo[k]) }, (_, i) => i))
+    return { carros, malhas, vis, corDe, cores }
   }), [M, circuitos])
   // teste: a Kombi logo atrás de um carro do trânsito, mais rápida (bate)
   // (ep. 8) nos atalhos (fora do lu2ca.art): o teste dos 200 carros derruba um no build também
@@ -5150,12 +5181,11 @@ function CenaBase({
     const fora = carrosConta ? Math.max(0, trafego.carros.length - (carrosVivos ?? trafego.carros.length)) : 0
     let n = 0
     for (const c of trafego.carros) if (c.morto || c.sai) n++
-    // faltou tirar: os primeiros que estão rodando saem (a matriz zera agora; o passo nem olha mais)
+    // faltou tirar: os primeiros que estão rodando saem (o passo nem olha mais: não vão pra malha)
     for (const c of trafego.carros) {
       if (n >= fora) break
       if (c.morto || c.sai) continue
       c.morto = true; n++
-      for (const m of trafego.malhas[c.modelo]) { m.setMatrixAt(c.slot, MATRIZ_ZERO); m.instanceMatrix.needsUpdate = true }
     }
     // sobrou gente fora (save novo, outro link): volta a rodar (o passo põe no lugar)
     for (const c of trafego.carros) {
@@ -5411,6 +5441,8 @@ function CenaBase({
   const dentroDeVerdade = useCallback(() => dentroRef.current, [dentroRef])
   // (leveza A) robôs desmontados (longe do deserto): nenhum fica "vivo" no ROBOS
   const robosFora = useCallback(() => { for (const b of ROBOS) b.vivo = false }, [])
+  // (ep. 8) a cidade liberada não tem robô: desmontados de vez, nenhum fica "vivo"
+  useEffect(() => { if (liberada) robosFora() }, [liberada, robosFora])
   const patinador = useRef<THREE.Group>(null)
   const motoG = useRef<THREE.Group>(null)
   const kombiParada = useRef<THREE.Group>(null)
@@ -6747,9 +6779,12 @@ function CenaBase({
     const tr = trafego
     const rede = "ligacoes" in M ? (M as MundoRede).ligacoes : null
     const car0 = carro.current!.position
+    tr.vis.fill(0)
+    const RAIO_TRANSITO = Math.min(QUALIDADE.carros, 500)
+    let corMudou = 0
     for (let i = 0; i < tr.carros.length; i++) {
       const c = tr.carros[i]
-      // (ep. 8) derrubado de vez: fora da cidade (a matriz já zerada), nem conta
+      // (ep. 8) derrubado de vez: fora da cidade (não vai pra malha), nem conta
       if (c.morto) continue
       let CV = M.vias[c.via]
       // no mapa novo: quem vem na outra mão da MESMA rua também conta (contramão)
@@ -6795,7 +6830,7 @@ function CenaBase({
         c.giro += c.vgiro * dt
         c.v *= Math.exp(-dt * ATROPELO.freioFrente)
         // (ep. 8) o que saiu da conta cai e some de vez
-        if (c.caido <= 0 && c.sai) { c.morto = true; for (const m of tr.malhas[c.modelo]) m.setMatrixAt(c.slot, MATRIZ_ZERO); continue }
+        if (c.caido <= 0 && c.sai) { c.morto = true; continue }
         if (c.caido <= 0) { c.x = c.x0; c.y = 0; c.vy = 0; c.vx = 0; c.giro = 0; c.v = c.v0; c.u = rede ? Math.random() * CV.L : (c.u + CV.L * 0.5) % CV.L }
       }
       if (aqui && c.caido <= 0 && Math.abs(d) < 3.6 && Math.abs(cx - j.x) < 1.85 && !j.ar && c.bateu <= 0 && !j.hyper) {
@@ -6838,13 +6873,20 @@ function CenaBase({
       tmp.d.position.copy(p)
       tmp.d.rotation.set(0, Math.atan2(a.tx, a.tz) + c.giro, c.caido > 0 ? Math.sin(c.giro) * ATROPELO.tombo : 0)
       // (20/10) longe da câmera (além do que a qualidade do aparelho desenha) o carro some
+      // (24/12) e nem vai pra malha: só os perto ocupam instâncias (a física acima segue igual)
       const cp = state.camera.position, dc2 = (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2
-      const sc = dc2 > QUALIDADE.carros * QUALIDADE.carros ? 0 : 1
-      tmp.d.scale.set(sc, sc, sc)
+      if (dc2 > RAIO_TRANSITO * RAIO_TRANSITO) continue
+      tmp.d.scale.set(1, 1, 1)
       tmp.d.updateMatrix()
-      for (const m of tr.malhas[c.modelo]) m.setMatrixAt(c.slot, tmp.d.matrix)
+      const ms = tr.malhas[c.modelo], k = tr.vis[c.modelo]++
+      for (const m of ms) m.setMatrixAt(k, tmp.d.matrix)
+      if (tr.corDe[c.modelo][k] !== c.slot) { tr.corDe[c.modelo][k] = c.slot; ms[0].setColorAt(k, tr.cores[c.modelo][c.slot]); corMudou |= 1 << c.modelo }
     }
-    for (const ms of tr.malhas) for (const m of ms) m.instanceMatrix.needsUpdate = true
+    for (let k = 0; k < tr.malhas.length; k++) for (const m of tr.malhas[k]) {
+      m.count = tr.vis[k]
+      m.instanceMatrix.needsUpdate = true
+      if (corMudou & (1 << k) && m.instanceColor) m.instanceColor.needsUpdate = true
+    }
 
     // ── pose da Kombi: deita junto com a curva inclinada ──
     amostra(V, j.u, a)
@@ -6991,6 +7033,8 @@ function CenaBase({
       // (21/12) a chuva tóxica anda no passo fixo; no hyperlapse (intangível), numa cena ou sala ela não pega
       // (23/12) o chafariz tóxico: de Kombi lá dentro ela quebra (CHUVA_ESTADO.quebrou; o Corrida avisa a página)
       if ("disco" in M) { const a = combRef.current.aqui ?? car.position; passoChuva(H, a.x, a.z, !!j.hyper || BRISA.a > 0.5 || !!cenaLugar || !!cinemaRef.current || !!combRef.current.patins, pausado || aberturaRef.current.ativa) }
+      // (24/12) a câmera 360: o giro e a inércia andam aqui, no passo fixo (nada por quadro)
+      if (CAM_360.ativo) passo360(H)
       rl.cine = r.cine; rl.pct = r.pct
       rl.p1.copy(car.position); rl.q1.copy(car.quaternion)
       rl.f.copy(tmp.f); rl.r.copy(tmp.r); rl.up.copy(tmp.up)
@@ -7539,6 +7583,13 @@ function CenaBase({
       camera.up.set(0, 1, 0)
       camera.lookAt(CAM_FEIRA.ox, CAM_FEIRA.oy, CAM_FEIRA.oz)
     }
+    // (24/12, protótipo) a câmera 360: fixa no meio do lugar, olhando pra onde o giro manda (disco/camera360.ts)
+    if (CAM_360.ativo) {
+      camera.position.set(CAM_360.px, CAM_360.py, CAM_360.pz)
+      camera.up.set(0, 1, 0)
+      const cp360 = Math.cos(CAM_360.pitch)
+      camera.lookAt(CAM_360.px - Math.sin(CAM_360.yaw) * cp360, CAM_360.py + Math.sin(CAM_360.pitch), CAM_360.pz - Math.cos(CAM_360.yaw) * cp360)
+    }
     if (process.env.NODE_ENV !== "production") {
       const vw = (window as unknown as { __vista?: number[] }).__vista
       if (vw) { camera.position.set(vw[0], vw[1], vw[2]); camera.up.set(0, 1, 0); camera.lookAt(vw[3], vw[4], vw[5]) }
@@ -7586,7 +7637,7 @@ function CenaBase({
     }
     const cam = camera as THREE.PerspectiveCamera
     if (j.soco) { cam.fov += reduz ? 0 : 16; j.soco = false }
-    const fovAlvo = camChegada ? CAM_CHEGADA.fov : camLugar === 2 ? ANIM_CHEGADA.corte.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
+    const fovAlvo = CAM_360.ativo ? CFG_360.fov : camChegada ? CAM_CHEGADA.fov : camLugar === 2 ? ANIM_CHEGADA.corte.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
     // (24/12, segunda volta) no voo o FOV é o do voo (vooFisica.ts, fovVoo: 62° → 78°, teto 80°),
     // sem o extra do hyperlapse (lá em cima ele passava de 120° e a Kombi virava um ponto)
     const eVoo = camDin.current.vooE
@@ -7920,8 +7971,8 @@ function CenaBase({
       <HoloDrone M={M} jogo={jogo} marcaRef={marcaRef} vagaRef={vagaRef} alvoChao={alvoChao} lugarAlvo={lugarAlvoId} alvoLivre={faseHistoria === "dunas" ? DUNAS_ALVO : null} apagada={viaApagada} missoes={missoesMapa} fase={faseHistoria} corridaRua={corridaRua} trancaPorta={trancaPorta} />
       {"disco" in M && <Seguro nome="campo de força"><Campo colisores={cidade.colisores} jogo={jogo as unknown as React.RefObject<{ voo?: boolean; wx?: number; wz?: number; y: number; tempo: number }>} toque={campoToque} /></Seguro>}
       {/* (os robôs só vivem no deserto, a mais de 1,3 km do centro: no miolo, desmontados) */}
-      {"disco" in M && livreCaidos && <Perto nome="robôs caídos" raio={1000} pontos={pertoDe.centro} fora><Seguro nome="robôs caídos"><RobosCaidos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} livre={livreCaidos} onAtropelou={atropelouRobo} /></Seguro></Perto>}
-      {"disco" in M && <Perto nome="robôs" raio={1000} pontos={pertoDe.centro} fora aoSair={robosFora}><Seguro nome="robôs"><Robos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} onAtropelou={atropelouRobo} /></Seguro></Perto>}
+      {"disco" in M && livreCaidos && !liberada && <Perto nome="robôs caídos" raio={1000} pontos={pertoDe.centro} fora><Seguro nome="robôs caídos"><RobosCaidos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} livre={livreCaidos} onAtropelou={atropelouRobo} /></Seguro></Perto>}
+      {"disco" in M && !liberada && <Perto nome="robôs" raio={1000} pontos={pertoDe.centro} fora aoSair={robosFora}><Seguro nome="robôs"><Robos jogo={jogo as unknown as React.RefObject<{ voo?: boolean; ar: boolean; wx?: number; wz?: number; rumo?: number; y: number; v: number; shake: number; flash: number }>} chao={(M as MundoDisco).chaoEm} onAtropelou={atropelouRobo} /></Seguro></Perto>}
       <Estatico>
       <mesh geometry={geo.neon.g} material={matPista.neon} frustumCulled={false} />
       <mesh geometry={geo.saias.g} material={matPista.saias} frustumCulled={false} />
@@ -7938,7 +7989,8 @@ function CenaBase({
       <primitive object={cidade.arcos} />
       <primitive object={cidade.fitas} />
       </Estatico>
-      {cidade.outdoors.map((o, i) => (
+      {/* (ep. 8) a cidade liberada: os outdoors e as placas do Núcleo apagam (nem montam) */}
+      {!liberada && cidade.outdoors.map((o, i) => (
         <mesh key={`out${i}`} position={o.pos} rotation={[0, o.rot, 0]}>
           <planeGeometry args={[28, 7]} />
           <meshBasicMaterial map={o.tex} transparent toneMapped={false} side={THREE.DoubleSide} depthWrite={false} />
@@ -7947,9 +7999,10 @@ function CenaBase({
       <Estatico><primitive object={cidade.pilares} /></Estatico>
       {/* (no mapa novo a Linha 9 ainda vai ganhar o traçado dela) */}
       {!relevoNovo && <Seguro nome="linha 9"><Metro metro={metro} /></Seguro>}
+      {"disco" in M && <Seguro nome="terraco-360"><Terraco360SePedido M={M} /></Seguro>}
       <Perto nome="lugares" raio={700} pontos={pertoDe.lugares}><Seguro nome="lugares"><Lugares M={M} alvo={lugarAlvoId} emCena={cenaLugar} revelado={revelado} /></Seguro></Perto>
       <Perto nome="bombas" raio={600} pontos={pertoDe.bombas}><Seguro nome="bombas"><Bombas M={M} /></Seguro></Perto>
-      {"disco" in M && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do núcleo ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do núcleo"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}
+      {"disco" in M && !liberada && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do núcleo ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do núcleo"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}
       <Perto nome="fachadas" raio={600} pontos={pertoDe.fachadas}><Seguro nome="fachadas"><Fachadas M={M} abertos={abertos} perto={paginaPerto} /></Seguro></Perto>
       {/* no mapa novo: as flores do asfalto (só de patins, uma malha pelo mapa todo); no de sempre, os canteiros (medidos pelo Perto) */}
       {"ligacoes" in M ? <Seguro nome="flores"><FloresAsfalto M={M} {...floresAsf} /></Seguro> : <Perto nome="flores" raio={500}><Seguro nome="flores"><Flores M={M} regadas={regadas} /></Seguro></Perto>}
@@ -8067,7 +8120,8 @@ function CenaBase({
       {/* (T62, LU2CA 21/10: "tirar o spray de luz em volta das gotas: só elas já estão perfeitas") no disco, só a joia; o halo fica pros anéis do mapa velho */}
       {!("disco" in M) && <points geometry={orbs.halo} material={orbs.haloMat} />}
 
-      {trafego.malhas.flat().map((m, i) => <primitive key={i} object={m} />)}
+      {/* (ep. 8) a cidade liberada: o trânsito saiu todo, as 18 malhas dele nem vão pra cena */}
+      {!liberada && trafego.malhas.flat().map((m, i) => <primitive key={i} object={m} />)}
       <primitive object={caca.corpo} frustumCulled={false} />
       <primitive object={caca.barra} frustumCulled={false} />
       <primitive object={caca.farol} frustumCulled={false} />
