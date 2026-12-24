@@ -28,6 +28,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "terraco.360",
+    nome: "Primeiro teste da câmera 360 (o terraço)",
+    data: "2026-12-24",
+    hora: "04:45",
+    tarefa: "câmera 360",
+    olhar: "É um protótipo, só neste link: não troca nada do jogo. A câmera fica parada no meio do terraço (em cima da torre que já existe na cidade) e você gira em volta: arraste com o dedo no celular ou com o mouse no PC. Solte no meio do movimento e ela ainda desliza um pouco antes de parar. Pra cima ela para antes de virar o céu, pra baixo antes de virar o chão. Três coisas brilham de leve; toque nelas e abre um balão com o nome: a beirada (de onde se vê a cidade), o sofá onde o Notti senta e a máquina do fliperama, escondida num canto (o balão dela tem o botão \"jogar\", que abre o fliperama de sempre; saindo dele você volta pro terraço). O botão \"voltar pra Kombi\" fecha o teste.",
+    perguntas: ["O ponto da câmera está bom (no meio do terraço, na altura dos olhos, uns 12 m acima da pista)? Ou mais alto, pra ver a cidade mais de cima?", "A velocidade do giro: hoje, atravessar a tela do celular com o dedo gira uns 78 graus, e ela desliza cerca de 1 segundo depois de soltar. Mais rápido, mais lento, mais ou menos deslize?", "O que mais deve ser clicável lá em cima (a mesa de fogo, a antena, os lugares da cidade lá longe, a Kombi parada lá embaixo)?", "O Notti senta no sofá ou na mureta/beirada? E o fliperama fica onde: escondido no canto, como está, ou mais difícil de achar?", "Os nomes dos balões são rascunho (\"a beirada: a cidade toda lá embaixo\", \"onde o Notti senta\", \"a máquina do fliperama\"): ficam?", "O terraço usado é o da torre da cidade (sofás, pérgola, guarda-corpo de vidro). O terraço antigo do Notti por dentro (mureta DOPAMINA, caixa d'água, antena) é outro modelo: qual dos dois é o terraço de verdade?"],
+  },
+  {
     parte: "cidade.liberada",
     nome: "A cidade liberada: depois do ep. 8 ela vira parque",
     data: "2026-12-24",

@@ -71,6 +71,8 @@ import { DestaqueLugar, lanternaDoLugar } from "../disco/DestaqueLugar"
 import { gravarOndeParou, lerOndeParou, nasceuOndeParou, ondeNasceu, type Desembarque } from "./ondeParou"
 import { FeixeGuia } from "./FeixeGuia"
 import { CAM_FEIRA } from "../disco/feira"
+import { CAM_360, CFG_360, ouvir360, passo360 } from "../disco/camera360"
+import { Terraco360SePedido } from "./Terraco360"
 import { CHEGADA_MISSAO, CONDUZ_MISSAO, chegouNoAlvo, escreverGuia, escreverPiloto, INTRO_ADIADA, pontoDoAlvo, type LugarMissao } from "./alvoMissao"
 import { NAV, ladoDaFaixa, pistaPerto } from "./nav"
 import { temJetpack } from "../disco/metro"
@@ -725,6 +727,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const lugarDaMissao: LugarId | null = !caido && alvo?.t === "lugar" ? alvo.lugar : null
   // o destino que você marcou no mapa (senão, o mapa aponta a missão)
   const [marca, setMarca] = useState<Marca | null>(null)
+  // (24/12, protótipo) a câmera 360 do terraço (disco/camera360.ts): só liga pelo link ?parte=terraco.360
+  const [t360, setT360] = useState(CAM_360.pedido)
+  useEffect(() => { setT360(CAM_360.pedido); return ouvir360(() => setT360(CAM_360.pedido)) }, [])
   // (16/11) o mapa ilustrado com os cartões (disco/MapaCartoes.tsx): "mapa" abre na camada de onde
   // ele está, "feira" na lista dos cartões (o ícone do holo). null = fechado (nem montado)
   // (23/12, o dono) "foco": o primeiro clique no minimapa apaga o resto e abre o menuzinho dos lugares
@@ -2881,6 +2886,17 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     }
   })
 
+  // (24/12, protótipo) a câmera 360 do terraço: a Kombi fica estacionada na vaga do lugar (lá embaixo, na pista)
+  useEffect(() => {
+    if (!t360 || !("disco" in M)) return
+    const o = M.onde?.("lugar:topo")
+    if (!o) return
+    const j = jogo.current
+    j.via = o.via; j.u = o.u; j.x = o.lado * (MEIA - 1.8); j.v = 0; j.vx = 0; j.voo = false; j.ar = false
+    j.naVaga = "topo"; j.encaixar = true
+    evs.current?.via(o.via)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t360, M])
   // ir agora (painel MISSÕES): um corte preto e a Kombi reaparece ~140 m
   // antes do lugar, já andando — passar na frente entra na missão
   const telChave = teleporte?.chave ?? 0
@@ -7005,6 +7021,8 @@ function CenaBase({
       // (21/12) a chuva tóxica anda no passo fixo; no hyperlapse (intangível), numa cena ou sala ela não pega
       // (23/12) o chafariz tóxico: de Kombi lá dentro ela quebra (CHUVA_ESTADO.quebrou; o Corrida avisa a página)
       if ("disco" in M) { const a = combRef.current.aqui ?? car.position; passoChuva(H, a.x, a.z, !!j.hyper || BRISA.a > 0.5 || !!cenaLugar || !!cinemaRef.current || !!combRef.current.patins, pausado || aberturaRef.current.ativa) }
+      // (24/12) a câmera 360: o giro e a inércia andam aqui, no passo fixo (nada por quadro)
+      if (CAM_360.ativo) passo360(H)
       rl.cine = r.cine; rl.pct = r.pct
       rl.p1.copy(car.position); rl.q1.copy(car.quaternion)
       rl.f.copy(tmp.f); rl.r.copy(tmp.r); rl.up.copy(tmp.up)
@@ -7552,6 +7570,13 @@ function CenaBase({
       camera.up.set(0, 1, 0)
       camera.lookAt(CAM_FEIRA.ox, CAM_FEIRA.oy, CAM_FEIRA.oz)
     }
+    // (24/12, protótipo) a câmera 360: fixa no meio do lugar, olhando pra onde o giro manda (disco/camera360.ts)
+    if (CAM_360.ativo) {
+      camera.position.set(CAM_360.px, CAM_360.py, CAM_360.pz)
+      camera.up.set(0, 1, 0)
+      const cp360 = Math.cos(CAM_360.pitch)
+      camera.lookAt(CAM_360.px - Math.sin(CAM_360.yaw) * cp360, CAM_360.py + Math.sin(CAM_360.pitch), CAM_360.pz - Math.cos(CAM_360.yaw) * cp360)
+    }
     if (process.env.NODE_ENV !== "production") {
       const vw = (window as unknown as { __vista?: number[] }).__vista
       if (vw) { camera.position.set(vw[0], vw[1], vw[2]); camera.up.set(0, 1, 0); camera.lookAt(vw[3], vw[4], vw[5]) }
@@ -7599,7 +7624,7 @@ function CenaBase({
     }
     const cam = camera as THREE.PerspectiveCamera
     if (j.soco) { cam.fov += reduz ? 0 : 16; j.soco = false }
-    const fovAlvo = camChegada ? CAM_CHEGADA.fov : camLugar === 2 ? ANIM_CHEGADA.corte.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
+    const fovAlvo = CAM_360.ativo ? CFG_360.fov : camChegada ? CAM_CHEGADA.fov : camLugar === 2 ? ANIM_CHEGADA.corte.fov : pq.andando ? 64 + Math.min(14, pq.v * 0.5) : cl ? 40 : cine ? 50 : primeira ? 86 + pct * 6 + (j.turboT > 0 ? 5 : 0) : 60 + Math.min(1.3, Math.abs(pct)) * 18 + (j.turboT > 0 ? 10 : 0) + Math.max(0, camDin.current.puxa) * 1.5
     // (24/12, segunda volta) no voo o FOV é o do voo (vooFisica.ts, fovVoo: 62° → 78°, teto 80°),
     // sem o extra do hyperlapse (lá em cima ele passava de 120° e a Kombi virava um ponto)
     const eVoo = camDin.current.vooE
@@ -7961,6 +7986,7 @@ function CenaBase({
       <Estatico><primitive object={cidade.pilares} /></Estatico>
       {/* (no mapa novo a Linha 9 ainda vai ganhar o traçado dela) */}
       {!relevoNovo && <Seguro nome="linha 9"><Metro metro={metro} /></Seguro>}
+      {"disco" in M && <Seguro nome="terraco-360"><Terraco360SePedido M={M} /></Seguro>}
       <Perto nome="lugares" raio={700} pontos={pertoDe.lugares}><Seguro nome="lugares"><Lugares M={M} alvo={lugarAlvoId} emCena={cenaLugar} revelado={revelado} /></Seguro></Perto>
       <Perto nome="bombas" raio={600} pontos={pertoDe.bombas}><Seguro nome="bombas"><Bombas M={M} /></Seguro></Perto>
       {"disco" in M && !liberada && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do núcleo ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do núcleo"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}

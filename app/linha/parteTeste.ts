@@ -39,6 +39,8 @@ function discoDa(parte: string): Record<string, unknown> | null {
   // (09/11, o povo) a mesma rua e o mesmo palco em três momentos da história
   // (ep. 8, os 200 carros) a cidade quase sem carro: 12 sobrando, pra ver o contador perto do fim
   if (parte === "carros.poucos") return { ...MEIO, carros: 12 }
+  // (24/12, protótipo) a câmera 360: o primeiro teste é no terraço (disco/camera360.ts)
+  if (parte === "terraco.360") return MEIO
   // (ep. 8, a cidade liberada) o ep. 8 feito (os 7 de antes e a missão dos túneis, "nizzy"): a cidade virou parque
   if (parte === "cidade.liberada") return { ...MEIO, feitas13: ["dbee", "oficina", "quadra", "mubarak", "tony", "drew", "tuneis", "ella", "nizzy"] }
   if (parte === "povo.pouco") return { ...MEIO, feitas13: ["dbee", "oficina"] }
@@ -242,7 +244,7 @@ export const OFICINA_PARTES = ["oficina.catar", "oficina.painel", "oficina.banca
 const SEM_SHOW = ANTES_DO_FINAL.filter((id) => id !== "lu2ca")
 const ANTES_DO_SHOW = { ...FINAL, missao: "lu2ca", feitas13: SEM_SHOW, passos13: SEM_SHOW.flatMap((id) => [`${id}:arte`, `${id}:jogo`]) }
 
-export const PARTES_TESTE = ["voo.livre", "cidade.liberada", "inicio", "minhoca", "casa", "casa.tambor", "casa.holo", "dunas", "subir.voo", "bar", "oficina", "oficina.show", ...OFICINA_PARTES, "subir", "quebra", "quebra.oficina", "perseguicao", "perseguicao.escolher", "perseguicao.gatilho", "nectar", "carreira.feira", "carreira.meio", "mapa.novo", "amigos", "amigos.missao", "chegada", "loja", "loja.roupas", "brecho", "lago.seco", "deserto.solitario", "palcos", "palcos.topo", "xenom", ...SHOWS_XENOM.map((x) => `xenom.${x.id}`), "xenom.album", ...MISSOES_FEIRA.map((m) => `missao.${m}`), "missao.lu2ca.letra", "missao.lu2ca.show", "missao.quadra.batida", "missao.quadra.basquete", "missao.ella.casa", "missao.tuneis.trincheiras", "hyperlapse", "chuva", ...PECAS_NOVAS, ...MISSOES.map((m) => `missao.${m}`), "livre", "freio", "rachas", "torre", "torre.ponta", "kombi.dentro", "violao", "metro", "metro.tuneis", "grafite", "grafite.livre", "elevador", "elevador.subir", "elevador.terror", "instrumentos", "casa.instrumentos", "recompensa.instrumento", "vitrine.tunel", "vitrine.bar", ...Object.keys(VISITAS), "final", ...MOMENTOS.map((m) => `final.${m}`), "final.show", "mundo.depois", "mundo.depois.tuneis", "mundo.depois.floresta", "instrumentos.kombi", "instrumentos.mundo", "elevador.deserto", "metro.passeio", "metro.violao", "metro.segredo", "loja.violao", "metro.comprado", "metro.sem-instrumento", "povo.pouco", "povo.meio", "povo.cheio", "entrega.hack", "entrega.incubadoras", "show.bar", "show.tuneis", "show.escada", "carros.poucos"]
+export const PARTES_TESTE = ["voo.livre", "terraco.360", "cidade.liberada", "inicio", "minhoca", "casa", "casa.tambor", "casa.holo", "dunas", "subir.voo", "bar", "oficina", "oficina.show", ...OFICINA_PARTES, "subir", "quebra", "quebra.oficina", "perseguicao", "perseguicao.escolher", "perseguicao.gatilho", "nectar", "carreira.feira", "carreira.meio", "mapa.novo", "amigos", "amigos.missao", "chegada", "loja", "loja.roupas", "brecho", "lago.seco", "deserto.solitario", "palcos", "palcos.topo", "xenom", ...SHOWS_XENOM.map((x) => `xenom.${x.id}`), "xenom.album", ...MISSOES_FEIRA.map((m) => `missao.${m}`), "missao.lu2ca.letra", "missao.lu2ca.show", "missao.quadra.batida", "missao.quadra.basquete", "missao.ella.casa", "missao.tuneis.trincheiras", "hyperlapse", "chuva", ...PECAS_NOVAS, ...MISSOES.map((m) => `missao.${m}`), "livre", "freio", "rachas", "torre", "torre.ponta", "kombi.dentro", "violao", "metro", "metro.tuneis", "grafite", "grafite.livre", "elevador", "elevador.subir", "elevador.terror", "instrumentos", "casa.instrumentos", "recompensa.instrumento", "vitrine.tunel", "vitrine.bar", ...Object.keys(VISITAS), "final", ...MOMENTOS.map((m) => `final.${m}`), "final.show", "mundo.depois", "mundo.depois.tuneis", "mundo.depois.floresta", "instrumentos.kombi", "instrumentos.mundo", "elevador.deserto", "metro.passeio", "metro.violao", "metro.segredo", "loja.violao", "metro.comprado", "metro.sem-instrumento", "povo.pouco", "povo.meio", "povo.cheio", "entrega.hack", "entrega.incubadoras", "show.bar", "show.tuneis", "show.escada", "carros.poucos"]
 
 // (T37) a parte aberta nesta carga da página: um link de parte leva direto ao
 // momento dele, sem a chegada do login na casinha (menos a própria "chegada")
@@ -286,6 +288,7 @@ export function aplicarParteDeTeste(): boolean {
   if (parte.startsWith("palcos") || parte === "show.escada" || parte === "xenom" || parte === "xenom.album") url.searchParams.set("app", "palcos")
   if (parte === "rachas") url.searchParams.set("racha", "perto")
   if (parte === "mapa.novo") url.searchParams.set("abrir", "mapa")
+  if (parte === "terraco.360") url.searchParams.set("abrir", "terraco360")
   // (T59) a câmera de dentro (a mesma chave do botão "1ª pessoa")
   if (parte === "kombi.dentro" || parte === "instrumentos.kombi") localStorage.setItem("cn-linha-cam", "dentro")
   // (bíblia §13) nasce a 30 m do didgeridoo, de frente pra ele

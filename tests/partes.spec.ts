@@ -113,3 +113,64 @@ test("a cidade liberada: o ep. 8 feito tira o trânsito e o contador", async ({ 
   await page.screenshot({ path: "test-results/cidade-liberada.png" })
   expect(erros).toEqual([])
 })
+
+// (24/12, protótipo) ?parte=terraco.360: o primeiro teste da câmera 360. A câmera fica fixa no
+// meio do terraço; arrastar gira em volta (com inércia), não passa do céu nem do chão, e tocar
+// numa coisa que brilha abre o balão com o nome (a máquina do fliperama abre o fliperama)
+test("a câmera 360 do terraço: gira em volta, para no céu e no chão, e o que brilha abre balão", async ({ page }) => {
+  test.setTimeout(240_000)
+  type E360 = { ativo: boolean; yaw: number; pitch: number; vYaw: number; pos: number[]; coisas: { id: string; x: number; y: number; frente: boolean }[] }
+  const erros: string[] = []
+  page.on("pageerror", (e) => erros.push(e.message))
+  await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
+  await page.goto("/linha?mapa=disco&parte=terraco.360")
+  const entrar = page.locator(".l-btn-entrar")
+  await expect(entrar).toBeVisible({ timeout: 60_000 })
+  await entrar.click()
+  await expect(page.locator(".t360-raiz")).toBeVisible({ timeout: 60_000 })
+  const est = () => page.evaluate(() => (window as unknown as { __t360: () => E360 }).__t360())
+  await expect.poll(async () => (await est()).ativo, { timeout: 60_000 }).toBe(true)
+  const { width: W, height: H } = page.viewportSize()!
+  // (poucos movimentos por arrasto: no navegador de teste, sem placa de vídeo, cada um custa caro)
+  const arrasta = async (dx: number, dy: number, segura = 0) => {
+    const x0 = W / 2 - dx / 2, y0 = H / 2 - dy / 2
+    await page.mouse.move(x0, y0); await page.mouse.down()
+    for (let i = 1; i <= 4; i++) { await page.mouse.move(x0 + (dx * i) / 4, y0 + (dy * i) / 4); await page.waitForTimeout(30) }
+    if (segura) await page.waitForTimeout(segura)
+    await page.mouse.up()
+  }
+  // a câmera não sai do ponto; arrastar pro lado gira, e depois de soltar ainda anda um pouco (a inércia)
+  const a = await est()
+  await arrasta(-200, 0)
+  const b = await est()
+  expect(Math.abs(b.yaw - a.yaw)).toBeGreaterThan(0.2)
+  // (a inércia anda no passo fixo: com a máquina lenta ela leva mais tempo de relógio pra parar)
+  await expect.poll(async () => (await est()).vYaw, { timeout: 30_000 }).toBe(0)
+  const c = await est()
+  expect(Math.abs(c.yaw - a.yaw)).toBeGreaterThan(Math.abs(b.yaw - a.yaw))
+  expect(c.pos).toEqual(a.pos)
+  // não passa do céu nem do chão
+  await arrasta(0, 700, 300)
+  await expect.poll(async () => (await est()).pitch, { timeout: 20_000 }).toBeCloseTo((55 * Math.PI) / 180, 3)
+  await arrasta(0, -780, 300)
+  await expect.poll(async () => (await est()).pitch, { timeout: 20_000 }).toBeCloseTo((-50 * Math.PI) / 180, 3)
+  // olha pra cada coisa e toca nela: o balão com o nome
+  const nomes: Record<string, string> = { beirada: "a beirada", notti: "onde o Notti senta", fliperama: "a máquina do fliperama" }
+  for (const id of ["beirada", "notti", "fliperama"]) {
+    // (o atalho vira a câmera pra perto da coisa, um pouco fora do centro; o toque é o de verdade)
+    await page.evaluate((i) => (window as unknown as { __t360Olhar: (i: number) => void }).__t360Olhar(i), ["fliperama", "beirada", "notti"].indexOf(id))
+    await page.waitForTimeout(600)
+    const o = (await est()).coisas.find((x) => x.id === id)!
+    expect(o.frente && Math.abs(o.x) < 0.9 && Math.abs(o.y) < 0.9, `${id} na tela`).toBe(true)
+    await page.mouse.click(((o.x + 1) / 2) * W, ((1 - o.y) / 2) * H)
+    await expect(page.locator(`.t360-balao[data-coisa="${id}"]`)).toContainText(nomes[id])
+    await page.screenshot({ path: `test-results/terraco-360-${id}.png` })
+  }
+  // o easter egg: a máquina abre o fliperama que já existe, e sair dele volta pro terraço
+  await page.locator(".t360-balao button").click()
+  await expect(page.getByText("FLIPERAMA").first()).toBeVisible({ timeout: 20_000 })
+  await page.getByRole("button", { name: "voltar pro início" }).first().click()
+  await expect(page.locator(".t360-raiz")).toBeVisible({ timeout: 20_000 })
+  await expect.poll(async () => (await est()).ativo, { timeout: 20_000 }).toBe(true)
+  expect(erros).toEqual([])
+})

@@ -64,6 +64,8 @@ import { PAGA, POSTO, violaoPorId } from "./economia-rascunho"
 import { EVENTO_CADERNO } from "./Caderno"
 import type { Onde } from "./parte"
 import { aplicarParteDeTeste, parteAberta } from "./parteTeste"
+import { pedir360 } from "./disco/camera360"
+import { Terraco360Tela } from "./disco/Terraco360Tela"
 import { BLOCOS, ITENS, NEON_POR_ITEM, PRIMEIRA, blocoAtual, emTutorial, feito, ligou, type ItemTutorial } from "./tutorial"
 import dynamic from "next/dynamic"
 import { CANTEIROS, ESPECIES, canteiroPorId } from "./estrada/canteiros"
@@ -1284,6 +1286,16 @@ export default function LinhaPage() {
   })()
   // (09/11, ep. 5) a barganha e a cozinha, nas barracas da feira: a peça da missão ou, depois dela, de graça
   const [feiraLivre, setFeiraLivre] = useState(false)
+  // (24/12, protótipo) a câmera 360 do terraço (?parte=terraco.360): a Kombi para, a câmera vai
+  // pro meio do terraço e gira em volta (disco/camera360.ts). Só liga pelo link de teste
+  const [terraco360, setTerraco360] = useState(false)
+  useEffect(() => {
+    if (!terraco360) return
+    pedir360(true)
+    setAoVivo(null)
+    setCinema("lugar")
+    return () => { pedir360(false); setCinema(null) }
+  }, [terraco360])
   const feiraAgora = (() => {
     if (!HIST || cena || tela.t !== "corrida") return null
     if (feiraLivre) return { missao: null, qual: "jogo" as const }
@@ -1626,6 +1638,7 @@ export default function LinhaPage() {
       // (vitrine) o túnel no começo e a sinuca do bar
       else if (qual === "tunel") descerTrincheiras(null)
       else if (qual === "sinuca") setSinucaBar(true)
+      else if (qual === "terraco360") setTerraco360(true)
       else if (qual.startsWith("visita:")) visitarSalaRef.current(qual.slice(7) as LugarId)
     }, 1200)
   }, [HIST, tela.t, cena])
@@ -3103,6 +3116,7 @@ export default function LinhaPage() {
           track("mission_step", { mission_id: `disco-${c.missao}`, step: c.id, perfil: saveRef.current.perfil ?? "?", fio_pos: -1 })
           if (ok) pecaFeitaNaMissao(c.missao, c.qual)
         }} />}
+        {terraco360 && tela.t === "corrida" && !cena && <Terraco360Tela onFliperama={() => setTela({ t: "app", id: "fliperama" })} onSair={() => setTerraco360(false)} />}
         {feiraAgora && <FeiraTela livre={!feiraAgora.missao} onFim={(okPedido, conta) => {
           const f = feiraAgora
           // saldo caiu antes de fechar: não leva os sacos, a peça não conta sem cobrar
@@ -3226,7 +3240,8 @@ export default function LinhaPage() {
             save={save}
             tranca={trancaApp}
             onApp={abrirApp}
-            onVoltar={() => setTela({ t: "home" })}
+            // (24/12) quem abriu a máquina pelo terraço (a câmera 360) volta pro terraço
+            onVoltar={() => setTela(terraco360 ? { t: "corrida", destino: null } : { t: "home" })}
             onJogou={(id, pulou) => {
               setSave((s) => ({ ...s, jogados: { ...s.jogados, [id]: (s.jogados[id] ?? 0) + 1 } }))
             }}
