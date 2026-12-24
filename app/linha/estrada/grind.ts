@@ -16,7 +16,29 @@ export const GRIND = {
   raio: 2.4, // m: de lado, até onde o trilho puxa a Kombi (normal)
   raioHyper: 6, // m: no hyperlapse o ímã alcança mais longe
   tolY: 1.6, // m: a Kombi (a base) até esta altura do topo do trilho ainda encaixa
+  // (24/12, skate 3) só encaixa vindo DE CIMA: a base no máximo isto abaixo do topo (antes 1,6,
+  // e a Kombi passando por baixo da viga era puxada pra cima dela)
+  tolAbaixo: 0.5,
   cosEncaixe: 0.55, // o rumo e o trilho têm que estar a menos de ~57° (os dois sentidos valem)
+  // (24/12, skate 3: o grind sai do ângulo de chegada) até ~25° é o 50-50 (reto, liso); de
+  // 25° a 57° é o crooked (torto: raspa mais e balança mais)
+  cos5050: 0.9,
+  atritoTorto: 2.2, // m/s²: o atrito do crooked (o 50-50 é `atrito`)
+  // a velocidade que entra: v × (guardaBase + (1 − guardaBase) × cos do ângulo). Reto guarda
+  // tudo; a 57° guarda 82% (antes: o maior entre a projeção e 85%)
+  guardaBase: 0.6,
+  // (24/12, skate 3: "se balançar, empurra a alavanca contra o lado que pende") o equilíbrio:
+  // um pêndulo invertido (pende sozinho e cresce), as setas empurram de volta. Chegou em 1,
+  // cai do trilho pro lado. Sem tocar em nada, cai em ~3 s; no hyperlapse não tem
+  equilibrio: {
+    instab: 2.2, // 1/s²: o quanto o desequilíbrio se alimenta (pêndulo invertido)
+    corrige: 4, // 1/s²: a seta (esquerda/direita) empurrando de volta
+    amort: 1.4, // 1/s: o amortecimento (sem isso a seta faz ele chicotear)
+    chute: 0.06, // o desequilíbrio da entrada (50-50); + chuteTorto × (1 − cos) no crooked
+    chuteTorto: 0.3,
+    tortoInstab: 1.5, // × instab no crooked
+    saidaLado: 4, // m/s pro lado ao cair do trilho
+  },
   vMin: 4, // m/s: mais devagar que isso não encaixa (parada encostada não vira grind)
   gravidade: G_KOMBI, // m/s²: a mesma da Kombi; na descida acelera, na subida freia
   atrito: 0.5, // m/s²: o atrito do trilho (conserva quase tudo)
@@ -24,6 +46,7 @@ export const GRIND = {
   atritoHyper: 0, // no hyperlapse o trilho não freia (o sonho)
   freio: 14, // m/s² segurando o freio no trilho
   puloSaida: 9, // m/s pra cima ao pular do trilho
+  puloLado: 4, // (skate 3) m/s pro lado se pular segurando uma seta (sai do trilho pra onde quer)
   esperaSaida: 0.45, // s: depois de sair, o mesmo trilho não puxa de volta
   faiscaCada: 0.04, // s entre as faíscas
   pistaMargem: 14, // m: saindo pela ponta de cima da haste, procura a pista até aqui de lado
@@ -168,8 +191,13 @@ export interface EstadoGrind {
   ativo: boolean; trilho: number; s: number; v: number
   x: number; y: number; z: number; tx: number; ty: number; tz: number
   espera: number; ultimo: number; faisca: number; tempo: number
+  /** 0 = 50-50 (reto), 1 = crooked (torto) */
+  tipo: 0 | 1
+  /** o equilíbrio (−1…1, + = pende pra direita do sentido) e o giro dele */
+  bal: number; balW: number
 }
-export const novoGrind = (): EstadoGrind => ({ ativo: false, trilho: -1, s: 0, v: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 1, espera: 0, ultimo: -1, faisca: 0, tempo: 0 })
+export const novoGrind = (): EstadoGrind => ({ ativo: false, trilho: -1, s: 0, v: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 1, espera: 0, ultimo: -1, faisca: 0, tempo: 0, tipo: 0, bal: 0, balW: 0 })
+export const NOME_GRIND = ["50-50", "crooked"] as const
 
 /** Ponto e tangente do trilho em s (sem alocar). Fora das pontas, prende na ponta. */
 export function pontoTrilho(t: Trilho, s: number, o: { x: number; y: number; z: number; tx: number; ty: number; tz: number }) {
@@ -210,7 +238,7 @@ export function tentarEncaixe(T: Trilhos, g: EstadoGrind, x: number, y: number, 
       const dx = x - (ax + bx * f), dz = z - (az + bz * f), dh2 = dx * dx + dz * dz
       if (dh2 > R * R) continue
       const yr = t.py[i] + by * f, dy = y - yr
-      if (dy > GRIND.tolY || dy < -GRIND.tolY) continue
+      if (dy > GRIND.tolY || dy < -GRIND.tolAbaixo) continue
       const bh = Math.sqrt(bb)
       if (bh < 1e-3) continue
       if (Math.abs((vx * bx + vz * bz) / (bh * vh)) < GRIND.cosEncaixe) continue
@@ -222,14 +250,21 @@ export function tentarEncaixe(T: Trilhos, g: EstadoGrind, x: number, y: number, 
   const t = T.lista[mt]
   pontoTrilho(t, ms, g)
   // a velocidade: o que vinha, projetado no trilho (o sentido sai do rumo)
-  const proj = vx * g.tx + vy * g.ty + vz * g.tz
-  const sent = vx * g.tx + vz * g.tz >= 0 ? 1 : -1
+  const th = Math.hypot(g.tx, g.tz) || 1
+  const al = (vx * g.tx + vz * g.tz) / (th * vh)
+  const cosA = Math.min(1, Math.abs(al))
+  const sent = al >= 0 ? 1 : -1
   g.ativo = true; g.trilho = mt; g.s = ms; g.tempo = 0; g.faisca = 0
-  g.v = sent * Math.max(Math.abs(proj), vh * 0.85)
+  g.v = sent * vh * (GRIND.guardaBase + (1 - GRIND.guardaBase) * cosA)
+  g.tipo = cosA >= GRIND.cos5050 ? 0 : 1
+  // o desequilíbrio da chegada: pende pro lado pra onde ia (o embalo de lado; o produto vetorial no plano)
+  const cruz = (g.tx * vz - g.tz * vx) * sent
+  const E = GRIND.equilibrio
+  g.bal = (cruz >= 0 ? 1 : -1) * (E.chute + (g.tipo ? E.chuteTorto * (1 - cosA) : 0)); g.balW = 0
   return true
 }
 
-export type SaidaGrind = null | "ponta" | "pulo"
+export type SaidaGrind = null | "ponta" | "pulo" | "queda"
 
 /**
  * Um passo da física no trilho: a gravidade ao longo da tangente (desce = acelera, sobe =
@@ -237,13 +272,13 @@ export type SaidaGrind = null | "ponta" | "pulo"
  * aberto) ou pulou: desliga e devolve o motivo (a velocidade de saída fica na tangente).
  * @example const saiu = passoGrind(T, g, dt, { pulo, freio, hyper })
  */
-export function passoGrind(T: Trilhos, g: EstadoGrind, dt: number, o: { pulo?: boolean; freio?: boolean; hyper?: boolean } = {}): SaidaGrind {
+export function passoGrind(T: Trilhos, g: EstadoGrind, dt: number, o: { pulo?: boolean; freio?: boolean; hyper?: boolean; equilibrio?: boolean; lado?: number } = {}): SaidaGrind {
   if (!g.ativo) return null
   const t = T.lista[g.trilho]
   pontoTrilho(t, g.s, g)
   const sg = Math.sign(g.v) || 1
   g.v += -GRIND.gravidade * g.ty * dt
-  const at = (o.hyper ? GRIND.atritoHyper : GRIND.atrito + GRIND.arrasto * g.v * g.v) + (o.freio ? GRIND.freio : 0)
+  const at = (o.hyper ? GRIND.atritoHyper : (g.tipo ? GRIND.atritoTorto : GRIND.atrito) + GRIND.arrasto * g.v * g.v) + (o.freio ? GRIND.freio : 0)
   const nv = Math.abs(g.v) - at * dt
   // o atrito não inverte o sentido (só a gravidade faz voltar)
   g.v = nv > 0 ? Math.sign(g.v) * nv : (Math.sign(g.v) !== sg ? g.v : 0)
@@ -257,6 +292,14 @@ export function passoGrind(T: Trilhos, g: EstadoGrind, dt: number, o: { pulo?: b
   }
   pontoTrilho(t, g.s, g)
   if (o.pulo) { desligar(g); return "pulo" }
+  // o equilíbrio (skate 3): só com `equilibrio` (o jogo liga; os testes de física, não)
+  if (o.equilibrio && !o.hyper) {
+    const E = GRIND.equilibrio, k = E.instab * (g.tipo ? E.tortoInstab : 1)
+    const lado = Math.max(-1, Math.min(1, o.lado ?? 0))
+    g.balW += (k * g.bal + lado * E.corrige - E.amort * g.balW) * dt
+    g.bal += g.balW * dt
+    if (g.bal >= 1 || g.bal <= -1) { desligar(g); return "queda" }
+  }
   return null
 }
 
@@ -270,5 +313,12 @@ export function esperarGrind(g: EstadoGrind, dt: number) { if (g.espera > 0) g.e
 /** A velocidade de saída (m/s) em x, y, z: a do trilho na tangente, no sentido em que ia. */
 export function velSaida(g: EstadoGrind, o: { x: number; y: number; z: number }) {
   o.x = g.tx * g.v; o.y = g.ty * g.v; o.z = g.tz * g.v
+  return o
+}
+
+/** A direita do sentido em que anda no trilho (unitário, no plano): pra onde ele cai com bal > 0. */
+export function direitaGrind(g: EstadoGrind, o: { x: number; z: number }) {
+  const sg = g.v < 0 ? -1 : 1, fx = g.tx * sg, fz = g.tz * sg, h = Math.hypot(fx, fz) || 1
+  o.x = -fz / h; o.z = fx / h // (a direita no three: frente × cima)
   return o
 }

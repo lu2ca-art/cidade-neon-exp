@@ -28,7 +28,7 @@ export const VOO_AR = {
   // (24/12, o dono: "a flutuação, o tempo que leva pra cair") sem propulsor a Kombi cai pesada:
   // a gravidade dobra caindo e o bico só guia a vertical com a seta segura (antes o "lift"
   // puxava a queda pra zero com o bico quase reto, e ela pairava)
-  gQueda: 2.2, // × a G da Kombi descendo sem propulsor
+  gQueda: 3.5, // × a G da Kombi descendo sem propulsor (24/12: "mais alta ainda"; era 2,2)
 
   pitchMax: 0.62, // rad (~36°): o máximo do bico (era 0,6)
   taxa: 0.75, // rad/s: o giro com a seta segura (Godot 0,5; era 1,1 e o alvo pulava)
@@ -199,7 +199,7 @@ export const CAM_VOO = {
   angMax: 0.5, // rad: igual ao de baixo (o ângulo não muda com a altura)
   frente: 0.15, // × o braço: o olhar um pouco à frente
   frenteVy: 0.18, // s: subindo/mergulhando, o olhar vai junto (vy × isso, com teto)
-  frenteVyMax: 8, // m
+  frenteVyMax: 0, // m (24/12: zerado, a câmera não sobe/desce sozinha na queda)
   suave: 2.5, // 1/s: o braço e o ângulo não pulam quando a altura muda de repente
   rolaBanco: 0.25, // o horizonte deita isso × o banco da Kombi (Ace Combat: a câmera acompanha pouco)
   // o FOV no ar (vertical; o FOV 110 horizontal do RL é ~78° vertical em 16:9)
@@ -232,4 +232,23 @@ export function fovVoo(v: number): number {
 /** o quanto a câmera do voo vale (0–1, antes de suavizar): no ar e acima de hMin */
 export function vooMixAlvo(noAr: boolean, hAr: number): number {
   return noAr ? sat((hAr - CAM_VOO.hMin) / CAM_VOO.hRampa, 0, 1) : 0
+}
+
+// O POUSO TORTO (24/12, skate 3: o ângulo da prancha contra o chão na hora do pouso decide se
+// o skatista cai; soltou o flick a tempo, a prancha volta e ele pousa). Aqui a "prancha" é o
+// bico da Kombi (passoPitch nivela sozinho quando solta a seta): pousar com o bico muito
+// diferente do chão bate. Mergulhar NUMA DESCIDA no mesmo ângulo é limpo (e dá o embalo)
+export const POUSO = {
+  torto: 0.5, // rad (~29°) de diferença entre o bico e o chão: daqui pra cima bate (o bico vai até 0,62)
+  tMin: 0.35, // s no ar: pulinho não bate
+  guarda: 0.4, // a velocidade que sobra da batida
+}
+
+/**
+ * o pouso bateu? `p` = o bico (rad, + = pra cima), `decl` = a inclinação do chão no sentido
+ * do movimento (m/m, negativo = descida), `tempoAr` em s.
+ */
+export function pousoTorto(p: number, decl: number, tempoAr: number): boolean {
+  if (tempoAr < POUSO.tMin) return false
+  return Math.abs(p - Math.atan(decl)) > POUSO.torto
 }

@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "hyperlapse",
+    nome: "Grind e queda no jeito do Skate 3: equilíbrio, 50-50/crooked, pouso torto",
+    data: "2026-12-24",
+    hora: "12:30",
+    tarefa: "grind",
+    olhar: "Pule numa haste ou caia em cima da viga do metrô. Agora o grind só pega vindo de cima (passando por baixo da viga ela não puxa mais). Chegando reto aparece \"50-50\" (desliza solto, quase não freia); chegando torto (de 25° a 57°) aparece \"crooked\" (raspa mais e balança mais). No trilho a Kombi pende pra um lado: segure a seta do lado contrário pra endireitar; sem mexer, em uns 3 s ela cai do trilho pro lado que pendia. Pulando do trilho com uma seta segura, ela sai pra aquele lado. Nos pulos da pista a queda agora é tão pesada quanto a do voo, e a câmera desce junto (não fica mais pra trás). No ar, se pousar com o bico muito empinado ou muito baixo em relação ao chão (mais de ~29°), ela bate: tranco, faísca, perde a velocidade. Solte a seta antes de pousar que o bico volta e o pouso sai limpo. Mergulhar numa descida no mesmo ângulo dela continua limpo e dá embalo.",
+    perguntas: ["O equilíbrio no trilho é divertido ou atrapalha (tirar, deixar mais fácil, ou só na viga do metrô)?", "A queda dos pulos ficou pesada o bastante? E a câmera descendo junto ficou melhor?", "O pouso torto (bater o bico) castiga demais ou está justo? Quer as manobras do Skate (ollie com tempo, flip no ar) de volta na Kombi e nos patins?"],
+    mais: [{ parte: "metro", nome: "A Linha 9 (a viga)" }],
+  },
+  {
     parte: "terraco.360",
     nome: "Primeiro teste da câmera 360 (o terraço)",
     data: "2026-12-24",
@@ -116,9 +126,9 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "voo.livre",
-    nome: "Voo: a câmera não afasta mais e a Kombi cai pesada (sem flutuar)",
+    nome: "Voo: seta pra baixo levanta o bico, a câmera cai junto com a Kombi e a queda é bem mais pesada",
     data: "2026-12-24",
-    hora: "01:40",
+    hora: "12:05",
     tarefa: "voo-evolucao",
     olhar: "Esta parte já vem com todas as melhorias. 1) O SOM: as caixas e os feixes saíram (as caixas voltam como modelo 3D, já tem o lugar delas na traseira). Ficou só um brilho fraco embaixo da Kombi que pulsa no grave e, perto do chão (menos de 15 m), dois anéis de ar bem fracos que abrem e somem. 2) O BICO: no ar, a seta pra cima/baixo gira o bico devagar (como avião de jogo): segurou, vai subindo; soltou, ele fica e vai nivelando sozinho. A Kombi vai pra onde o bico aponta. 3) A CURVA: no ar, vire pros lados: a Kombi deita pra dentro da curva e a curva entra e sai macia. 4) O FOGUETE: o chute agora entra em um terço de segundo (forte e morrendo), não num tranco; o tremor ficou só no chute e no estrondo. 5) A CÂMERA: no ar ela fica atrás e acima, olhando ~22° pra baixo perto do chão e ~32° lá no alto: a Kombi, o chão e o horizonte juntos. Mais rápido, mais longe e com a lente mais aberta (até 78°, antes passava de 120°). Subindo ou mergulhando, o olhar vai junto. Na curva o horizonte deita um pouquinho.",
     perguntas: ["O voo ficou com cara de avião de jogo (a seta gira o bico, a Kombi deita na curva)? Está lento ou rápido demais?", "Lá no alto dá pra ver a Kombi, o chão e o horizonte juntos? Quer a câmera mais de cima ou mais de trás?", "O brilho embaixo e os anéis de ar estão sutis no ponto, fortes ou fracos demais?"],
