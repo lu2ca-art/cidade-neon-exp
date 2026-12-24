@@ -779,7 +779,7 @@
 .l-lembra-som { position: absolute; z-index: 6; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 9px; border-radius: 999px; font: 600 10px var(--mono) !important; letter-spacing: 0.08em; text-transform: uppercase; color: #e6f0ff !important; background: rgba(10, 9, 24, 0.55) !important; border: 1px solid rgba(47, 232, 255, 0.35) !important; backdrop-filter: blur(8px); opacity: 0.85; animation: l-aviso-som-pulsa-leve 2.4s ease-in-out infinite; }
 .l-lembra-som-ico { width: 15px; height: 15px; color: #2fe8ff; }
 @keyframes l-aviso-som-pulsa-leve { 50% { opacity: 0.55; } }
-.l-cena-semsom p { opacity: 0.85; }
+.l-cena-semsom-tag { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); font: 700 10px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); font-style: normal; pointer-events: none; }
 .l-aviso { position: absolute; z-index: 40; left: 12px; right: 12px; top: calc(62px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: rgba(12, 14, 34, 0.94); border: 1px solid var(--cor); box-shadow: 0 0 40px -6px var(--cor); animation: l-aviso 4.2s cubic-bezier(0.2, 1, 0.3, 1) both; }
 .l-aviso b { font-family: var(--cond); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; color: var(--cor); }
 .l-aviso span { font-size: 13.5px; color: rgba(232, 239, 255, 0.85); }

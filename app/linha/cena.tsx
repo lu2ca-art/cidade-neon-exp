@@ -121,13 +121,13 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
     return () => clearTimeout(t)
   }, [gestoAgora, gesto3d])
 
-  // (23/12, o dono: "os diálogos das fases só acontecem quando o player solta o som")
-  // com o som preso, a legenda não começa: fica o pedido de soltar o som
+  // (23/12, o dono, resposta das 23:00) sem som, o diálogo aparece SÓ COMO LEGENDA (o texto,
+  // sem a voz) e o jogo segue. Fica só uma etiqueta "sem som · só legenda"; o toque tenta soltar o som
   const solto = useSomSolto()
 
   // máquina de escrever na legenda
   useEffect(() => {
-    if (!atual || !solto) return
+    if (!atual) return
     const t = setInterval(() => setLetras((n) => {
       if (n >= atual.texto.length) { clearInterval(t); return n }
       return n + 2
@@ -135,7 +135,7 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
     if (atual.tipo === "nucleo") vib(20)
     return () => clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave, solto])
+  }, [chave])
 
 
   // (T02, J2: 11) acabou a cena: volta direto pro jogo, sem "voltar pra Kombi"
@@ -150,7 +150,7 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
 
   const avancar = () => {
     if (!atual) return
-    if (!solto) { soltarSom(); return }
+    if (!solto) soltarSom()
     if (letras < atual.texto.length) { setLetras(atual.texto.length); return }
     if (fila.length) { setFila((f) => f.slice(1)); return }
     if (passo?.t === "perde") setGanhos((g) => ({ ...g, perdeViolao: true }))
@@ -174,13 +174,11 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
       <div className="l-cena-tarja is-baixo" />
       <small className="l-cena-lugar">{cena.titulo ?? [LUGARES[cena.lugar].letreiro.toLowerCase(), LUGARES[cena.lugar].nome].filter(Boolean).join(" · ")}</small>
 
-      {atual && !solto && (
-        <div className="l-cena-legenda l-cena-semsom"><p>solta o som pra conversa começar</p><i className="l-cena-toque">toca na tela</i></div>
-      )}
-      {atual && solto && atual.tipo === "nucleo" && (
+      {atual && !solto && <i className="l-cena-semsom-tag">sem som · só legenda</i>}
+      {atual && atual.tipo === "nucleo" && (
         <div className="l-cena-nucleo"><b>NÚCLEO</b><p>{atual.texto.slice(0, letras)}</p></div>
       )}
-      {atual && solto && atual.tipo !== "nucleo" && (
+      {atual && atual.tipo !== "nucleo" && (
         <div className={`l-cena-legenda is-${atual.tipo}`} style={{ ["--cor" as string]: atual.de ? VOZES[atual.de] ?? (atual.de === "ela" ? "#ff3f7a" : "#e6f0ff") : "#e6f0ff" }}>
           {atual.de && <small>{atual.de}</small>}
           <p>{atual.texto.slice(0, letras)}</p>
