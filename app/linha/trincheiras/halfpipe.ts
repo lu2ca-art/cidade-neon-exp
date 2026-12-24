@@ -109,3 +109,40 @@ export function passoTruque(tr: Truque | null, dt: number): { tr: Truque | null;
 }
 /** o ângulo da manobra de agora (rad, 0 → 2π) */
 export const anguloTruque = (tr: Truque | null) => (tr ? (Math.min(1, tr.t / HALFPIPE.durTruque) ** 0.8) * Math.PI * 2 : 0)
+
+// (23/12, o dono: "nem o embalo, nem o drift funcionam, nem os pulos e manobras, e o
+// teto está invertendo a direção") O TUBO, simples: andar no tubo é andar num
+// cilindro. Pra frente o embalo automático (e o drift, que acende o turbo); virar
+// leva pro lado do piloto pela volta do tubo (dá a volta inteira, pelo teto, sem
+// cair); um toque (ou espaço) pula pra dentro do tubo e, no ar, cada toque é uma
+// manobra; pousa sempre limpo, mais rápido. Tudo o que é gosto fica aqui.
+export const TUBO = {
+  lado: 9, // m/s: virando devagar (sem drift), anda pro lado assim
+  ladoDrift: 16, // m/s: no drift, anda pro lado assim (dá a volta no tubo em ~6 s)
+  resposta: 5, // 1/s: quão rápido o lado responde ao dedo
+  angDrift: (32 * Math.PI) / 180, // rad: no drift o nariz fica assim de lado
+  giraDrift: 7, // 1/s: o nariz vai pro lado assim
+  voltaNariz: 5, // 1/s: soltou, o nariz volta pro rumo assim
+  g: 0.35, // × G: devagar, a gravidade puxa de leve pro fundo (o pêndulo)
+  vGruda: 30, // m/s: acima disto a gravidade não puxa mais (gruda em qualquer lugar)
+  pulo: 9, // m/s: o pulo sai pra dentro do tubo assim
+  gPulo: 1.1, // × G: no pulo, a força que traz de volta pra superfície
+  // (23/12, o dono: "o drift ainda não tá rolando") O DRIFT DA KOMBI (estrada/Corrida.tsx):
+  // virar rápido solta a traseira; a carroceria GIRA pra dentro (giro/torque, não fica
+  // presa num ângulo) e o embalo continua levando pra onde ia: anda de lado, atrasado.
+  // Segurar sustenta (~40°), contraesterçar joga pro outro lado (o pêndulo), soltar
+  // endireita. Acabou (ou trocou de lado) depois de turboMin s: o TURBO dá o tranco.
+  torqueDentro: 1.7, torqueContra: 2.6, voltaDentro: 2.4, voltaSolto: 7, amortGiro: 3,
+  giroEntrada: 2.2, // rad/s: o giro da carroceria quando a traseira solta
+  derivaMax: (55 * Math.PI) / 180,
+  ladoDeriva: 0.6, // o lado anda a sin(deriva) × velocidade × isto
+  segueLado: 1.8, // 1/s: o andar de lado segue o nariz assim (atrasado: escorrega)
+  turboMin: 0.6, // s de drift pra o turbo pegar
+  turboT: 1.8, // s: o turbo mais longo
+  turboTranco: 12, // m/s: o tranco mais forte (driftT × 3,5, até isto)
+  turboEmpurra: 16, // m/s²: enquanto o turbo dura
+  // (23/12, o dono: "no hyperlapse o controle está meio sem liberdade") lá dentro o lado
+  // tem embalo: segurando acelera pela volta até ladoHyperMax; soltando, plana
+  ladoHyperAcel: 55, ladoHyperMax: 42, ladoHyperPlana: 0.45,
+  puloHyper: 12, gHyper: 0.45, // o pulo lá dentro é mais alto e flutua
+} as const

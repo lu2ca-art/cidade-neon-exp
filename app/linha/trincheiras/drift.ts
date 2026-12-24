@@ -7,7 +7,7 @@
 // - 10 s de drift seguido (o zigue-zague emendado conta como seguido) = +50%
 //   sobre a máxima do veículo (1,5×);
 // - mais 10 s (20 s no total) = entra no hyperlapse (2× a máxima);
-// - lá dentro é um fluxo constante (velocidade firme, vHyper) até frear.
+// - lá dentro a velocidade dobra a cada dobraHyper s (insano) até frear.
 // - drift bem feito = o nariz fora da direção em que anda, dentro da faixa boa
 //   (angMin–angMax), sem encostar no muro: o tempo de drift seguido (t) corre e
 //   a velocidade segue a curva fatorDrift(t) × a máxima (se estiver abaixo,
@@ -42,7 +42,11 @@ export const DRIFT = {
   perdaEmbalo: 0.12, // 1/s: fora do drift, o que passou da máxima vai voltando
   perdaBatida: 0.55, // bateu: fica com isto do que passou da máxima
   // o hyperlapse (o estado de sonho): um fluxo constante até frear
-  vHyper: 300, // m/s (~1080 km/h): a velocidade firme lá dentro
+  vHyper: 300, // m/s (~1080 km/h): a velocidade de entrada lá dentro
+  // (23/12, o dono: "o hyperlapse insanamente mais rápido com o passar do tempo")
+  // lá dentro a velocidade dobra a cada dobraHyper s, até tetoHyper × vHyper
+  dobraHyper: 5,
+  tetoHyper: 24, // ~7200 m/s (~26 000 km/h) em ~23 s
   rampaHyper: 2.5, // s: da entrada até vHyper (suave)
   freioHyper: 0.9, // 1/s: freando lá dentro, a velocidade cai assim
   saiHyper: 0.8, // abaixo de saiHyper × (fatorHyper × máxima), sai do hyperlapse

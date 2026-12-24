@@ -64,7 +64,7 @@ test("T18 · Xeriff: sem ping pong (14/11) → sintonizar → a rádio e as freq
   // (espera por estado: o "chegou" do gancho cai no vazio se a página ainda tem cena; repete até a fala dele abrir)
   const intro = page.locator(".l-intro-missao")
   await expect(async () => { await gancho(page, "chegou"); await expect(intro).toContainText("polícia", { timeout: 4_000 }) }).toPass({ timeout: 60_000 })
-  await intro.getByRole("button", { name: "bora ▸" }).dispatchEvent("click")
+  await intro.getByRole("button", { name: "começar ▸" }).dispatchEvent("click")
   await expect(page.locator(".l-prova-missao")).toBeVisible({ timeout: 15_000 })
   await expect(page.locator(".l-pingpong")).toHaveCount(0)
   await expect.poll(async () => (await save(page)).disco.passos13 ?? [], { timeout: 15_000 }).toContain("xeriff:arte")
@@ -86,7 +86,7 @@ test("T23 · Notti: a trilha 8 bits → a máquina → as 7 máquinas", async ({
   await page.screenshot({ path: `${PASTA}/notti-1-trilha.png` })
   await t.locator(".is-seguir").click()
   // (0adba61, 05/11) entre uma peça e outra a introdução curtinha ("agora joga. uma ficha só"): "bora" abre a máquina
-  await page.locator(".l-intro-missao").getByRole("button", { name: "bora ▸" }).dispatchEvent("click")
+  await page.locator(".l-intro-missao").getByRole("button", { name: "começar ▸" }).dispatchEvent("click")
   const maq = page.locator(".l-peca.is-maquina")
   await expect(maq).toBeVisible({ timeout: 15_000 })
   await maq.locator(".is-seguir").click()

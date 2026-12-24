@@ -44,7 +44,7 @@ const k = (id: MarcoId): PecaEp => ({ t: "marco", id })
 // ═══ A TABELA DA SEQUÊNCIA ═══
 export const EPISODIOS: Episodio[] = [
   { id: "nectar", musica: "nectar", quem: "D-Bee", cor: "#3d7bff", etapa: 1, pecas: [m("dbee"), k("copos"), k("mubarak"), k("show-nectar")] },
-  { id: "dopamina", musica: "dopamina", quem: "Mubarak", cor: "#ffc857", etapa: 2, pecas: [m("oficina"), m("notti")] },
+  { id: "dopamina", musica: "dopamina", quem: "Mubarak", cor: "#ffc857", etapa: 2, pecas: [m("oficina")] }, // (23/12, o dono) sai o fliperama: o ep. 2 é a oficina, o lugar dos vícios
   { id: "copo", musica: "copo", quem: "Alohan", cor: "#ff6a35", etapa: 3, pecas: [m("quadra")] },
   // 4 e 5: a mesma etapa, a pessoa escolhe a ordem
   { id: "ojala", musica: "ojala", quem: "Nizzy", cor: "#ff2436", etapa: 4, pecas: [m("mubarak")] },
@@ -57,6 +57,9 @@ export const EPISODIOS: Episodio[] = [
 
 /** as missões que ficam fora da sequência: livres no jogo, sem contar nos episódios */
 export const LIVRES: MissaoId[] = ["xeriff"]
+/** (23/12, o dono) os segredos: ficam no jogo pra quem achar, mas não aparecem na feira nem contam.
+ *  O fliperama (a missão "notti") é um easter egg no terraço */
+export const SEGREDOS: MissaoId[] = ["notti"]
 
 // ── os marcos: o que o save já diz (h; sem 3D, sem React) ──
 const DEPOIS_DO_BAR = ["oficina", "subir", "nectar", "carreira", "livre"]

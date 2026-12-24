@@ -28,6 +28,26 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "carros.poucos",
+    nome: "Os 200 carros: cada um que você derruba sai de vez",
+    data: "2026-12-24",
+    hora: "22:30",
+    tarefa: "ep. 8",
+    olhar: "A cidade agora tem 200 carros no total. Embaixo do número da água aparece \"carros: 12\" (neste link sobram 12). Bata num carro: ele voa, cai e some de vez, e a conta desce. No hyperlapse a Kombi atravessa e não conta. Ao zerar, por enquanto só fica guardado no save.",
+    perguntas: ["Quando chegar a zero, o que acontece? (hoje só fica guardado)", "O contador embaixo da água está bom, ou prefere em outro lugar ou só aparecer quando a conta muda?", "Os carros que ainda não caíram continuam aparecendo perto de você aonde você for (como antes). Está certo, ou a cidade devia ir ficando vazia de verdade, cada carro na rua dele?"],
+    mais: [{ parte: "livre", nome: "A cidade com os 200" }],
+  },
+  {
+    parte: "carreira.meio",
+    nome: "O mapa novo: a propaganda dos lugares e o jornal dos procurados",
+    data: "2026-12-23",
+    hora: "23:30",
+    tarefa: "propaganda",
+    olhar: "Toque uma vez no minimapa: o resto da tela apaga e abre o menu dos lugares do lado. Toque num lugar: a propaganda dele em holograma (ano, conhecido por, o assunto de lá, o que tem na fase) e \"aceitar a missão\". No alto do menu, o SUBURBANDAS: os procurados de agora, o crime e a recompensa. Toque no mapa de novo: a cidade inteira. Andando pela cidade, os telões das avenidas alternam o jornal e a sua frase; perto de um lugar, a propaganda dele desce sozinha.",
+    perguntas: ["Os anos (1844 a 2055) e os crimes são sugestão minha a partir do lugar e da campanha de cada música (pro Raztro todo crime é barulho): algum quer trocar?", "A propaganda chegando (7 s no alto da tela) incomoda ou fica?", "O jornal nos telões: alternar com a sua frase, ou só jornal?"],
+    mais: [{ parte: "amigos", nome: "Com mais missões feitas" }],
+  },
+  {
     parte: "hyperlapse",
     nome: "Grind: a viga do metrô e as hastes curvas viraram trilho",
     data: "2026-12-24",
@@ -66,12 +86,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "hyperlapse",
-    nome: "Os túneis: drift → turbo → hyperlapse, e um tubo só, sem quebra",
+    nome: "Os túneis: o drift da Kombi (solta = turbo) e o hyperlapse cada vez mais rápido e solto",
     data: "2026-12-24",
     hora: "23:59",
     tarefa: "half-pipe",
-    olhar: "Segure ← e → alternando (ou arraste pros lados): a traseira solta e acende TURBO embaixo do velocímetro, igual à Kombi. Continue no drift: lá pelos 10 s a velocidade sobe uns 50%, e por volta dos 20 s entra o HYPERLAPSE, que fica fluindo. Sem faísca e sem texto de pulo ou manobra na tela. O túnel é um tubo redondo e contínuo: passa por dentro das torres, do metrô, do grafite e das bocas sem degrau, sem buraco, sem aro. Dá pra andar pela parede toda e ninguém cai.",
-    perguntas: ["Chegou no hyperlapse só no drift? Quanto tempo levou?", "O TURBO aparece na hora certa, como na Kombi?", "O tubo está redondo e liso a volta toda, ou ainda quebra em algum lugar? Onde?", "Andar pela parede toda ficou livre ou trava em algum ponto?"],
+    olhar: "O drift agora é o da Kombi: vire pra um lado e a traseira escorrega, o piloto fica atravessado (uns 40°) e vai de lado, atrasado, pela parede. Solte (ou vire pro outro lado) depois de meio segundo de drift: o TURBO dá o tranco na hora, com a lente abrindo e o celular vibrando. Zigue-zague emendado: lá pelos 10 s +50% e por volta dos 20 s o HYPERLAPSE. Lá dentro a velocidade DOBRA a cada 5 s (começa em ~1 000 km/h e passa de 20 000) e a lente vai abrindo. O controle lá dentro ficou solto: segurando um lado ele acelera pela volta do tubo e, soltando, continua planando; o pulo é mais alto e flutua (no ar, cada toque é manobra). Segurar um lado ainda dá a volta pelo teto sem inverter.",
+    perguntas: ["O drift agora dá pra sentir (atravessado, escorregando)?", "Soltando o drift, o tranco do TURBO aparece?", "O hyperlapse ficou insano o bastante? Rápido demais em algum momento?", "Lá dentro, o controle ficou livre? Plana bem quando solta?", "Passando pelo teto, a direção continua certa?"],
   },
   {
     parte: "lago.seco",

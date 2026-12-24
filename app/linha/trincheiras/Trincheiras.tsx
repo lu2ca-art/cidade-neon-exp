@@ -46,7 +46,7 @@ import {
 import { montarPedacos, texturaAtlas } from "./geo"
 import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
-import { BANDA, HALFPIPE, anguloTruque } from "./halfpipe"
+import { HALFPIPE, anguloTruque } from "./halfpipe"
 import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, VOLTA, ondeEsta, perfil } from "./mapa"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
@@ -162,7 +162,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
   // nova largada (ou troca de veículo): a câmera pula pro piloto, os portões se refazem
   useEffect(() => { cam.current.ok = false; ultCp.current = -1; acc.current = 0 }, [rodada])
   // (21/12) saiu dos túneis: a brisa não fica ligada
-  useEffect(() => () => { BRISA.ativo = false; BRISA.alvo = 0; BRISA.a = 0 }, [])
+  useEffect(() => () => { BRISA.ativo = false; BRISA.alvo = 0; BRISA.a = 0; camera.up.set(0, 1, 0) }, [camera])
 
   useFrame((_, dtq) => {
     const s = st.current, c = corrida.current
@@ -302,7 +302,10 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha : 12)))
     camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z)
     // (23/12, o loop) a câmera atrasada não sai pelo vidro nem pelo chão
-    prenderNoTubo(camera.position, 1.0); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z); camera.lookAt(tmp.r)
+    prenderNoTubo(camera.position, 1.0); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z)
+    // (23/12, o dono: "o teto está invertendo a direção") a câmera gira junto com o piloto:
+    // o "em cima" da tela é o "em cima" dele (no teto também), e a esquerda dele fica na esquerda da tela
+    camera.up.copy(camU).normalize(); camera.lookAt(tmp.r)
     if (s.hyper) camera.rotateZ(balanco.current.a * CAM_HYPER.rola) // inclina de leve junto com o balanço
     // só os pedaços perto da câmera desenham (o resto já sumiu na névoa)
     for (let i = 0; i < pedacos.length; i++) {
@@ -311,7 +314,9 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
       if (gr.visible !== vis) gr.visible = vis
     }
     atualizarChao([mats.chao, mats.plantas], performance.now() / 1000, suave(BRISA.a))
-    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 62 + Math.min(12, vel * 0.3) * (1 - suave(BRISA.a)) // no sonho a lente acalma
+    // (23/12) o turbo do drift abre a lente (como na Kombi); no hyperlapse, cada vez que a velocidade dobra, abre mais
+    const fovH = s.hyper ? Math.min(26, 6.5 * Math.log2(Math.max(1, vel / DRIFT.vHyper))) : 0
+    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 62 + Math.min(12, vel * 0.3) * (1 - suave(BRISA.a)) + (s.turboT > 0 ? 10 : 0) + fovH // no sonho a lente acalma
     if (Math.abs(pc.fov - fov) > 0.05) { pc.fov += (fov - pc.fov) * kk; pc.updateProjectionMatrix() }
   })
 
@@ -333,7 +338,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
       {/* (23/12, o dono: "tem que parecer que a gente continua dentro do túnel") as raízes e os neons viram riscos de luz presos no mundo */}
       <HyperTunel distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
       {/* (23/12) os portais do flashback: adesivos ovais na parede, presos no mundo, que esticam com a velocidade */}
-      <PortaisParede distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
+      <PortaisParede distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.min(DRIFT.vHyper, Math.hypot(st.current.vx, st.current.vz))} />
       {pedacos.map((p, i) => (
         <group key={i} ref={(g) => { grupos.current[i] = g }} matrixAutoUpdate={false}>
           {p.concreto && <mesh geometry={p.concreto} material={mats.concreto} matrixAutoUpdate={false} />}
@@ -459,7 +464,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const jatoRef = useRef<HTMLSpanElement>(null)
   const driftRef = useRef<HTMLSpanElement>(null)
   const flowRef = useRef<HTMLSpanElement>(null)
-  const turboAntes = useRef(false)
+  const turboAntes = useRef(false), pumAntes = useRef(0)
   const ponto = useRef<SVGCircleElement>(null)
   const pontosRivais = useRef<(SVGCircleElement | null)[]>([])
   const narizRef = useRef<HTMLSpanElement>(null)
@@ -514,13 +519,13 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     w.__estado = () => {
       const s = st.current, c = corrida.current
       return {
-        x: +s.x.toFixed(1), z: +s.z.toFixed(1), y: +s.y.toFixed(2), kmh: Math.round(Math.hypot(s.vx, s.vz) * 3.6), dist: Math.round(s.dist), ar: s.ar, onde: nomeDe(s.onde), voos: s.voos,
+        x: +s.x.toFixed(1), z: +s.z.toFixed(1), y: +s.y.toFixed(2), kmh: Math.round(Math.hypot(s.vx, s.vz, s.vy) * 3.6), dist: Math.round(s.dist), ar: s.ar, onde: nomeDe(s.onde), voos: s.voos,
         fase: c.fase, cp: c.cp, tempo: +c.tempo.toFixed(2), lugar: c.lugar, grind: s.grind, manobras: s.total.manobras, grinds: s.total.grinds, tombos: s.total.tombos,
         rivais: c.rivais.map((r) => ({ nome: r.nome, d: Math.round(r.d), fim: r.fim })), resultado: c.resultado,
         // T14: a moto
         volta: c.volta, voltas: c.voltas, parede: s.parede, paredes: s.total.paredes, paredeMaxT: +s.paredeMaxT.toFixed(2), pousos: s.total.pousos, flips: s.total.flips, pitch: +s.pitch.toFixed(2),
         // (21/12) o drift e a brisa
-        hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
+        muro: s.muro, hp: +s.hp.toFixed(1), ht: +s.ht.toFixed(1), hv: +s.hv.toFixed(1), loop: s.loop, driftLado: s.driftLado, turboT: +s.turboT.toFixed(2), turboPum: s.turboPum, hyperT: +s.hyperT.toFixed(1), hyperV: +s.hyperV.toFixed(1), yaw: +s.yaw.toFixed(2), hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
         // (23/12) pro teste do zigue-zague no teclado: pra que lado fica a volta à frente (rad, + = esquerda)
         alvo: (() => { const q = VOLTA[(s.iVolta + 12) % VOLTA.length], a = Math.atan2(q.x - s.x, q.z - s.z) - s.yaw; return +Math.atan2(Math.sin(a), Math.cos(a)).toFixed(2) })(),
       }
@@ -539,8 +544,9 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const recalcular = () => {
     // (23/12, o half-pipe) na parede e no ar, um dedo só vira depois de HALFPIPE.toqueMax
     // (antes disso pode ser o toque da manobra / do loop); no chão vira na hora
-    const s = st.current, agora = performance.now(), solto = s.muro || s.ar || (s.hyper && Math.abs(s.hyperLado) > BANDA)
-    const l = [...toques.current.values()].filter((q) => !solto || agora - q.t0 >= HALFPIPE.toqueMax * 1000).map((q) => q.lado)
+    // (23/12, o dono: "o drift não funciona") o dedo vira NA HORA, em qualquer lugar (antes esperava
+    // HALFPIPE.toqueMax no tubo, e o drift não pegava); um toque rápido, além disso, é o pulo
+    const l = [...toques.current.values()].map((q) => q.lado)
     entrada.current = entradaControle(l.includes("esq"), l.includes("dir"), teclas.current, Math.hypot(st.current.vx, st.current.vz), memToque.current)
   }
   const tocou = (e: React.PointerEvent, solta: boolean) => {
@@ -551,7 +557,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       toques.current.delete(e.pointerId)
     }
     else if (tocarPortal(e.clientX, e.clientY, window.innerWidth, window.innerHeight)) { e.preventDefault(); return } // (23/12) um portal do flashback
-    else { e.preventDefault(); toques.current.set(e.pointerId, { lado: e.clientX < window.innerWidth / 2 ? "esq" : "dir", t0: performance.now() }); setTimeout(recalcular, HALFPIPE.toqueMax * 1000 + 15); setIntro(false) }
+    else { e.preventDefault(); toques.current.set(e.pointerId, { lado: e.clientX < window.innerWidth / 2 ? "esq" : "dir", t0: performance.now() }); setIntro(false) }
     recalcular()
   }
   useEffect(() => {
@@ -568,7 +574,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     const pose: Pose = { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 }
     const id = setInterval(() => {
       const s = st.current, c = corrida.current
-      if (velRef.current) velRef.current.textContent = String(Math.round(Math.hypot(s.vx, s.vz) * 3.6))
+      if (velRef.current) velRef.current.textContent = String(Math.round(Math.hypot(s.vx, s.vz, s.vy) * 3.6))
       if (ondeRef.current) ondeRef.current.textContent = nomeDe(s.onde)
       if (ponto.current) { ponto.current.setAttribute("cx", s.x.toFixed(0)); ponto.current.setAttribute("cy", s.z.toFixed(0)) }
       if (torreRef.current) {
@@ -583,13 +589,13 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       if (driftRef.current) {
         const d = s.drift
         // (23/12) o drift liga o TURBO (o mesmo aviso da Kombi: a vibração do turbo e o roxo do botão)
-        if (d.bom && !turboAntes.current && !s.hyper) vib([15, 20, 40])
+        if (s.turboPum !== pumAntes.current) { pumAntes.current = s.turboPum; vib([15, 20, 40]) } // o tranco do turbo
         turboAntes.current = d.bom
         // (23/12, o dono: "só a dinâmica: deu drift, o turbo aciona, como na Kombi") nada de texto
         // de manobra nem de flow: o rótulo do velocímetro vira TURBO (roxo, como o botão da Kombi)
-        driftRef.current.textContent = s.hyper ? "HYPERLAPSE" : d.bom ? "TURBO" : ""
-        driftRef.current.classList.toggle("is-on", s.hyper || d.bom)
-        driftRef.current.classList.toggle("is-turbo", d.bom && !s.hyper)
+        driftRef.current.textContent = s.hyper ? "HYPERLAPSE" : d.bom || s.turboT > 0 ? "TURBO" : ""
+        driftRef.current.classList.toggle("is-on", s.hyper || d.bom || s.turboT > 0)
+        driftRef.current.classList.toggle("is-turbo", (d.bom || s.turboT > 0) && !s.hyper)
         if (flowRef.current) flowRef.current.textContent = ""
       }
       if (jatoRef.current) jatoRef.current.style.transform = `scaleX(${Math.max(0, 1 - s.jatoT / 2.5)})`

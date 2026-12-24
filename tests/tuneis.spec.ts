@@ -49,7 +49,7 @@ async function bora(page: Page) {
   const dentro = page.locator(".tr-raiz.is-jogo")
   await expect.poll(async () => {
     if (await dentro.isVisible().catch(() => false)) return true
-    await intro.getByRole("button", { name: "bora ▸" }).dispatchEvent("click", undefined, { timeout: 500 }).catch(() => {})
+    await intro.getByRole("button", { name: "começar ▸" }).dispatchEvent("click", undefined, { timeout: 500 }).catch(() => {})
     return false
   }, { timeout: 60_000, intervals: [100] }).toBe(true)
 }

@@ -95,7 +95,7 @@ float risco(float D, float off, float P, float Ls) {
 }
 void main() {
   float D = vHT.x, S = vHT.y, rel = vHT.z, aS = abs(S);
-  float Ls = (2.5 + uV * 0.075) * RASTRO; // m: o rastro (× HT.rastro: a 300 m/s, ~55 m)
+  float Ls = (2.5 + min(uV, 900.0) * 0.075) * RASTRO; // m: o rastro (× HT.rastro: a 300 m/s, ~55 m)
   float vel = clamp(uV / 500.0, 0.25, 1.6);
   vec3 c = vec3(0.0);
   // AS RAÍZES: faixas finas ao longo da volta, mais no vidro do teto (de onde
@@ -144,7 +144,7 @@ void main() {
     float P = MAND_P, cel = floor(D / P), hm = h(vec2(cel, 11.0));
     float ladoM = h(vec2(cel, 5.0)) < 0.5 ? -1.0 : 1.0;
     if (hm < 0.75 && S * ladoM > 0.0) {
-      float st = 1.0 + uV * MEST;
+      float st = 1.0 + min(uV, 900.0) * MEST;
       float R = MAND_R * (0.8 + 0.3 * h(vec2(cel, 2.0)));
       vec2 q = vec2((D - (cel + 0.5) * P) / st, aS - MAND_S) / R;
       float r = length(q);
