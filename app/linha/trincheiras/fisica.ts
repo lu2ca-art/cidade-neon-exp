@@ -69,7 +69,10 @@ export function estadoInicial(onde: "largada" | "descida" | number = "largada"):
   const el = typeof onde === "number" ? TORRES[onde - 1] : undefined
   const desc = onde === "descida", t = el ? el.c : desc ? SALAO_DESCIDA.c : SALAO_LARGADA.c
   const rampa = AVENIDAS.find((a) => a.de === SALAO_DESCIDA.i)!
-  const a = el ? el.c : desc ? rampa.pts[20] : AVENIDAS[0].pts[20]
+  // (24/12, o dono: "arrume a orientação do início da corrida") na largada, de frente pra
+  // volta: o primeiro ponto da volta a 25 m da torre (era a avenida, que sai torta e o deixava de lado)
+  const vf = VOLTA.find((p) => Math.hypot(p.x - t.x, p.z - t.z) > 25) ?? AVENIDAS[0].pts[20]
+  const a = el ? el.c : desc ? rampa.pts[20] : vf
   const yaw = Math.atan2(a.x - t.x, a.z - t.z)
   return {
     x: t.x, z: t.z, y: 0, vx: 0, vz: 0, vy: 0, yaw, ar: false, incl: 0, nx: 0, nz: 1, dist: 0, jatoT: 0, ant: { x: t.x, z: t.z, y: 0, yaw }, onde: ondeEsta(t.x, t.z), iVolta: 0, voos: 0,
