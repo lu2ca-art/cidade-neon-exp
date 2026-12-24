@@ -35,6 +35,7 @@ import { Cupula, Kombi222 } from "./Kombi222"
 import { Patinador } from "./Patins"
 import { Motoqueiro } from "../trincheiras/Pilotos"
 import { MODELOS, montarModelos } from "./carros"
+import { CARROS_CIDADE, carrosSobrando, contaCarros } from "../disco/carrosCidade"
 import { FloresAsfalto } from "./FloresAsfalto"
 import { POR_VEZ, guardarFlores, levaDe, lerFlores, type FlorAsfalto } from "./floresDaRua"
 import { geoRelevoRede, montarMundoRede, type MundoRede } from "./mundoRede"
@@ -421,9 +422,11 @@ interface Props {
   veiculo?: string | null
   onPerseguicao?: (e: "jogada" | "escolheu", id?: string) => void
 }
-export type EventoHistoria = "casa" | "chegou" | "cidade" | "drone" | "quebrou" | "flor" | "galao" | "subiu" | "sorteio-quebra" | "enferrujou" | "perseguicao" | `chao:${LugarChao}` | `instrumento:${InstrumentoId}`
+export type EventoHistoria = "casa" | "chegou" | "cidade" | "drone" | "quebrou" | "flor" | "galao" | "subiu" | "sorteio-quebra" | "enferrujou" | "perseguicao" | "carro" | `chao:${LugarChao}` | `instrumento:${InstrumentoId}`
 
 const SEM_FLORES: string[] = []
+// (ep. 8) a matriz de quem saiu da cidade de vez: escala zero (não desenha)
+const MATRIZ_ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
 
 export type Cinema = "rodando" | "parando" | "lugar" | null
 const VCINEMA = 22 // m/s: de boa, ~80 km/h
@@ -624,6 +627,8 @@ type Evs = {
   pilotoBotao?: (on: boolean) => void
   volta: (t: number) => void
   hud: (j: Jogo) => void
+  // (ep. 8, os 200 carros) a Kombi derrubou um carro da cidade (na história): sai da conta
+  carro?: () => void
 }
 
 // toqueE/toqueD: um toque de cada lado, guardado até o próximo quadro (um
@@ -1378,6 +1383,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const [viaAtual, setViaAtual] = useState(() => jogo0.via)
   // (disco) no box da central: o elevador troca de linha (de andar)
   const discoM = "disco" in M ? (M as MundoDisco) : null
+  // (ep. 8, os 200 carros) quantos sobraram (null fora da história: sem contador, sem conta)
+  const carrosVivos = discoM && contaCarros(historia) ? carrosSobrando(historia) : null
   const ehDisco = !!discoM
   // (LU2CA 20/10) os atos: só as pistas disponíveis acendem o neon; as feitas
   // ficam acesas pra sempre; o resto, apagado (a torre é sempre acesa)
@@ -2539,6 +2546,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const evs = useRef<Evs>(null as unknown as Evs)
   useEffect(() => {
     evs.current = {
+      carro: () => onHistoriaRef.current?.("carro"),
       agua: (d) => setAguaPend((x) => x + d),
       temAgua: (n) => aguaRef.current >= n,
       semAgua: () => {
@@ -3151,7 +3159,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           onPointerLeave={(e) => { soltarLongo(e.pointerId); toques.current.delete(e.pointerId); atualizarToque() }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} />
+          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} carrosVivos={carrosVivos} />
           {linhaDisco && <Seguro nome="linha 9"><Linha9Fora linha={linhaDisco} escondeTrem={!!viagem9} /></Seguro>}
           {linhaDisco && viagem9 && <Seguro nome="linha 9 por dentro"><ViagemNaLinha9 linha={linhaDisco} viagem={viagem9.h} onChegou={chegou9} zerarEntrada={() => { input.current.espacoDesde = 0; input.current.propulsorBotao = false }} /></Seguro>}
           {discoM && <Seguro nome="rachas"><RachasCena M={discoM} jogo={jogo} estado={rachaRef} ativo={rachasOk} /></Seguro>}
@@ -3624,7 +3632,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         </div>
       )}
       {discoM ? (
-        <button type="button" className="l-aneis is-agua" data-info="agua" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPerfil((x) => !x)} aria-label={`${aguaVista} de água, ${aneis.viagens} viagens rápidas`}><i />{aguaVista}{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}</button>
+        <button type="button" className="l-aneis is-agua" data-info="agua" onPointerDown={(e) => e.stopPropagation()} onClick={() => setPerfil((x) => !x)} aria-label={`${aguaVista} de água, ${aneis.viagens} viagens rápidas${carrosVivos !== null ? `, ${carrosVivos} carros na cidade` : ""}`}><i />{aguaVista}{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}
+          {/* (ep. 8, os 200 carros) a conta dos que sobraram, pequena, embaixo da água (só na história) */}
+          {carrosVivos !== null && <small className="l-carros-conta" data-carros={carrosVivos}>carros: {carrosVivos}</small>}</button>
       ) : (
         <div className="l-aneis" data-info="aneis" aria-label={`${aneis.total} anéis, ${aneis.viagens} viagens rápidas`}><i />{aneis.total % 100}<small>/100</small>{aneis.viagens > 0 && <b>⚡{aneis.viagens}</b>}</div>
       )}
@@ -4114,7 +4124,7 @@ function copiarPilares(c: { pilaresQ: { em: EmQuadras; m: Float32Array }; pilare
 }
 
 function CenaBase({
-  tags,
+  tags, carrosVivos = null,
   holoRef, M, jogo, input, evs, destinoRef, temTurbo, confeteRef, nivel, objetos, nLib, nLibRef, marcos, marcosRef, estacaoAlvo, corRadio, pausado, cinemaRef, limitadoRef, cacadoRef, dentroRef, discoRef, disco, carona, lugarAlvoRef, fonteRef, onTocaDiscos, vagaRef, camLugarRef, lugarAlvoId, cenaLugar, segredoRef, aberturaRef, celularRef, combRef, horaRef, abertos, paginaPerto, camEntrada, climaRef, regadas, passeio, respiroRef, marcaRef, floresAsf, viaApagada, missaoAtiva, faseHistoria = null, semPaineis = false, alvoChao = null, missoesMapa = null, veiculo = null, temMoto = false, corridaRua = false, trancaPorta,
 }: {
   // (08/11) o holo aberto (o ref estável do Corrida): os monumentos leem no quadro
@@ -4126,6 +4136,8 @@ function CenaBase({
   temMoto?: boolean
   // (05/11) a largada da corrida de rua no mapa (só depois de chegar ao subúrbio)
   corridaRua?: boolean
+  // (ep. 8, os 200 carros) quantos carros da cidade sobraram (null: a conta não corre)
+  carrosVivos?: number | null
   trancaPorta?: string | null
   faseHistoria?: string | null
   missoesMapa?: IconeMapa[] | null
@@ -5066,14 +5078,17 @@ function CenaBase({
   const trafego = useMemo(() => guardado("trafego", M, "", () => {
     // (06/10: o dobro de carros; batida arremessa pro lado — vx, voo, giro)
     // (16/10: carros de verdade — carros.ts — e, no mapa novo, ~120 carros pela rede, cada um na mão dele)
-    type Carro = { via: number; u: number; x: number; v: number; v0: number; x0: number; passou: boolean; bateu: number; vx: number; y: number; vy: number; giro: number; vgiro: number; caido: number; modelo: number; slot: number }
+    // (ep. 8, os 200 carros) sai: derrubado contando (voa e, quando cai, some); morto: fora da cidade de vez
+    type Carro = { via: number; u: number; x: number; v: number; v0: number; x0: number; passou: boolean; bateu: number; vx: number; y: number; vy: number; giro: number; vgiro: number; caido: number; modelo: number; slot: number; sai: boolean; morto: boolean }
     const carros: Carro[] = []
     const rede = "ligacoes" in M
-    const novo = (via: number, u: number, x: number, v: number) => carros.push({ via, u, x, v, v0: v, x0: x, passou: false, bateu: 0, vx: 0, y: 0, vy: 0, giro: 0, vgiro: 0, caido: 0, modelo: 0, slot: 0 })
+    const novo = (via: number, u: number, x: number, v: number) => carros.push({ via, u, x, v, v0: v, x0: x, passou: false, bateu: 0, vx: 0, y: 0, vy: 0, giro: 0, vgiro: 0, caido: 0, modelo: 0, slot: 0, sai: false, morto: false })
     if (rede) {
       const ruas = M.vias.map((_, vi) => vi).filter((vi) => M.vias[vi].tipo === "rua" && M.vias[vi].rede!.tipo !== "terra" && M.vias[vi].L > 60)
       let sem = 31; const r = () => ((sem = (sem * 16807) % 2147483647) / 2147483647)
-      for (let i = 0; i < 120; i++) { const vi = ruas[Math.floor(r() * ruas.length)], VV = M.vias[vi]; novo(vi, r() * VV.L, 2.4 + r() * 1.6, 11 + r() * 12) }
+      // (ep. 8, 23/12) no mapa-disco a cidade inteira tem 200 carros (CARROS_CIDADE), espalhados igual
+      const total = "disco" in M ? CARROS_CIDADE : 120
+      for (let i = 0; i < total; i++) { const vi = ruas[Math.floor(r() * ruas.length)], VV = M.vias[vi]; novo(vi, r() * VV.L, 2.4 + r() * 1.6, 11 + r() * 12) }
     } else circuitos.forEach((C) => {
       const vi = M.vias.indexOf(C)
       const q = Math.max(8, Math.round(C.L / 240))
@@ -5096,12 +5111,13 @@ function CenaBase({
     return { carros, malhas }
   }), [M, circuitos])
   // teste: a Kombi logo atrás de um carro do trânsito, mais rápida (bate)
+  // (ep. 8) nos atalhos (fora do lu2ca.art): o teste dos 200 carros derruba um no build também
   useEffect(() => {
-    if (process.env.NODE_ENV === "production") return
+    if (!atalhosLiberados()) return
     const w = window as unknown as Record<string, unknown>
     w.__bater = () => {
       const j = jogo.current
-      const c = trafego.carros.find((x) => x.via === j.via && x.caido <= 0)
+      const c = trafego.carros.find((x) => x.via === j.via && x.caido <= 0 && !x.morto)
       if (!c) return false
       const L = M.vias[j.via].L
       j.u = (c.u - 7 + L) % L; j.x = c.x; j.v = c.v + 14; j.encaixar = true
@@ -5109,6 +5125,29 @@ function CenaBase({
     }
     return () => { delete w.__bater }
   }, [trafego, jogo, M])
+  // (ep. 8, os 200 carros) a conta só corre no mapa-disco com a história na cidade; o save diz
+  // quantos sobraram e o trânsito acerta quem está fora de vez (recarregar, link de teste, save novo)
+  const carrosConta = carrosVivos != null
+  const carrosContaRef = useRef(carrosConta)
+  useEffect(() => {
+    carrosContaRef.current = carrosConta
+    const fora = carrosConta ? Math.max(0, trafego.carros.length - (carrosVivos ?? trafego.carros.length)) : 0
+    let n = 0
+    for (const c of trafego.carros) if (c.morto || c.sai) n++
+    // faltou tirar: os primeiros que estão rodando saem (a matriz zera agora; o passo nem olha mais)
+    for (const c of trafego.carros) {
+      if (n >= fora) break
+      if (c.morto || c.sai) continue
+      c.morto = true; n++
+      for (const m of trafego.malhas[c.modelo]) { m.setMatrixAt(c.slot, MATRIZ_ZERO); m.instanceMatrix.needsUpdate = true }
+    }
+    // sobrou gente fora (save novo, outro link): volta a rodar (o passo põe no lugar)
+    for (const c of trafego.carros) {
+      if (n <= fora) break
+      if (!c.morto) continue
+      c.morto = false; c.sai = false; c.caido = 0; c.y = 0; c.vy = 0; c.vx = 0; c.giro = 0; c.x = c.x0; c.v = c.v0; n--
+    }
+  }, [trafego, carrosConta, carrosVivos])
 
   // ── os carros brancos do Núcleo (a caça) ──
   const caca = useMemo(() => {
@@ -6678,6 +6717,8 @@ function CenaBase({
     const car0 = carro.current!.position
     for (let i = 0; i < tr.carros.length; i++) {
       const c = tr.carros[i]
+      // (ep. 8) derrubado de vez: fora da cidade (a matriz já zerada), nem conta
+      if (c.morto) continue
       let CV = M.vias[c.via]
       // no mapa novo: quem vem na outra mão da MESMA rua também conta (contramão)
       const par = V.rede?.par === c.via
@@ -6694,7 +6735,7 @@ function CenaBase({
           c.u -= CV.L; c.via = prox; CV = M.vias[prox]; c.u = Math.min(c.u, CV.L - 1)
         }
         // longe demais de você: renasce numa rua por perto (a cidade tem gente perto de você sempre)
-        if ((i + Math.floor(j.tempo * 10)) % 40 === 0) {
+        if (!c.sai && (i + Math.floor(j.tempo * 10)) % 40 === 0) {
           const k = Math.min(CV.n - 1, Math.floor(c.u / PASSO))
           if (Math.hypot(CV.px[k] - car0.x, CV.pz[k] - car0.z) > 650) {
             for (let t = 0; t < 30; t++) {
@@ -6721,6 +6762,8 @@ function CenaBase({
         if (c.y === 0) { c.vy = Math.abs(c.vy) * ATROPELO.quique; c.vgiro *= ATROPELO.quiqueGiro }
         c.giro += c.vgiro * dt
         c.v *= Math.exp(-dt * ATROPELO.freioFrente)
+        // (ep. 8) o que saiu da conta cai e some de vez
+        if (c.caido <= 0 && c.sai) { c.morto = true; for (const m of tr.malhas[c.modelo]) m.setMatrixAt(c.slot, MATRIZ_ZERO); continue }
         if (c.caido <= 0) { c.x = c.x0; c.y = 0; c.vy = 0; c.vx = 0; c.giro = 0; c.v = c.v0; c.u = rede ? Math.random() * CV.L : (c.u + CV.L * 0.5) % CV.L }
       }
       if (aqui && c.caido <= 0 && Math.abs(d) < 3.6 && Math.abs(cx - j.x) < 1.85 && !j.ar && c.bateu <= 0 && !j.hyper) {
@@ -6728,6 +6771,9 @@ function CenaBase({
         // (os números em estrada/atropelo.ts: os robôs do deserto voam igual)
         c.bateu = 1
         c.caido = ATROPELO.fora
+        // (ep. 8, os 200 carros) na história, o derrubado sai da conta e não volta
+        // (no hyperlapse nem chega aqui: a colisão fica desligada, o !j.hyper ali em cima)
+        if (carrosContaRef.current) { c.sai = true; evs.current?.carro?.() }
         const lado = Math.sign(cx - j.x) || (Math.random() < 0.5 ? -1 : 1)
         // de frente (contramão) a batida é mais forte
         const forca = forcaAtropelo(j.v + (par ? c.v : -c.v))

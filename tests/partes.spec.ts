@@ -58,3 +58,26 @@ for (const [parte, fase] of PARTES) {
     expect(erros).toEqual([])
   })
 }
+
+// (ep. 8, os 200 carros) ?parte=carros.poucos: sobram 12 carros na cidade. O contador
+// aparece embaixo da água; derrubar um (o atalho __bater) tira da conta e vai pro save
+test("os 200 carros: o contador e um carro derrubado que sai de vez", async ({ page }) => {
+  const erros: string[] = []
+  page.on("pageerror", (e) => erros.push(e.message))
+  await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
+  await page.goto("/linha?mapa=disco&parte=carros.poucos")
+  const entrar = page.locator(".l-btn-entrar")
+  await expect(entrar).toBeVisible({ timeout: 60_000 })
+  await entrar.click()
+  const conta = page.locator(".l-carros-conta")
+  await expect(conta).toHaveText("carros: 12", { timeout: 60_000 })
+  expect((await saveDoJogo(page)).disco.carros).toBe(12)
+  // a Kombi logo atrás de um carro, mais rápida: bate (repete até a batida pegar)
+  await expect(async () => {
+    await page.evaluate(() => (window as unknown as { __bater?: () => boolean }).__bater?.())
+    await expect(conta).toHaveText("carros: 11", { timeout: 2_000 })
+  }).toPass({ timeout: 45_000 })
+  await expect.poll(async () => (await saveDoJogo(page)).disco.carros, { timeout: 10_000 }).toBe(11)
+  await page.screenshot({ path: "test-results/carros-poucos.png" })
+  expect(erros).toEqual([])
+})

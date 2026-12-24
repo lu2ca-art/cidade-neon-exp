@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "carros.poucos",
+    nome: "Os 200 carros: cada um que você derruba sai de vez",
+    data: "2026-12-24",
+    hora: "22:30",
+    tarefa: "ep. 8",
+    olhar: "A cidade agora tem 200 carros no total. Embaixo do número da água aparece \"carros: 12\" (neste link sobram 12). Bata num carro: ele voa, cai e some de vez, e a conta desce. No hyperlapse a Kombi atravessa e não conta. Ao zerar, por enquanto só fica guardado no save.",
+    perguntas: ["Quando chegar a zero, o que acontece? (hoje só fica guardado)", "O contador embaixo da água está bom, ou prefere em outro lugar ou só aparecer quando a conta muda?", "Os carros que ainda não caíram continuam aparecendo perto de você aonde você for (como antes). Está certo, ou a cidade devia ir ficando vazia de verdade, cada carro na rua dele?"],
+    mais: [{ parte: "livre", nome: "A cidade com os 200" }],
+  },
+  {
     parte: "hyperlapse",
     nome: "Grind: a viga do metrô e as hastes curvas viraram trilho",
     data: "2026-12-24",

@@ -143,6 +143,10 @@ export interface HistoriaDisco {
   capturaFinal?: true
   // (16/11) os instrumentos que as missões deram e foram tomados na entrega (o preço da traição)
   instrumentosTomados?: InstrumentoId[]
+  // (ep. 8, 23/12: os 200 carros) quantos carros da cidade sobraram (sem o campo: os 200).
+  // Cada um que a Kombi derruba sai de vez (disco/carrosCidade.ts); zerou: carrosZerados
+  carros?: number
+  carrosZerados?: true
 }
 
 // (A8) o que o metrô tira dele: fica no save de uma vez (puras, o C2 e a page.tsx chamam)

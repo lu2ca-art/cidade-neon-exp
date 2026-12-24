@@ -8,6 +8,7 @@
 // versão anterior), a Kombi pra rodar a cidade quando quiser, e os níveis
 // liberando coisa nova aos poucos.
 
+import { contaCarros, derrubarCarro } from "./disco/carrosCidade"
 import { registrarRacha } from "./disco/corredores"
 import { placarComCorrida, type ResultadoRua } from "./disco/corridaRua"
 import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
@@ -2367,6 +2368,8 @@ export default function LinhaPage() {
     if (e === "perseguicao" && !finalAgora && !cena && !oficinaTela && !recompensa && podePerseguir(h, saveRef.current.popularidade ?? 0)) setSave((s) => comHistoria(s, perseguir))
     // (T27) a Kombi quebrada espera na oficina: chegou lá, o mecânico cobra o conserto (em água)
     if (e === "chao:oficina" && quebrada(h) && !cena && !oficinaTela) { setAoVivo(null); setOficinaTela("conserto") }
+    // (ep. 8, os 200 carros) a Kombi derrubou um carro da cidade: sai da conta de vez (zerou: fica registrado)
+    if (e === "carro") { if (contaCarros(h)) setSave((s) => comHistoria(s, derrubarCarro)); return }
     // (23/12) a Kombi entrou no chafariz tóxico e quebrou (chuva/chuva.ts): salva e avisa no notch
     if (e === "enferrujou" && !enferrujada(h)) {
       setSave((s) => comHistoria(s, enferrujar))

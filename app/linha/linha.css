@@ -2342,6 +2342,8 @@ button.l-mapa-mini { position: absolute; z-index: 6; right: 10px; top: calc(66px
 /* (disco) a água: a gota no lugar do anel */
 /* (LU2CA 20/10) o ícone da água é furta-cor: iridescente, a cor corre por ele */
 .l-aneis.is-agua { border-color: rgba(200, 160, 255, 0.5); }
+/* (ep. 8, os 200 carros) a conta dos carros da cidade: pendurada embaixo da água, discreta */
+.l-aneis .l-carros-conta { position: absolute; top: calc(100% + 4px); right: 4px; opacity: 0.6; font: 700 9px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.08em; color: #cfd8ff; white-space: nowrap; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
 .l-aneis.is-agua i { width: 11px; height: 14px; border: 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; clip-path: polygon(50% 0, 100% 62%, 100% 100%, 0 100%, 0 62%); background: conic-gradient(from 0deg, #4fc3ff, #b38cff, #ff3fb0, #ffc857, #5dffa0, #4fc3ff); box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); animation: l-furta 3s linear infinite; }
 @keyframes l-furta { to { filter: hue-rotate(360deg) } }
 
