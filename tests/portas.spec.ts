@@ -124,6 +124,11 @@ test("a feira segue a sequência dos episódios: ep. 2, depois o 3, o 4 e o 5 ju
   let fim: HistoriaDisco = CARREIRA
   for (const id of IDS13) if (id !== "final") fim = abrirPorta(fim, id)
   expect(disponiveis(fim)).toEqual(["final"])
+  // (24/12, o dono: nada trancado) o final não pede o segredo nem a livre:
+  // quem não achou o fliperama nem fez o Xeriff chega ao final do mesmo jeito
+  let semSegredo: HistoriaDisco = CARREIRA
+  for (const id of IDS13) if (id !== "final" && id !== "notti" && id !== "xeriff") semSegredo = abrirPorta(semSegredo, id)
+  expect(disponiveis(semSegredo)).toContain("final")
 })
 
 test("save antigo: a faixa feita conta e a missão pegada era a faixa", () => {

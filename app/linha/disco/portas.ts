@@ -302,7 +302,7 @@ export const MISSOES13: Record<MissaoId, Missao13> = {
     jogo: p("convocar o povo", "decidido", { como: { t: "final" }, tarefa: "T29" }),
     // (09/11) as missões dos 9 episódios, sem o Xeriff (livre). Só missões: os marcos
     // (a fuga, o show) o save antigo não tem, e quem joga agora já passa por eles
-    abre: ["mundo-depois"], recompensa: { guitar: null, batida: null, neon: 0, instrumento: null }, requer: ["dbee", "oficina", "notti", "quadra", "mubarak", "tony", "drew", "tuneis", "ella", "nizzy", "lu2ca"],
+    abre: ["mundo-depois"], recompensa: { guitar: null, batida: null, neon: 0, instrumento: null }, requer: ["dbee", "oficina", "quadra", "mubarak", "tony", "drew", "tuneis", "ella", "nizzy", "lu2ca"],
   },
 }
 export const IDS13 = Object.keys(MISSOES13) as MissaoId[]
