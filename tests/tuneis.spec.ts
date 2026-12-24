@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
-import { BOCA, QUADRA, chaoEm, fundoBoca, naBoca } from "../app/linha/estrada/chao"
-import { CHAO_LUGARES } from "../app/linha/disco/historia"
+import { BOCA, BOCA_SUBURBIO, QUADRA, chaoEm, fundoBoca, naBoca } from "../app/linha/estrada/chao"
+import { CHAO_LUGARES, LAGO, bocaDoLago } from "../app/linha/disco/historia"
 import { MISSOES13 } from "../app/linha/disco/portas"
 import { PARADA_PADRAO_S, saidaDoTunel, voltaDasTrincheiras } from "../app/linha/disco/tuneis"
 
@@ -14,19 +14,34 @@ test.use({ launchOptions: { executablePath: process.env.CHROME_PATH || undefined
 
 test("T57: a rampa é o chão mesmo (a física desce junto) e a quadra é plana", () => {
   const no = (s: number) => [BOCA.x + BOCA.ax * s, BOCA.z + BOCA.az * s] as const
-  // lá em cima, a rampa ainda não desceu; lá embaixo, desceu o fundo inteiro
-  expect(fundoBoca(...no(-BOCA.comp - 1))).toBe(0)
-  expect(fundoBoca(...no(-2))).toBeCloseTo(BOCA.fundo, 1)
-  // descendo sempre (sem degrau)
-  let antes = chaoEm(...no(-BOCA.comp)), pior = 0
-  for (let s = -BOCA.comp + 1; s <= -BOCA.plano; s++) { const h = chaoEm(...no(s)); pior = Math.max(pior, antes - h); expect(h).toBeLessThanOrEqual(antes + 0.3); antes = h }
-  expect(pior).toBeLessThan(0.5) // no máximo 0,5 m por metro: a Kombi desce rodando
-  // a porta só vale lá embaixo, dentro da vala
-  expect(naBoca(...no(-3))).toBe(true)
-  expect(naBoca(...no(-BOCA.comp + 2))).toBe(false)
-  expect(naBoca(BOCA.x + BOCA.az * 20, BOCA.z - BOCA.ax * 20)).toBe(false)
-  // o ponto da missão dos túneis é a porta
-  expect(CHAO_LUGARES.tuneis.x).toBe(BOCA.x)
+  // (c80a890, 21/12) a boca do subúrbio saiu (BOCA_SUBURBIO = false): os túneis entram pelo cano da boca
+  // principal do lago seco. A rampa do subúrbio só é conferida se ela voltar
+  if (BOCA_SUBURBIO) {
+    // lá em cima, a rampa ainda não desceu; lá embaixo, desceu o fundo inteiro
+    expect(fundoBoca(...no(-BOCA.comp - 1))).toBe(0)
+    expect(fundoBoca(...no(-2))).toBeCloseTo(BOCA.fundo, 1)
+    // descendo sempre (sem degrau)
+    let antes = chaoEm(...no(-BOCA.comp)), pior = 0
+    for (let s = -BOCA.comp + 1; s <= -BOCA.plano; s++) { const h = chaoEm(...no(s)); pior = Math.max(pior, antes - h); expect(h).toBeLessThanOrEqual(antes + 0.3); antes = h }
+    expect(pior).toBeLessThan(0.5) // no máximo 0,5 m por metro: a Kombi desce rodando
+    // a porta só vale lá embaixo, dentro da vala
+    expect(naBoca(...no(-3))).toBe(true)
+    expect(naBoca(...no(-BOCA.comp + 2))).toBe(false)
+    expect(naBoca(BOCA.x + BOCA.az * 20, BOCA.z - BOCA.ax * 20)).toBe(false)
+    // o ponto da missão dos túneis é a porta
+    expect(CHAO_LUGARES.tuneis.x).toBe(BOCA.x)
+  } else {
+    const b = bocaDoLago(LAGO.bocas.principal)
+    const na = (s: number) => [b.x + b.ax * s, b.z + b.az * s] as const // s < 0: no patamar, na frente do cano
+    // o patamar inteiro na frente do cano e o cano por dentro valem; longe dele, não
+    expect(naBoca(...na(-8))).toBe(true)
+    expect(naBoca(...na(-(LAGO.bocas.patamar - 2)))).toBe(true)
+    expect(naBoca(...na(-(LAGO.bocas.patamar + 20)))).toBe(false)
+    expect(naBoca(b.x + b.az * 60, b.z - b.ax * 60)).toBe(false)
+    // o ponto da missão dos túneis é a frente da boca principal
+    expect(Math.hypot(CHAO_LUGARES.tuneis.x - b.x, CHAO_LUGARES.tuneis.z - b.z)).toBeLessThan(LAGO.bocas.patamar)
+    expect(naBoca(CHAO_LUGARES.tuneis.x, CHAO_LUGARES.tuneis.z)).toBe(true)
+  }
   // a quadra: o chão é o piso (plano) e a volta dele assenta sem degrau
   const h0 = chaoEm(QUADRA.x, QUADRA.z)
   for (const [a, b] of [[8, 14], [-8, -14], [8, -14], [0, 0]]) expect(chaoEm(QUADRA.x + a * Math.cos(QUADRA.rot) + b * Math.sin(QUADRA.rot), QUADRA.z - a * Math.sin(QUADRA.rot) + b * Math.cos(QUADRA.rot))).toBeCloseTo(h0, 3)
@@ -34,12 +49,17 @@ test("T57: a rampa é o chão mesmo (a física desce junto) e a quadra é plana"
   expect(MISSOES13.tuneis.jogo.como).toEqual({ t: "trincheiras" })
   expect(voltaDasTrincheiras("?mapa=disco&de=tuneis&corrida=1")).toEqual({ corrida: true })
   expect(voltaDasTrincheiras("?mapa=disco")).toBeNull()
-  // (30/10) a Kombi fica parada na porta, de frente pra ela (lá embaixo, na vala, fora do túnel)
+  // (30/10) a Kombi fica parada na porta, de frente pra ela (no subúrbio: lá embaixo, na vala; no lago: no patamar do cano)
   const sd = saidaDoTunel()
-  expect(PARADA_PADRAO_S).toBeLessThan(0)
   expect(naBoca(sd.x, sd.z)).toBe(true)
-  expect(fundoBoca(sd.x, sd.z)).toBeGreaterThan(BOCA.fundo * 0.8)
-  expect(Math.sin(sd.rumo) * BOCA.ax + Math.cos(sd.rumo) * BOCA.az).toBeCloseTo(1, 5)
+  if (BOCA_SUBURBIO) {
+    expect(PARADA_PADRAO_S).toBeLessThan(0)
+    expect(fundoBoca(sd.x, sd.z)).toBeGreaterThan(BOCA.fundo * 0.8)
+    expect(Math.sin(sd.rumo) * BOCA.ax + Math.cos(sd.rumo) * BOCA.az).toBeCloseTo(1, 5)
+  } else {
+    const b = bocaDoLago(LAGO.bocas.principal)
+    expect(Math.sin(sd.rumo) * b.ax + Math.cos(sd.rumo) * b.az).toBeCloseTo(1, 5)
+  }
 })
 
 // (0adba61, 05/11) a introdução da missão no mundo: toca em "bora" assim que ela aparece (ela some sozinha se a Kombi andar)
@@ -83,11 +103,14 @@ test("entrar na boca do túnel leva às trincheiras dentro do jogo; a Kombi fica
   await page.waitForTimeout(800)
   await expect(page.locator(".tr-raiz")).toHaveCount(0)
   // sai da frente da porta (longe, a mais de 80 m) e volta: aí sim a chegada dispara e desce
-  const s0 = -BOCA.comp - 110
-  await page.evaluate(([x, z]) => { const j = (window as unknown as { __jogo: { wx: number; wz: number; v: number; ar: boolean } }).__jogo; j.wx = x; j.wz = z; j.v = 0; j.ar = false }, [BOCA.x + BOCA.ax * s0, BOCA.z + BOCA.az * s0])
+  // (c80a890, 21/12) sem a boca do subúrbio, a boca é o cano principal do lago seco (s < 0: no patamar, na frente dele)
+  const bl = bocaDoLago(LAGO.bocas.principal)
+  const ponto = (s: number) => (BOCA_SUBURBIO ? [BOCA.x + BOCA.ax * s, BOCA.z + BOCA.az * s] : [bl.x + bl.ax * s, bl.z + bl.az * s]) as [number, number]
+  const [lx, lz] = ponto(BOCA_SUBURBIO ? -BOCA.comp - 110 : -(LAGO.bocas.patamar + 110))
+  await page.evaluate(([x, z]) => { const j = (window as unknown as { __jogo: { wx: number; wz: number; v: number; ar: boolean } }).__jogo; j.wx = x; j.wz = z; j.v = 0; j.ar = false }, [lx, lz])
   await page.waitForTimeout(600)
-  // desce a rampa: a Kombi vai pro fundo (a física pisa na vala) e a porta leva às trincheiras
-  const s = -BOCA.plano + 1, fx = BOCA.x + BOCA.ax * s, fz = BOCA.z + BOCA.az * s
+  // na porta (no subúrbio, lá embaixo na vala; no lago, no patamar do cano): a porta leva às trincheiras
+  const [fx, fz] = ponto(BOCA_SUBURBIO ? -BOCA.plano + 1 : -8)
   await page.evaluate(([x, z]) => { const j = (window as unknown as { __jogo: { wx: number; wz: number; v: number; ar: boolean } }).__jogo; j.wx = x; j.wz = z; j.v = 0; j.ar = false }, [fx, fz])
   // (0adba61, 05/11) nenhum jogo surge do nada: a pessoa que pede fala o porquê, e o "bora" começa
   await bora(page)
@@ -133,7 +156,8 @@ test("T63: ?parte=missao.tuneis.trincheiras começa lá embaixo; uma volta intei
   // (T64, 31/10) a missão dos túneis tem 2 peças: o grafite (arte) e depois a corrida (jogo); a volta só conta como "jogo" quando a
   // arte já está feita. Por isso o link é .jogo (a arte já feita) + &descer=tuneis (desce direto), não .trincheiras.
   // ?auto&veiculo=patins: as trincheiras largam direto e o piloto automático corre a volta
-  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis.jogo&descer=tuneis&auto&veiculo=patins&medir", true)
+  // (23/12) &voltas=1: a corrida de verdade tem 100 voltas (21/12, o dono); o teste corre uma (atalho só fora da produção)
+  const erros = await abrir(page, "/linha?mapa=disco&parte=missao.tuneis.jogo&descer=tuneis&auto&veiculo=patins&voltas=1&medir", true)
   await bora(page) // (0adba61, 05/11) a introdução da missão antes do jogo
   await expect(page.locator(".tr-raiz.is-jogo")).toBeVisible({ timeout: 60_000 })
   expect(new URL(page.url()).pathname).toBe("/linha")

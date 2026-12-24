@@ -69,6 +69,7 @@ import { SalaMultiverso } from "../brisa/SalaMultiverso"
 import { HyperTunel } from "./HyperTunel"
 import { PortaisParede } from "./PortaisParede"
 import { DRIFT } from "./drift"
+import { atalhosLiberados } from "../../teste/atalhos"
 
 const NEVOA = "#1a0f24"
 const NEVOA_LONGE = 340 // a névoa fecha aqui
@@ -499,6 +500,8 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
     const motosAqui = !!noJogo?.motos || q.has("motos")
     const v = lerVeiculo(q, motosAqui)
     /* eslint-disable react-hooks/set-state-in-effect -- lê a URL uma vez, no cliente */
+    // (23/12) só fora da produção, pros testes: ?voltas=N encurta a corrida (a de verdade tem CORRIDA.voltas = 100)
+    const vq = Number(q.get("voltas")); if (vq >= 1 && atalhosLiberados()) CORRIDA.voltas = Math.floor(vq)
     if (q.has("auto")) setAuto(true)
     if (q.has("parede")) setParede(true)
     if (q.has("motos")) setMotos(true)
