@@ -28,6 +28,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "oficina",
+    nome: "A oficina dos vícios (ep. 2)",
+    data: "2026-12-24",
+    hora: "02:02",
+    tarefa: "ep. 2",
+    olhar: "Chegue na oficina e olhe a fachada: à esquerda da porta, o neon CASSINO com o segundo S queimado e 3 caça-níqueis acesos na calçada; à direita, a BOATE rosa, com a porta roxa e a corda vermelha. O neon pisca de vez em quando (lugar falido). Só enfeite: nada se toca.",
+    perguntas: ["O cassino/boate do jeito que imaginou?", "Quer gente na porta? Quantos?", "As máquinas devem chamar o jogador (som/luz) quando ele passa?"],
+  },
+  {
     parte: "metro.segredo",
     nome: "Metrô e violão viraram easter egg",
     data: "2026-12-24",
