@@ -49,7 +49,7 @@ export function MapaFoco({ historia, missaoAtiva, onAceitar, onFechar }: {
         <div className="l-foco-prop">
           <section className="l-prop l-jornal" style={{ ["--cor" as string]: "#ff2436" }} aria-label="o jornal da cidade">
             <div className="l-prop-scan" aria-hidden="true" />
-            <header><small>o jornal da cidade</small><b>suburbandas</b><span>procurados pelo Núcleo · entregue e ganhe</span></header>
+            <header><small>o jornal da cidade</small><b>suburbandas</b><span>procurados pelo Núcleo · ordem do Raztro · entregue e ganhe</span></header>
             <ol>
               {procurados.map((x) => (
                 <li key={x.id} style={{ ["--cor" as string]: x.cor }}>

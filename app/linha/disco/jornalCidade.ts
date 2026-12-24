@@ -13,16 +13,26 @@ import { MISSOES13, disponiveis, feita13, normalizarMissao, type MissaoId } from
 
 export interface Procurado { id: MissaoId | "lu2ca-guia"; nome: string; crime: string; recompensa: string; cor: string; rascunho: boolean }
 
-// quem é caçado em cada missão é quem PEDE a missão (MISSOES13[id].quem)
+// quem é caçado em cada missão é quem PEDE a missão (MISSOES13[id].quem). (23/12, o dono) o crime
+// sai do lugar e da campanha da música; e pro Raztro todo crime é barulho (bíblia §18: música, dança,
+// carro veloz, até agradar os olhos, porque quem se alegra faz barulho). SUGESTÃO do Claude.
 const CRIMES: Partial<Record<MissaoId, { crime: string; rascunho: boolean }>> = {
-  oficina: { crime: "manter aberto um lugar onde ainda tem gente se encontrando de verdade", rascunho: true },
-  quadra: { crime: "jogar bola na quadra sem nenhuma tela olhando", rascunho: true },
-  mubarak: { crime: "cantar num bairro sem sinal, pra quem quisesse ouvir", rascunho: true },
-  tony: { crime: "vender comida plantada na terra", rascunho: true },
-  drew: { crime: "pintar parede sem pedir pra máquina", rascunho: true },
-  ella: { crime: "lembrar do ontem em voz alta", rascunho: true },
-  nizzy: { crime: "dar volta na pista só pelo prazer do flow", rascunho: true },
-  xeriff: { crime: "largar a farda e sintonizar a rádio proibida", rascunho: true },
+  // ep. 2 · a oficina dos vícios (DopaminA: prazer instantâneo)
+  oficina: { crime: "manter acesa uma casa de vícios barulhenta e montar motor com o lixo que devia ir pro espaço", rascunho: true },
+  // ep. 3 · o ginásio (Copo Americano: o quarto vazio, a ressaca)
+  quadra: { crime: "quicar bola de madrugada e samplear o barulho do mundo pra espantar a ressaca", rascunho: true },
+  // ep. 4 · os rachas e a loja de discos (Ojalá: amor de carnaval)
+  mubarak: { crime: "cantar amor em espanhol nos rachas, alto feito carnaval", rascunho: true },
+  // ep. 5 · a feira (Swav: a massificação do eu)
+  tony: { crime: "gritar preço na feira e vender um sabor que não é igual pra todo mundo", rascunho: true },
+  // ep. 6 · a casa do Drew (Sexta-Feira: aceita e dança)
+  drew: { crime: "pintar cor nos muros e dançar sozinho na sexta", rascunho: true },
+  // ep. 7 · a galeria (Sabe Ontem?: o escuro, a persistência)
+  ella: { crime: "mostrar quadro que alegra os olhos. e quem se alegra faz barulho", rascunho: true },
+  // ep. 8 · os túneis (Rollercoaster: a vida em ciclo)
+  nizzy: { crime: "dar 100 voltas nos túneis no flow, roncando motor", rascunho: true },
+  // livre · o ex-policial
+  xeriff: { crime: "largar a farda da patrulha do silêncio e sintonizar a rádio proibida", rascunho: true },
 }
 // (do dono, dossiê ep. 1) a guia: não pode ser entregue, mas o cartaz corre a cidade
 const LU2CA: Procurado = { id: "lu2ca-guia", nome: "LU2CA", crime: "cantar pelo deserto e pelos túneis, apostar corrida na cidade, fugir da patrulha do silêncio", recompensa: "1.000 a 10.000 Água$", cor: "#e0ff4f", rascunho: false }

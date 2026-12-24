@@ -15,31 +15,32 @@ import { CHAO_LUGARES, type HistoriaDisco, type LugarChao } from "./historia"
 import { MISSOES13, type MissaoId } from "./portas"
 
 // ═══ O QUE O DONO ESCREVE (RASCUNHO, tudo) ═══
-// - ano: o ano de criação do lugar. RASCUNHO: contado a partir da bíblia (o Criador
-//   deixou o Núcleo ligado há 200 anos); troque pelo ano de verdade.
+// - ano: o ano de criação do lugar. (23/12, o dono) os lugares são de 1844 até 2055 (bíblia §18:
+//   1844 é quando o ancestral do Raztro descobre que a paz precisa de silêncio; o Criador sai em 2026
+//   e volta 200 anos depois). Cada ano abaixo é SUGESTÃO do Claude dentro dessa faixa.
 // - conhecido: "conhecido por", tirado só do episodios.md e da bíblia (nada novo).
 // - assunto: o que se fala por lá. É a crítica da música, a "Chave" de cada faixa em
 //   campanhas-vol1.md, dita como conversa de rua.
 export interface TextoPropaganda { ano: string; conhecido: string; assunto: string }
 export const PROPAGANDA: Record<PistaId, TextoPropaganda> = {
   // ep. 1 · o bar (Nectar) · campanhas: tempo e liberdade, sonho de olhos abertos
-  nectar: { ano: "antes do Núcleo", conhecido: "o palco vazio faz tempo, a sinuca e os seis copos no balcão", assunto: "o tempo que a gente perde com culpa e vergonha, e a liberdade que brota no peito" },
+  nectar: { ano: "1922", conhecido: "o palco vazio faz tempo, a sinuca e os seis copos no balcão", assunto: "o tempo que a gente perde com culpa e vergonha, e a liberdade que brota no peito" },
   // ep. 2 · a oficina do Mubarak (DopaminA) · campanhas: o desconforto das recompensas fáceis
-  dopamina: { ano: "ano 12 do Núcleo", conhecido: "caça-níquel, a boate e motor montado com o que vem do lixão", assunto: "15 segundos de prazer, horas de vazio. ninguém joga uma ficha só" },
+  dopamina: { ano: "2026", conhecido: "caça-níquel, a boate e motor montado com o que vem do lixão", assunto: "15 segundos de prazer, horas de vazio. ninguém joga uma ficha só" },
   // ep. 3 · o ginásio (Copo Americano) · campanhas: ressaca, o vazio das manhãs
-  copo: { ano: "ano 40 do Núcleo", conhecido: "os beats sampleados do mundo, o basquete e o ping pong", assunto: "a ressaca de repetir o mesmo dia, e o despertar pra não repetir" },
+  copo: { ano: "1970", conhecido: "os beats sampleados do mundo, o basquete e o ping pong", assunto: "a ressaca de repetir o mesmo dia, e o despertar pra não repetir" },
   // ep. 4 · os rachas e a loja de discos (Ojalá) · campanhas: o amor viajante
-  ojala: { ano: "ano 87 do Núcleo", conhecido: "os rachas na cidade e os vinis da loja de discos", assunto: "um amor que passa feito vento. aceitar que tudo muda" },
+  ojala: { ano: "1983", conhecido: "os rachas na cidade e os vinis da loja de discos", assunto: "um amor que passa feito vento. aceitar que tudo muda" },
   // ep. 5 · a feira (Swav) · campanhas: a massificação do eu, a coragem de saltar
-  swav: { ano: "toda semana, desde sempre", conhecido: "a feira colorida de domingo, paga com a água rara do deserto", assunto: "todo mundo igual na fila do Núcleo. quem tem coragem de ser o próprio sabor?" },
+  swav: { ano: "1888", conhecido: "a feira colorida de domingo, paga com a água rara do deserto", assunto: "todo mundo igual na fila do Núcleo. quem tem coragem de ser o próprio sabor?" },
   // ep. 6 · a casa do Drew e os túneis (Sexta-Feira) · campanhas: a bateria social baixa
-  sexta: { ano: "ano 150 do Núcleo", conhecido: "o grafite nas paredes, a roupa e a corrida nos túneis", assunto: "o medo de ficar só numa multidão. a sexta é pra se reencontrar" },
+  sexta: { ano: "1999", conhecido: "o grafite nas paredes, a roupa e a corrida nos túneis", assunto: "o medo de ficar só numa multidão. a sexta é pra se reencontrar" },
   // ep. 7 · a casa-galeria da Ella (Sabe Ontem?) · campanhas: o medo do desconhecido
-  ontem: { ano: "ano 171 do Núcleo", conhecido: "a galeria proibida, os quadros guardados e as flores", assunto: "o medo de mostrar o que se faz, e a chance de surpreender" },
+  ontem: { ano: "2011", conhecido: "a galeria proibida, os quadros guardados e as flores", assunto: "o medo de mostrar o que se faz, e a chance de surpreender" },
   // ep. 8 · a estação e os túneis (Rollercoaster) · campanhas: a vida como ciclo
-  rollercoaster: { ano: "ano 3 do Núcleo", conhecido: "o metrô, o violão no trem e o flow das 100 voltas", assunto: "os altos e baixos. o velho que volta, e o recomeço" },
+  rollercoaster: { ano: "1844", conhecido: "o metrô, o violão no trem e o flow das 100 voltas", assunto: "os altos e baixos. o velho que volta, e o recomeço" },
   // ep. 9 · o palco do final (CHUVA) · campanhas: sensibilidade num mundo impermeável
-  chuva: { ano: "ano 200 do Núcleo", conhecido: "o racha, a Kombi desconhecida e o último show", assunto: "sentir num mundo impermeável. a planta que rompe o chão duro" },
+  chuva: { ano: "2055", conhecido: "o racha, a Kombi desconhecida e o último show", assunto: "sentir num mundo impermeável. a planta que rompe o chão duro" },
 }
 
 // ── o que o jogo deriva (sem texto novo) ──

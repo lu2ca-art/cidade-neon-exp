@@ -41,10 +41,10 @@ export const MESA: Cartao[] = [
     parte: "carreira.meio",
     nome: "O mapa novo: a propaganda dos lugares e o jornal dos procurados",
     data: "2026-12-23",
-    hora: "22:30",
+    hora: "23:30",
     tarefa: "propaganda",
     olhar: "Toque uma vez no minimapa: o resto da tela apaga e abre o menu dos lugares do lado. Toque num lugar: a propaganda dele em holograma (ano, conhecido por, o assunto de lá, o que tem na fase) e \"aceitar a missão\". No alto do menu, o SUBURBANDAS: os procurados de agora, o crime e a recompensa. Toque no mapa de novo: a cidade inteira. Andando pela cidade, os telões das avenidas alternam o jornal e a sua frase; perto de um lugar, a propaganda dele desce sozinha.",
-    perguntas: ["Os anos de cada lugar são rascunho meu: qual é o ano de verdade de cada um?", "Os crimes dos procurados (menos o seu e o da D-Bee) são rascunho meu: quer reescrever?", "A propaganda chegando (7 s no alto da tela) incomoda ou fica?", "O jornal nos telões: alternar com a sua frase, ou só jornal?"],
+    perguntas: ["Os anos (1844 a 2055) e os crimes são sugestão minha a partir do lugar e da campanha de cada música (pro Raztro todo crime é barulho): algum quer trocar?", "A propaganda chegando (7 s no alto da tela) incomoda ou fica?", "O jornal nos telões: alternar com a sua frase, ou só jornal?"],
     mais: [{ parte: "amigos", nome: "Com mais missões feitas" }],
   },
   {
