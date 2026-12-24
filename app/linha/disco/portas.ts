@@ -29,7 +29,7 @@ import type { ProvaId } from "../data"
 import type { HistoriaDisco, LugarChao } from "./historia"
 import { PAGA } from "../economia-rascunho"
 import { INSTRUMENTOS_ANCESTRAIS, type InstrumentoId } from "./instrumentos"
-import { episodioDaMissao, episodioDaMusica, missaoLiberada, musicasLiberadas, quemAbre, rotuloDoEpisodio, EPISODIOS } from "./episodios"
+import { episodioDaMissao, episodioDaMusica, missaoLiberada, musicasLiberadas, quemAbre, rotuloDoEpisodio, EPISODIOS, SEGREDOS } from "./episodios"
 
 export type MissaoId = "dbee" | "oficina" | "quadra" | "tuneis" | "drew" | "mubarak" | "xeriff" | "lu2ca" | "ella" | "notti" | "nizzy" | "tony" | "final"
 export type Situacao = "decidido" | "proposta" | "em aberto"
@@ -159,7 +159,7 @@ export const CONFIG13 = {
   // (T15–T25, T16, 28/10) o que fica TRANCADO até a porta da missão abrir. Só no
   // jogo com história (o mapa-disco) e antes do fim (fase "livre" abre tudo).
   // Tirar uma porta daqui = o lugar volta a ficar aberto desde o começo
-  trancar: ["ginasio", "radio-frequencias", "fliperama", "parque", "canteiros", "loja-discos"] as PortaId[],
+  trancar: ["ginasio", "radio-frequencias", "parque", "canteiros", "loja-discos"] as PortaId[], // (23/12) o fliperama é segredo: aberto
   // (T15, decidido 28/10) na missão do Drew a Kombi está no conserto: vai de
   // patins (o jetpack é o jato das costas) até a casa dele; a Kombi volta quando a porta abre
   kombiNoConserto: ["drew"] as MissaoId[],
@@ -472,7 +472,7 @@ export function sincronizar(h: HistoriaDisco, objetos: readonly string[]): Histo
 export function disponiveis(h: HistoriaDisco): MissaoId[] {
   return IDS13.filter((id) => {
     const m = MISSOES13[id]
-    if (m.prologo || feita13(h, id)) return false
+    if (m.prologo || SEGREDOS.includes(id) || feita13(h, id)) return false
     const seq = missaoLiberada(h, id)
     if (seq !== null) return seq
     return m.requer.every((r) => feita13(h, r))

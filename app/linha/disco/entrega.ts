@@ -29,8 +29,8 @@ export const ENTREGA_CFG = {
   // 1.000 e 2.000 conforme o personagem, pra tentar de verdade (a missão paga 120–150,
   // PAGA.missao). O cartão mostra este mesmo número (cartoes.ts, entregaDoEp).
   // Sem o LU2CA e a D-Bee: ver NUNCA_ENTREGAR. As chaves são as MISSÕES (portas.ts):
-  // "notti" é a do Mubarak (ep. 2), "mubarak" a da Nizzy (ep. 4), "nizzy" a do Notti (ep. 8)
-  agua: { quadra: 1000, notti: 2000, mubarak: 1400, tony: 1200, drew: 1600, ella: 1800, nizzy: 1300, xeriff: 1000 } as Partial<Record<MissaoId, number>>,
+  // "oficina" é a do Mubarak (ep. 2; até 23/12 era "notti", o fliperama), "mubarak" a da Nizzy (ep. 4), "nizzy" a do Notti (ep. 8)
+  agua: { quadra: 1000, oficina: 2000, mubarak: 1400, tony: 1200, drew: 1600, ella: 1800, nizzy: 1300, xeriff: 1000 } as Partial<Record<MissaoId, number>>,
   // (16/11, o dono) depois do resgate o botão some: entregou uma vez, nunca mais (podeEntregar)
   // o hack (s): as propagandas aparecendo, a visão turvando, o escuro antes do corredor
   hack: { invade: 6.5, turva: 2.2, escuro: 1.4, primeiraMs: 900, ultimaMs: 90, maxNaTela: 26 },
@@ -42,8 +42,9 @@ export const ENTREGA_CFG = {
 /** (16/11, o dono) nunca dão pra entregar: o LU2CA está sempre fazendo o show e a D-Bee
  *  é a guia da missão do jogo. Os outros podem */
 export const NUNCA_ENTREGAR: readonly MissaoId[] = ["lu2ca", "dbee"]
-/** quem dá pra entregar: as missões com uma pessoa no cartão (sem o prólogo, os túneis, o final, o LU2CA e a D-Bee) */
-export const ENTREGAVEIS = (Object.keys(ENTREGA_CFG.agua) as MissaoId[]).filter((id) => !MISSOES13[id].prologo && !NUNCA_ENTREGAR.includes(id))
+/** quem dá pra entregar: as missões com uma pessoa no cartão (sem os túneis, o final, o LU2CA e a D-Bee).
+ *  (23/12) a oficina é prólogo, mas é a missão do Mubarak desde que o fliperama saiu do ep. 2 */
+export const ENTREGAVEIS = (Object.keys(ENTREGA_CFG.agua) as MissaoId[]).filter((id) => (!MISSOES13[id].prologo || id === "oficina") && !NUNCA_ENTREGAR.includes(id))
 /** dá pra entregar agora? (16/11, o dono) só depois de completar a missão com aquele personagem:
  *  entrega quem já conhece. Não: quem não é entregável, quem está nas incubadoras e quem já foi
  *  entregue uma vez e resgatado (entreguesPagos guarda toda entrega feita) */
