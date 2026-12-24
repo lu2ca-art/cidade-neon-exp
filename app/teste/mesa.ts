@@ -48,12 +48,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "voo.livre",
-    nome: "O voo mais gostoso: o paredão de som preso na traseira, o bico leve e a câmera de cima",
+    nome: "O voo de avião de jogo: a seta gira o bico, a Kombi deita na curva e a câmera mostra o chão e o horizonte",
     data: "2026-12-24",
-    hora: "00:10",
+    hora: "00:40",
     tarefa: "voo-evolucao",
-    olhar: "Esta parte já vem com todas as melhorias. 1) AS CAIXAS: olhe a traseira da Kombi: agora tem um paredão de som de verdade preso no porta-malas, 6 caixas pretas (3 × 2) num suporte, cada uma com o cone grande e o agudo. Com o voo livre instalado elas ficam sempre lá. Segure o propulsor: os cones bombeiam no grave e as ondas saem das caixas pra trás e pra baixo, batem no chão e espalham. 2) O BICO: no ar, segure a seta pra cima (ou pra baixo) e solte: o bico sobe e desce macio, começa devagar, chega devagar e volta pro reto sem parada seca (o máximo ficou um pouco menor, ~34°). 3) A CÂMERA: suba alto com o propulsor e mire o bico pra cima: a câmera sobe junto e fica de cima e de trás, olhando a Kombi e o chão, nunca só o céu. Quanto mais alto e mais rápido, mais alta e mais longe ela fica. Pouse: ela volta pra câmera do chão devagar, sem pulo. O chute (o soco e o tremor) e o estrondo dos 340 m/s continuam.",
-    perguntas: ["As caixas na traseira têm cara de paredão de sound system? Quer maior, mais caixas ou outra cor nos cones?", "O bico ficou leve no ponto, ou agora está lento demais?", "Lá no alto dá pra ver o chão e o que acontece em volta? A câmera está alta ou longe demais (a Kombi some pequena)?", "A troca da câmera do chão pro voo (decolando e pousando) ficou suave?"],
+    olhar: "Esta parte já vem com todas as melhorias. 1) O SOM: as caixas e os feixes saíram (as caixas voltam como modelo 3D, já tem o lugar delas na traseira). Ficou só um brilho fraco embaixo da Kombi que pulsa no grave e, perto do chão (menos de 15 m), dois anéis de ar bem fracos que abrem e somem. 2) O BICO: no ar, a seta pra cima/baixo gira o bico devagar (como avião de jogo): segurou, vai subindo; soltou, ele fica e vai nivelando sozinho. A Kombi vai pra onde o bico aponta. 3) A CURVA: no ar, vire pros lados: a Kombi deita pra dentro da curva e a curva entra e sai macia. 4) O FOGUETE: o chute agora entra em um terço de segundo (forte e morrendo), não num tranco; o tremor ficou só no chute e no estrondo. 5) A CÂMERA: no ar ela fica atrás e acima, olhando ~22° pra baixo perto do chão e ~32° lá no alto: a Kombi, o chão e o horizonte juntos. Mais rápido, mais longe e com a lente mais aberta (até 78°, antes passava de 120°). Subindo ou mergulhando, o olhar vai junto. Na curva o horizonte deita um pouquinho.",
+    perguntas: ["O voo ficou com cara de avião de jogo (a seta gira o bico, a Kombi deita na curva)? Está lento ou rápido demais?", "Lá no alto dá pra ver a Kombi, o chão e o horizonte juntos? Quer a câmera mais de cima ou mais de trás?", "O brilho embaixo e os anéis de ar estão sutis no ponto, fortes ou fracos demais?"],
   },
   {
     parte: "lago.seco",
