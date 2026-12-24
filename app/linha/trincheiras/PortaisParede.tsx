@@ -16,6 +16,7 @@ import * as THREE from "three"
 import { BRISA, SONHO, acendeu } from "../brisa/brisa"
 import { MULTIVERSO, PORTAIS_FLASHBACK, registrarPortais } from "../brisa/multiverso"
 import { naVolta, type Pose } from "./corrida"
+import { naFluxo } from "./fluxo"
 import { HT } from "./HyperTunel"
 import { CURVA, MEIA, TETO } from "./mapa"
 
@@ -84,7 +85,7 @@ const hash = (x: number) => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453
 type Info = { tex: THREE.Texture; rect: THREE.Vector4; esc: THREE.Vector2 }
 
 /** distancia: o metro da volta do piloto; velocidade: m/s */
-export function PortaisParede({ distancia, velocidade }: { distancia: () => number; velocidade: () => number }) {
+export function PortaisParede({ distancia, velocidade, fluxo }: { distancia: () => number; velocidade: () => number; fluxo: () => boolean }) {
   const malhas = useRef<(THREE.Mesh | null)[]>([])
   const t = useRef(0)
   const dp = useRef<number | null>(null)
@@ -145,7 +146,7 @@ export function PortaisParede({ distancia, velocidade }: { distancia: () => numb
         // presos na parede em pé, de um lado ou do outro, numa altura sorteada
         const lado = hash(k * 3.17) < 0.5 ? -1 : 1
         const yc = CURVA + (hash(k * 4.41) - 0.5) * 4 // (23/12, o tubo) perto do meio da parede, onde ela fica em pé
-        naVolta(d + rel, 0, P)
+        if (fluxo()) naFluxo(d + rel, P); else naVolta(d + rel, 0, P)
         const w = Math.sqrt(Math.max(0, MEIA * MEIA - (Math.abs(yc - CURVA) + 2) ** 2)) - HT.folga - 0.08
         m.position.set(P.x + P.nx * lado * w, P.y + yc, P.z + P.nz * lado * w)
         tmp.z.set(-P.nx * lado, 0, -P.nz * lado) // olha pra dentro do túnel
