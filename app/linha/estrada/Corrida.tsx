@@ -87,6 +87,7 @@ import { guitarLivre } from "../disco/capsula"
 import { episodiosAbertos, luzDosEpisodios } from "../disco/episodios"
 import { MISSOES13, feita13, type MissaoId } from "../disco/portas"
 import { propagandaDoLugar, type Propaganda as PropagandaDados } from "../disco/propagandaLugares"
+import { manchetesDoJornal } from "../disco/jornalCidade"
 import { RachasCena, RachasHud, novoEstadoRacha, type EstadoRacha } from "../disco/Rachas"
 import { CorridaRuaCena, CorridaRuaHud } from "../disco/CorridaDeRua"
 import { CORRIDA_RUA_CFG, RUA, naVoltaRua, type PoseRua, type ResultadoRua } from "../disco/corridaRua"
@@ -720,6 +721,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const [propChegando, setPropChegando] = useState<PropagandaDados | null>(null)
   const historiaPropRef = useRef<HistoriaDisco | null>(null)
   useEffect(() => { historiaPropRef.current = historia ?? null }, [historia])
+  const jornalTxt = useMemo(() => manchetesDoJornal(historia).join("\n"), [historia])
   // (19/11, o dono) escolheu a missão na feira: o mapa abre com ela marcada
   const [missaoNoMapa, setMissaoNoMapa] = useState<MissaoId | null>(null)
   // os ANÉIS (17/10, mapa 2.0): cada 100 que você pega viram duas viagens
@@ -3151,7 +3153,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           onPointerLeave={(e) => { soltarLongo(e.pointerId); toques.current.delete(e.pointerId); atualizarToque() }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} />
+          <Cena tags={tagsArea} M={M} jogo={jogo} input={input} evs={evs} destinoRef={destinoRef} temTurbo={temTurbo} confeteRef={confeteRef} nivel={nivel} objetos={save.objetos} nLib={nLib} nLibRef={nLibRef} marcos={marcos} marcosRef={marcosRef} estacaoAlvo={alvo?.missao ?? null} corRadio={corRadio} pausado={pausado} cinemaRef={cinemaRef} limitadoRef={limitadoRef} cacadoRef={cacadoRef} dentroRef={dentroRef} discoRef={discoRef} disco={discoAgora.tocando} fonteRef={fonteRef} onTocaDiscos={abrirEstante} carona={levando ? levando : alohanNoMapa && /gin[aá]sio|quadra/i.test(marca?.nome ?? "") ? "ontem" : (alvo?.t === "entrega" && alvo.missao === "sexta") || (alvo?.t === "lugar" && !alvo.pegar && MISSOES[alvo.missao]?.carona) ? alvo.missao : null} lugarAlvoRef={lugarAlvoRef} vagaRef={vagaRef} camLugarRef={camLugarRef} lugarAlvoId={lugarDaMissao} cenaLugar={cenaLugar} segredoRef={segredoRef} aberturaRef={aberturaRef} celularRef={celularRef} combRef={combRef} horaRef={horaRef} abertos={abertos} paginaPerto={paginaPerto} camEntrada={camEntrada} climaRef={climaRef} regadas={regadas} passeio={passeio} respiroRef={respiroRef} marcaRef={marcaRef} floresAsf={floresAsf} viaApagada={viaApagada} missaoAtiva={missaoAtiva} faseHistoria={fase} alvoChao={alvoChao} missoesMapa={discoM ? mapaMissoes : null} veiculo={veiculo} temMoto={motoOk} corridaRua={corridaNoMapa} trancaPorta={trancaPortaMapa} semPaineis={!!historia && historia.fase !== "livre" && !(historia.mods ?? []).includes("solar")} holoRef={holoLigadoRef} jornalTxt={jornalTxt} />
           {linhaDisco && <Seguro nome="linha 9"><Linha9Fora linha={linhaDisco} escondeTrem={!!viagem9} /></Seguro>}
           {linhaDisco && viagem9 && <Seguro nome="linha 9 por dentro"><ViagemNaLinha9 linha={linhaDisco} viagem={viagem9.h} onChegou={chegou9} zerarEntrada={() => { input.current.espacoDesde = 0; input.current.propulsorBotao = false }} /></Seguro>}
           {discoM && <Seguro nome="rachas"><RachasCena M={discoM} jogo={jogo} estado={rachaRef} ativo={rachasOk} /></Seguro>}
@@ -4115,10 +4117,12 @@ function copiarPilares(c: { pilaresQ: { em: EmQuadras; m: Float32Array }; pilare
 
 function CenaBase({
   tags,
-  holoRef, M, jogo, input, evs, destinoRef, temTurbo, confeteRef, nivel, objetos, nLib, nLibRef, marcos, marcosRef, estacaoAlvo, corRadio, pausado, cinemaRef, limitadoRef, cacadoRef, dentroRef, discoRef, disco, carona, lugarAlvoRef, fonteRef, onTocaDiscos, vagaRef, camLugarRef, lugarAlvoId, cenaLugar, segredoRef, aberturaRef, celularRef, combRef, horaRef, abertos, paginaPerto, camEntrada, climaRef, regadas, passeio, respiroRef, marcaRef, floresAsf, viaApagada, missaoAtiva, faseHistoria = null, semPaineis = false, alvoChao = null, missoesMapa = null, veiculo = null, temMoto = false, corridaRua = false, trancaPorta,
+  holoRef, M, jogo, input, evs, destinoRef, temTurbo, confeteRef, nivel, objetos, nLib, nLibRef, marcos, marcosRef, estacaoAlvo, corRadio, pausado, cinemaRef, limitadoRef, cacadoRef, dentroRef, discoRef, disco, carona, lugarAlvoRef, fonteRef, jornalTxt, onTocaDiscos, vagaRef, camLugarRef, lugarAlvoId, cenaLugar, segredoRef, aberturaRef, celularRef, combRef, horaRef, abertos, paginaPerto, camEntrada, climaRef, regadas, passeio, respiroRef, marcaRef, floresAsf, viaApagada, missaoAtiva, faseHistoria = null, semPaineis = false, alvoChao = null, missoesMapa = null, veiculo = null, temMoto = false, corridaRua = false, trancaPorta,
 }: {
   // (08/11) o holo aberto (o ref estável do Corrida): os monumentos leem no quadro
   holoRef: React.RefObject<boolean>
+  // (23/12) o jornal da cidade nas placas: as manchetes, uma por linha
+  jornalTxt?: string
   // (T28) o veículo escolhido depois da perseguição (no lugar da Kombi)
   veiculo?: string | null
   alvoChao?: LugarChao | null
@@ -4945,8 +4949,12 @@ function CenaBase({
   useEffect(() => () => soltar(rastro), [rastro]) // (leveza A) dispose ao trocar/desmontar
   // ── os outdoors surrealistas (mapa novo): o chamado de cada missão perto
   // do lugar dela, e a frase do LU2CA nas vias rápidas ──
+  // (23/12, o dono) a feira dos bandidos vira o jornal da cidade nas placas: os telões das vias
+  // rápidas alternam os procurados de agora (o SUBURBANDAS) e a frase do LU2CA. A chave é o texto:
+  // as placas só remontam quando a feira muda, não a cada save
   const outdoors = useMemo<Outdoor[]>(() => {
     if (!("ligacoes" in M) || !M.onde) return []
+    const jornal = jornalTxt ? jornalTxt.split("\n") : []
     const CORES = ["#ff3fb0", "#2fe8ff", "#ffd84a", "#9b6bff", "#5dffa0", "#ff7a3d"]
     const l: Outdoor[] = []
     Object.values(MISSOES).forEach((ms, k) => {
@@ -4959,10 +4967,11 @@ function CenaBase({
     let g = 0
     M.vias.forEach((v, vi) => {
       if (g >= 8 || !v.rede?.ida || !["expressa", "avenida", "orla"].includes(v.rede.tipo) || v.L < 800) return
-      l.push({ via: vi, u: v.L * 0.35, lado: 1, frase: FRASE_GERAL, cor: CORES[(g + 3) % CORES.length], forma: g + 2 }); g++
+      const frase = jornal.length && g % 2 === 0 ? jornal[(g / 2) % jornal.length] : FRASE_GERAL
+      l.push({ via: vi, u: v.L * 0.35, lado: 1, frase, cor: CORES[(g + 3) % CORES.length], forma: g + 2 }); g++
     })
     return l
-  }, [M])
+  }, [M, jornalTxt])
   // ── orbs (todas as vias numa malha só) ──
   const orbs = useMemo(() => {
     const lista: { via: number; u: number; x: number; y: number }[] = []

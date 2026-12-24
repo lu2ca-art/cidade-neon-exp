@@ -55,3 +55,12 @@ html.cn-mapa-foco button.l-mapa-mini { z-index: 21; box-shadow: 0 0 0 2px #2fe8f
 .l-prop-chegando { position: absolute; z-index: 7; left: 50%; top: calc(14px + env(safe-area-inset-top)); width: min(360px, calc(100vw - 180px)); transform: translateX(-50%); pointer-events: none; animation: l-prop-sai 7s ease-in forwards; }
 @keyframes l-prop-sai { 0%, 88% { opacity: 1 } 100% { opacity: 0; transform: translateX(-50%) translateY(-12px) } }
 @media (max-width: 600px) { .l-prop-chegando { left: 12px; right: 146px; width: auto; transform: none; } @keyframes l-prop-sai { 0%, 88% { opacity: 1 } 100% { opacity: 0 } } }
+
+/* (23/12) o jornal da cidade no mapa: os procurados (disco/jornalCidade.ts) */
+.l-foco-menu button.is-jornal { border-style: dashed !important; }
+.l-foco-menu button.is-jornal b { font-family: "Arial Black", system-ui, sans-serif; letter-spacing: 0.02em; }
+.l-jornal ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.l-jornal li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--cor); background: rgba(255, 255, 255, 0.04); }
+.l-jornal li b { font: 900 15px/1.1 "Arial Black", system-ui, sans-serif; text-transform: uppercase; color: var(--cor); }
+.l-jornal li span { font: 600 12.5px/1.3 var(--font-geist-sans), system-ui, sans-serif; }
+.l-jornal li em { font: 700 11px var(--font-geist-mono), ui-monospace, monospace; font-style: normal; color: #ffd84a; }
