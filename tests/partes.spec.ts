@@ -77,11 +77,13 @@ test("os 200 carros: o contador e um carro derrubado que sai de vez", async ({ p
   // a Kombi logo atrás de um carro, mais rápida: bate (repete até a batida pegar)
   // (24/12) só bate de novo se a conta ainda está em 12: com a máquina lenta, a 2ª batida
   // pegava antes da tela atualizar e a conta caía pra 10 (o teste esperava 11 exato)
+  // (24/12) espera o atalho existir: antes da Corrida montar a 1ª chamada dava em nada
+  await expect.poll(() => page.evaluate(() => typeof (window as unknown as { __bater?: unknown }).__bater), { timeout: 60_000 }).toBe("function")
   const n = async () => Number((await conta.textContent())?.replace(/\D/g, "") || "12")
   await expect(async () => {
     if ((await n()) === 12) await page.evaluate(() => (window as unknown as { __bater?: () => boolean }).__bater?.())
     expect(await n()).toBeLessThan(12)
-  }).toPass({ timeout: 45_000, intervals: [2_000] })
+  }).toPass({ timeout: 90_000, intervals: [2_000] })
   const sobrou = await n()
   expect(sobrou).toBeGreaterThanOrEqual(10)
   await expect.poll(async () => (await saveDoJogo(page)).disco.carros, { timeout: 10_000 }).toBe(sobrou)
