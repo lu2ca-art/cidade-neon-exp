@@ -614,7 +614,7 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
   naVolta(s.hyperD, 0, POSE)
   const c = sc
   s.x = POSE.x + POSE.nx * l; s.z = POSE.z + POSE.nz * l; s.y = POSE.y + y; s.incl = 0
-  s.yaw += ang(POSE.yaw + s.deriva - s.yaw) * (1 - Math.exp(-6 * dt))
+  s.yaw += ang(POSE.yaw + s.deriva - s.yaw) * (1 - Math.exp(-6 * Math.max(1, vv / DRIFT.vHyper) * dt)) // rápido, o nariz acompanha a curva
   s.vx = Math.sin(POSE.yaw) * vv; s.vz = Math.cos(POSE.yaw) * vv; s.vy = 0
   s.ux = POSE.nx * -c.ty; s.uy = c.tl; s.uz = POSE.nz * -c.ty
   if (s.ar) { s.x += s.ux * s.arY; s.y += s.uy * s.arY; s.z += s.uz * s.arY }

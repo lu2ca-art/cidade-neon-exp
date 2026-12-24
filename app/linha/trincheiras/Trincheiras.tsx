@@ -295,12 +295,14 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
     if (wr > 0) { const lf = CAM_ROTA.olha; tmp.olha.lerp(tmp.r.set(x + rx * lf, Math.max(y, ry) + 1.1, z + rz * lf), wr) }
     if (par) { tmp.alvo.set(par.x + par.nx * PAREDE_ABERTA.d, par.y, par.z + par.nz * PAREDE_ABERTA.d); tmp.olha.set(par.x, par.y, par.z) }
     // (23/12, o dono: "o mundo corre; o piloto, calmo") no hyperlapse a câmera segue devagar
-    const cm = cam.current, kk = 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.segue : 7))
+    // (23/12) a 13 000 km/h a volta passa em ~1 s: quanto mais rápido, mais firme a câmera segue a curva
+    const rapido = s.hyper ? Math.max(1, vel / DRIFT.vHyper) : 1
+    const cm = cam.current, kk = 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.segue * rapido : 7))
     // (21/12) a câmera suaviza em relação ao piloto (não ao mundo): a 1000 m/s
     // ela ficaria 140 m pra trás. cm.p/cm.olhar = onde está em relação a (x, y, z)
     tmp.alvo.x -= x; tmp.alvo.y -= y; tmp.alvo.z -= z; tmp.olha.x -= x; tmp.olha.y -= y; tmp.olha.z -= z
     if (!cm.ok) { cm.p.copy(tmp.alvo); cm.olhar.copy(tmp.olha); cm.ok = true }
-    cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha : 12)))
+    cm.p.lerp(tmp.alvo, kk); cm.olhar.lerp(tmp.olha, 1 - Math.exp(-dtq * (s.hyper ? CAM_HYPER.olha * rapido : 12)))
     camera.position.set(cm.p.x + x, cm.p.y + y, cm.p.z + z)
     // (23/12, o loop) a câmera atrasada não sai pelo vidro nem pelo chão
     prenderNoTubo(camera.position, 1.0); tmp.r.set(cm.olhar.x + x, cm.olhar.y + y, cm.olhar.z + z)
