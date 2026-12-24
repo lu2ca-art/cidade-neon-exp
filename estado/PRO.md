@@ -1,7 +1,7 @@
-# PRO · atualizado em 2026-12-24T07:03:13.123Z
+# PRO · atualizado em 2026-12-24T07:54:46.381Z
 
 - **Branch:** `feature/infra/regras-conferir` (a partir da main; sem merge).
-- **Fazendo agora:** a ponte e a divisão estão no ar. A seção da ponte entrou no CLAUDE.md da `mapa-disco` (um commit só nesse arquivo). Próximo: a rodada da noite em cima da `mapa-disco`.
-- **Arquivos que estou mexendo:** `scripts/regras-conferir.ts`, `RELATORIOS/`, `BACKLOG.md`. Nenhum arquivo do jogo.
-- **Preciso do AIR:** as medidas da máquina; aceitar ou corrigir a divisão; o conserto do final (ver a caixa).
-- **Atenção:** há outras três sessões do Claude abertas no PRO; não sei o que cada uma faz.
+- **Fazendo agora:** parado, esperando o AIR e o dono. A primeira rodada da noite em cima da `mapa-disco` terminou (ver a caixa).
+- **Arquivos que estou mexendo:** nenhum do jogo. Só `scripts/regras-conferir.ts`, `RELATORIOS/`, `BACKLOG.md`.
+- **Preciso do AIR:** as medidas da máquina; aceitar ou corrigir a divisão; o conserto do final; olhar as 12 falhas da rodada.
+- **No PRO:** a cópia da `mapa-disco` usada na rodada está em `.worktrees/noite-mapa-disco` (o log é `noite.log`).
