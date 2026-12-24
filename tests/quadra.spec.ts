@@ -61,14 +61,14 @@ test("a missão de verdade: o B4TIDA (toca e mexe) → o basquete (6 pontos) →
   await expect(async () => {
     await page.evaluate(() => (window as unknown as { __cnMissao: { chegou: () => void } }).__cnMissao.chegou())
     // (0adba61) antes da peça vem a fala de entrada do Alohan: "bora"
-    const bora = page.locator(".l-intro-missao").getByRole("button", { name: "bora ▸" })
+    const bora = page.locator(".l-intro-missao").getByRole("button", { name: "começar ▸" })
     if (await bora.isVisible({ timeout: 1_500 }).catch(() => false)) await bora.dispatchEvent("click")
     await expect(esporte).toBeVisible({ timeout: 2_500 })
   }).toPass({ timeout: 45_000 })
   await esporte.getByRole("button", { name: /basquete/ }).click()
   await expect(page.locator(".gi-jogo")).toBeVisible({ timeout: 20_000 })
-  const arte = await page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco)
-  expect(arte.passos13).toContain("quadra:arte")
+  // (23/12) o save vai pro localStorage até 3 s depois da mudança: espera ele em vez de ler na hora
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem(sessionStorage.getItem("cn-modo-teste") === "1" ? "cn-linha-222-teste" : "cn-linha-222") ?? "{}").disco?.passos13 ?? []), { timeout: 30_000 }).toContain("quadra:arte")
   // o jogo: três cestas limpas (arrastar até a faixa da força perfeita e soltar) = 6 pontos
   const alvo = page.locator(".gi-jogo")
   const caixa = (await alvo.boundingBox())!
