@@ -115,8 +115,83 @@ function Fachada({ id, chao, alvo }: { id: LugarChao; chao: (x: number, z: numbe
           <mesh position={[0, 0.06, 4.55]} material={mats.luz}><boxGeometry args={[larg, 0.08, 0.06]} /></mesh>
         </>
       )}
+      {id === "oficina" && <Vicios />}
       {alvo && <mesh position={[0, 70, 0]} material={mats.farol}><cylinderGeometry args={[2.4, 3.6, 140, 10, 1, true]} /></mesh>}
     </group>
+  )
+}
+
+// ── A OFICINA DOS VÍCIOS (23/12, o dono, ep. 2): "tipo um cassino e um caça-níquel / strip club /
+// boate; só vão ser representadas essas coisas, não dá pra interagir; não tem tanta gente, é um
+// lugar bem falido, mas tá rolando". Em volta da porta da oficina: o neon CASSINO com uma letra
+// queimada, a fileira de caça-níqueis acesos na calçada, o neon da BOATE com a corda e as faixas
+// rosa. Tudo em 3 desenhos (o sólido, o neon e as placas), e por quadro só a cor do neon (o
+// pisca-pisca de lugar falido). Os modelos de verdade vêm das fichas 3D (fichas-3d/2026-12-23-ep2-*).
+const COR_DOPAMINA = "#ffc857", COR_BOATE = "#ff3fb0"
+function texVicios() {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 256
+  const g = c.getContext("2d")!
+  g.fillStyle = "#07060c"; g.fillRect(0, 0, 512, 256)
+  g.textAlign = "center"; g.textBaseline = "middle"; g.font = "900 86px \"Arial Black\", system-ui, sans-serif"
+  // em cima: CASSINO, com o segundo S queimado (o lugar é falido)
+  const letras = "CASSINO".split(""), w = 66, x0 = 256 - (letras.length - 1) * w / 2
+  letras.forEach((l, i) => {
+    const queimada = i === 3
+    g.shadowColor = queimada ? "transparent" : COR_DOPAMINA; g.shadowBlur = queimada ? 0 : 22
+    g.fillStyle = queimada ? "#3a3320" : COR_DOPAMINA; g.fillText(l, x0 + i * w, 66)
+  })
+  // embaixo: BOATE
+  g.shadowColor = COR_BOATE; g.shadowBlur = 26; g.fillStyle = COR_BOATE; g.font = "italic 900 92px \"Arial Black\", system-ui, sans-serif"
+  g.fillText("BOATE", 256, 192)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+let MATS_VICIOS: { solido: THREE.MeshStandardMaterial; neon: THREE.MeshBasicMaterial; placa: THREE.MeshBasicMaterial } | null = null
+function Vicios() {
+  const mats = (MATS_VICIOS ??= {
+    solido: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 }),
+    neon: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+    placa: new THREE.MeshBasicMaterial({ map: texVicios(), toneMapped: false }),
+  })
+  const d = useMemo(() => {
+    const Z = 4.5 // a frente da fachada
+    const solido: Peca3[] = [], neon: Peca3[] = []
+    // os caça-níqueis: 3 na calçada, do lado esquerdo da porta, virados pra rua
+    for (const x of [-5.3, -4.4, -3.5]) {
+      solido.push({ g: caixa(0.72, 1.7, 0.6), cor: "#3a2a1a", p: [x, 1.15, Z + 0.9] })
+      solido.push({ g: caixa(0.6, 0.12, 0.3), cor: "#8a6a2a", p: [x, 0.6, Z + 1.25] }) // a bandeja das fichas
+      neon.push({ g: caixa(0.5, 0.36, 0.02), cor: COR_DOPAMINA, p: [x, 1.55, Z + 1.21] }) // a janela dos rolos
+      neon.push({ g: cil(0.12, 0.12, 0.18, 8), cor: "#ff2436", p: [x, 2.1, Z + 0.9] }) // a luz de cima
+    }
+    // a boate, do lado direito: duas faixas rosa na parede e a corda na porta
+    for (const x of [3.4, 5.6]) neon.push({ g: caixa(0.08, 3.4, 0.04), cor: COR_BOATE, p: [x, 2.0, Z + 0.05] })
+    neon.push({ g: caixa(2.3, 0.08, 0.04), cor: COR_BOATE, p: [4.5, 3.75, Z + 0.05] })
+    for (const x of [3.6, 5.4]) solido.push({ g: cil(0.05, 0.05, 1, 8), cor: "#d8c060", p: [x, 0.8, Z + 1.2] })
+    solido.push({ g: caixa(1.8, 0.07, 0.07), cor: "#c8202a", p: [4.5, 1.15, Z + 1.2] })
+    // a porta da boate: um retângulo escuro aceso de roxo por dentro
+    neon.push({ g: caixa(1.4, 2.4, 0.02), cor: "#4a1a5a", p: [4.5, 1.5, Z + 0.04] })
+    // as placas: CASSINO em cima dos caça-níqueis, BOATE em cima da porta dela
+    const pl = (cima: boolean) => {
+      const g = new THREE.PlaneGeometry(2.7, 0.95), uv = g.attributes.uv
+      for (let k = 0; k < uv.count; k++) uv.setY(k, (cima ? 1 : 0) * 0.5 + uv.getY(k) * 0.5)
+      return g
+    }
+    const placas = juntar([{ g: pl(true), p: [-4.4, 4.5, Z + 0.06] }, { g: pl(false), p: [4.5, 4.5, Z + 0.06] }], true)
+    return { solido: juntar(solido), neon: juntar(neon), placas }
+  }, [])
+  useEffect(() => () => { d.solido.dispose(); d.neon.dispose(); d.placas.dispose() }, [d])
+  // o pisca-pisca do lugar falido: de vez em quando o neon cai e volta (só a cor do material)
+  useFrame((st) => {
+    const t = st.clock.elapsedTime
+    const falha = Math.sin(t * 13.7) > 0.93 && Math.sin(t * 0.7) > 0.2 ? 0.35 : 1
+    mats.neon.color.setScalar(falha * (0.85 + 0.15 * Math.sin(t * 2.1)))
+  })
+  return (
+    <>
+      <mesh geometry={d.solido} material={mats.solido} />
+      <mesh geometry={d.neon} material={mats.neon} />
+      <mesh geometry={d.placas} material={mats.placa} />
+    </>
   )
 }
 
