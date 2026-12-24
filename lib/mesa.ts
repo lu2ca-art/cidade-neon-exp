@@ -156,6 +156,8 @@ export function ouvirSomSolto(f: () => void): () => void {
   ouvintesSom.add(f)
   if (ouvintesSom.size === 1 && typeof window !== "undefined") {
     for (const ev of ["pointerdown", "touchend", "keydown"]) window.addEventListener(ev, soltarSom, true)
+    // o contexto nasce já (sem toque ele fica parado; onde o navegador deixa tocar, já roda)
+    queueMicrotask(() => { if (!ctx) { mesaCtx(); avisarSom() } })
   }
   return () => {
     ouvintesSom.delete(f)
