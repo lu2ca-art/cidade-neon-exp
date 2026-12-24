@@ -86,12 +86,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "hyperlapse",
-    nome: "Os túneis: embalo, drift → turbo → hyperlapse, pulo e manobra, e o teto sem inverter",
+    nome: "Os túneis: o drift da Kombi (solta = turbo) e o hyperlapse cada vez mais rápido e solto",
     data: "2026-12-24",
     hora: "23:59",
     tarefa: "half-pipe",
-    olhar: "Solto, o piloto acelera sozinho (o embalo). Vire pra um lado: a traseira solta, aparece TURBO, e ele anda pra esse lado pela parede. Segurando, dá a volta pelo teto e desce do outro lado: a câmera gira junto, então a esquerda continua sendo a esquerda (não inverte mais). Trocando de lado sem parar (zigue-zague), lá pelos 10 s a velocidade sobe uns 50% e por volta dos 20 s entra o HYPERLAPSE. Um toque rápido na tela (ou espaço) pula; no ar, cada toque é uma manobra; pousa sempre limpo e mais rápido. No hyperlapse vale o mesmo: dá a volta no tubo e pula.",
-    perguntas: ["O embalo (acelerar sozinho) está bom?", "Virar pegou na hora? O TURBO acende como na Kombi?", "Chegou no hyperlapse? Quanto tempo levou?", "Passando pelo teto, a direção ficou certa?", "O toque pra pular e as manobras no ar: fácil de fazer?"],
+    olhar: "O drift agora é o da Kombi: vire pra um lado e a traseira escorrega, o piloto fica atravessado (uns 40°) e vai de lado, atrasado, pela parede. Solte (ou vire pro outro lado) depois de meio segundo de drift: o TURBO dá o tranco na hora, com a lente abrindo e o celular vibrando. Zigue-zague emendado: lá pelos 10 s +50% e por volta dos 20 s o HYPERLAPSE. Lá dentro a velocidade DOBRA a cada 5 s (começa em ~1 000 km/h e passa de 20 000) e a lente vai abrindo. O controle lá dentro ficou solto: segurando um lado ele acelera pela volta do tubo e, soltando, continua planando; o pulo é mais alto e flutua (no ar, cada toque é manobra). Segurar um lado ainda dá a volta pelo teto sem inverter.",
+    perguntas: ["O drift agora dá pra sentir (atravessado, escorregando)?", "Soltando o drift, o tranco do TURBO aparece?", "O hyperlapse ficou insano o bastante? Rápido demais em algum momento?", "Lá dentro, o controle ficou livre? Plana bem quando solta?", "Passando pelo teto, a direção continua certa?"],
   },
   {
     parte: "lago.seco",

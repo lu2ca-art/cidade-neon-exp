@@ -51,6 +51,19 @@ console.log("toques:", { noAr, manobras: s.total.manobras - m0, pousos: s.total.
 ok(noAr, "o toque pula")
 ok(s.total.pousos - p0 === 1 && s.total.manobras - m0 >= 2, "no ar, cada toque é uma manobra; pousa")
 ok(kmh() >= v0, "pousa sem perder velocidade")
+// o drift da Kombi: segurar um lado 1,5 s (a carroceria gira e escorrega) e soltar dá o TURBO
+anda(1.5, () => nada)
+const pum0 = s.turboPum
+let derMax = 0
+const td = t
+while (t - td < 1.5) { anda(PASSO, () => ({ ...nada, dir: true })); derMax = Math.max(derMax, Math.abs(s.deriva)) }
+const vSolta = kmh()
+let tTurbo = -1
+const ts = t
+while (t - ts < 1.2) { anda(PASSO, () => nada); if (tTurbo < 0 && s.turboPum > pum0) tTurbo = t - ts }
+console.log("drift ->|solta:", { derivaMax: (derMax * 180 / Math.PI).toFixed(0) + "°", turbo: s.turboPum - pum0, aos: tTurbo.toFixed(2) + " s", antes: vSolta, depois: kmh() })
+ok(derMax > 0.5, "no drift a carroceria gira de lado (>30°)")
+ok(s.turboPum - pum0 === 1 && tTurbo < 0.6 && (kmh() > vSolta + 15 || kmh() >= V.vmax * 3.6 * DRIFT.fatorHyper - 2), "soltou o drift: o turbo dá o tranco (logo)")
 // zigue-zague a cada 0,9 s até o hyperlapse
 let tH = -1
 const t0 = t
@@ -58,6 +71,17 @@ while (t - t0 < 30 && !s.hyper) { const lado = Math.floor((t - t0) / 0.9) % 2 ==
 if (s.hyper) tH = t - t0
 console.log("zigue-zague: hyperlapse aos", tH.toFixed(1), "s; drift.t", s.drift.t.toFixed(1))
 ok(tH > 0 && tH < 26, "o drift leva ao hyperlapse (~20 s)")
-void DRIFT
+// no hyperlapse: a velocidade dobra com o tempo; o lado tem embalo (acelera e plana)
+const kH0 = kmh()
+anda(4, () => nada)
+let latMax = 0
+const tl = t
+while (t - tl < 1.5) { anda(PASSO, () => ({ ...nada, esq: true })); latMax = Math.max(latMax, Math.abs(s.hyperV)) }
+anda(0.6, () => nada)
+const plana = Math.abs(s.hyperV)
+anda(14, () => nada)
+console.log("hyperlapse:", { entrou: kH0, aos20s: kmh(), ladoMax: latMax.toFixed(0), planando: plana.toFixed(0), hyper: s.hyper })
+ok(s.hyper && kmh() > DRIFT.vHyper * 3.6 * 8, "o hyperlapse fica insanamente mais rápido com o tempo (>8× em 20 s)")
+ok(latMax > 35 && plana > 25, "no hyperlapse o lado tem embalo: acelera e plana")
 console.log(falhas ? `${falhas} falha(s)` : "tudo certo")
 process.exit(falhas ? 1 : 0)

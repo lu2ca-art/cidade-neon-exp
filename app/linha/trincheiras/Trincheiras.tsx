@@ -314,7 +314,9 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
       if (gr.visible !== vis) gr.visible = vis
     }
     atualizarChao([mats.chao, mats.plantas], performance.now() / 1000, suave(BRISA.a))
-    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 62 + Math.min(12, vel * 0.3) * (1 - suave(BRISA.a)) // no sonho a lente acalma
+    // (23/12) o turbo do drift abre a lente (como na Kombi); no hyperlapse, cada vez que a velocidade dobra, abre mais
+    const fovH = s.hyper ? Math.min(26, 6.5 * Math.log2(Math.max(1, vel / DRIFT.vHyper))) : 0
+    const pc = camera as THREE.PerspectiveCamera, fov = par ? FOV_PAREDE : 62 + Math.min(12, vel * 0.3) * (1 - suave(BRISA.a)) + (s.turboT > 0 ? 10 : 0) + fovH // no sonho a lente acalma
     if (Math.abs(pc.fov - fov) > 0.05) { pc.fov += (fov - pc.fov) * kk; pc.updateProjectionMatrix() }
   })
 
@@ -336,7 +338,7 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
       {/* (23/12, o dono: "tem que parecer que a gente continua dentro do túnel") as raízes e os neons viram riscos de luz presos no mundo */}
       <HyperTunel distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
       {/* (23/12) os portais do flashback: adesivos ovais na parede, presos no mundo, que esticam com a velocidade */}
-      <PortaisParede distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.hypot(st.current.vx, st.current.vz)} />
+      <PortaisParede distancia={() => st.current.hyper ? st.current.hyperD : CUM[st.current.iVolta]} velocidade={() => Math.min(DRIFT.vHyper, Math.hypot(st.current.vx, st.current.vz))} />
       {pedacos.map((p, i) => (
         <group key={i} ref={(g) => { grupos.current[i] = g }} matrixAutoUpdate={false}>
           {p.concreto && <mesh geometry={p.concreto} material={mats.concreto} matrixAutoUpdate={false} />}
@@ -462,7 +464,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
   const jatoRef = useRef<HTMLSpanElement>(null)
   const driftRef = useRef<HTMLSpanElement>(null)
   const flowRef = useRef<HTMLSpanElement>(null)
-  const turboAntes = useRef(false)
+  const turboAntes = useRef(false), pumAntes = useRef(0)
   const ponto = useRef<SVGCircleElement>(null)
   const pontosRivais = useRef<(SVGCircleElement | null)[]>([])
   const narizRef = useRef<HTMLSpanElement>(null)
@@ -523,7 +525,7 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
         // T14: a moto
         volta: c.volta, voltas: c.voltas, parede: s.parede, paredes: s.total.paredes, paredeMaxT: +s.paredeMaxT.toFixed(2), pousos: s.total.pousos, flips: s.total.flips, pitch: +s.pitch.toFixed(2),
         // (21/12) o drift e a brisa
-        muro: s.muro, hp: +s.hp.toFixed(1), ht: +s.ht.toFixed(1), hv: +s.hv.toFixed(1), loop: s.loop, yaw: +s.yaw.toFixed(2), hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
+        muro: s.muro, hp: +s.hp.toFixed(1), ht: +s.ht.toFixed(1), hv: +s.hv.toFixed(1), loop: s.loop, driftLado: s.driftLado, turboT: +s.turboT.toFixed(2), turboPum: s.turboPum, hyperT: +s.hyperT.toFixed(1), hyperV: +s.hyperV.toFixed(1), yaw: +s.yaw.toFixed(2), hyper: s.hyper, drift: { bom: s.drift.bom, t: +s.drift.t.toFixed(2), k: +s.drift.k.toFixed(3) }, deriva: +s.deriva.toFixed(2),
         // (23/12) pro teste do zigue-zague no teclado: pra que lado fica a volta à frente (rad, + = esquerda)
         alvo: (() => { const q = VOLTA[(s.iVolta + 12) % VOLTA.length], a = Math.atan2(q.x - s.x, q.z - s.z) - s.yaw; return +Math.atan2(Math.sin(a), Math.cos(a)).toFixed(2) })(),
       }
@@ -587,13 +589,13 @@ export function Trincheiras({ noJogo }: { noJogo?: NoJogo } = {}) {
       if (driftRef.current) {
         const d = s.drift
         // (23/12) o drift liga o TURBO (o mesmo aviso da Kombi: a vibração do turbo e o roxo do botão)
-        if (d.bom && !turboAntes.current && !s.hyper) vib([15, 20, 40])
+        if (s.turboPum !== pumAntes.current) { pumAntes.current = s.turboPum; vib([15, 20, 40]) } // o tranco do turbo
         turboAntes.current = d.bom
         // (23/12, o dono: "só a dinâmica: deu drift, o turbo aciona, como na Kombi") nada de texto
         // de manobra nem de flow: o rótulo do velocímetro vira TURBO (roxo, como o botão da Kombi)
-        driftRef.current.textContent = s.hyper ? "HYPERLAPSE" : d.bom ? "TURBO" : ""
-        driftRef.current.classList.toggle("is-on", s.hyper || d.bom)
-        driftRef.current.classList.toggle("is-turbo", d.bom && !s.hyper)
+        driftRef.current.textContent = s.hyper ? "HYPERLAPSE" : d.bom || s.turboT > 0 ? "TURBO" : ""
+        driftRef.current.classList.toggle("is-on", s.hyper || d.bom || s.turboT > 0)
+        driftRef.current.classList.toggle("is-turbo", (d.bom || s.turboT > 0) && !s.hyper)
         if (flowRef.current) flowRef.current.textContent = ""
       }
       if (jatoRef.current) jatoRef.current.style.transform = `scaleX(${Math.max(0, 1 - s.jatoT / 2.5)})`
