@@ -1,14 +1,164 @@
 {
- "gerado": "2026-12-21T22:08:35.316Z",
- "ultimoCommit": "e28ce82·2026-12-21T19:06:55-03:00·Merge pull request #67 from lu2ca-art/reorganizacao",
+ "gerado": "2026-12-24T06:54:52.401Z",
+ "ultimoCommit": "87ae021·2026-12-21T21:16:59-03:00·docs: medição de desempenho de 21/12 (ponto de partida da fase 3D)",
  "rows": [
+  {
+   "id": "J1-narrativa",
+   "item": "J1",
+   "titulo": "As regras abertas: sem fila de episódios, sem cadeado, sem música presa",
+   "area": "narrativa",
+   "estado": "na fila",
+   "ordem": 0,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J2-narrativa",
+   "item": "J2",
+   "titulo": "Uma tabela só de faixa, pessoa e missão",
+   "area": "narrativa",
+   "estado": "na fila",
+   "ordem": 1,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J3-narrativa",
+   "item": "J3",
+   "titulo": "Cada faixa funciona sozinha: chegada, jogo e show",
+   "area": "narrativa",
+   "estado": "na fila",
+   "ordem": 2,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J3-gameplay",
+   "item": "J3",
+   "titulo": "Cada faixa funciona sozinha: chegada, jogo e show",
+   "area": "gameplay",
+   "estado": "na fila",
+   "ordem": 2,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J4-arte-3d",
+   "item": "J4",
+   "titulo": "Personagens que se mexem",
+   "area": "arte-3d",
+   "estado": "na fila",
+   "ordem": 3,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J5-áudio",
+   "item": "J5",
+   "titulo": "As vozes no jogo",
+   "area": "áudio",
+   "estado": "na fila",
+   "ordem": 4,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J5-narrativa",
+   "item": "J5",
+   "titulo": "As vozes no jogo",
+   "area": "narrativa",
+   "estado": "na fila",
+   "ordem": 4,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J6-performance",
+   "item": "J6",
+   "titulo": "A entrada sem a travada de 4 a 16 s",
+   "area": "performance",
+   "estado": "na fila",
+   "ordem": 5,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J7-gameplay",
+   "item": "J7",
+   "titulo": "A economia com números de verdade",
+   "area": "gameplay",
+   "estado": "na fila",
+   "ordem": 6,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J8-performance",
+   "item": "J8",
+   "titulo": "Os dados do começo",
+   "area": "performance",
+   "estado": "na fila",
+   "ordem": 7,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J9-áudio",
+   "item": "J9",
+   "titulo": "O som que vem de um lugar",
+   "area": "áudio",
+   "estado": "na fila",
+   "ordem": 8,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J10-performance",
+   "item": "J10",
+   "titulo": "O celular: instalar na tela inicial e salvar entre aparelhos",
+   "area": "performance",
+   "estado": "na fila",
+   "ordem": 9,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J10-qa",
+   "item": "J10",
+   "titulo": "O celular: instalar na tela inicial e salvar entre aparelhos",
+   "area": "qa",
+   "estado": "na fila",
+   "ordem": 9,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J11-qa",
+   "item": "J11",
+   "titulo": "Gente de fora jogando em 22/01",
+   "area": "qa",
+   "estado": "na fila",
+   "ordem": 10,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "J12-diretor",
+   "item": "J12",
+   "titulo": "Os pares de vídeo: a experiência real e a mesma no jogo, um por faixa",
+   "area": "diretor",
+   "estado": "na fila",
+   "ordem": 11,
+   "commit": null,
+   "prova": null
+  },
   {
    "id": "A5c-gameplay",
    "item": "A5c",
    "titulo": "O teclado e a bateria com jogo próprio",
    "area": "gameplay",
    "estado": "na fila",
-   "ordem": 0,
+   "ordem": 12,
    "commit": null,
    "prova": null
   },
@@ -18,7 +168,7 @@
    "titulo": "A missão do beat com o Alohan",
    "area": "narrativa",
    "estado": "na fila",
-   "ordem": 1,
+   "ordem": 13,
    "commit": null,
    "prova": null
   },
@@ -28,7 +178,7 @@
    "titulo": "A missão do beat com o Alohan",
    "area": "gameplay",
    "estado": "na fila",
-   "ordem": 1,
+   "ordem": 13,
    "commit": null,
    "prova": null
   },
@@ -38,7 +188,7 @@
    "titulo": "As vozes: o piloto",
    "area": "narrativa",
    "estado": "na fila",
-   "ordem": 2,
+   "ordem": 14,
    "commit": null,
    "prova": null
   },
@@ -48,7 +198,7 @@
    "titulo": "As vozes: o piloto",
    "area": "áudio",
    "estado": "na fila",
-   "ordem": 2,
+   "ordem": 14,
    "commit": null,
    "prova": null
   },
@@ -58,7 +208,7 @@
    "titulo": "A câmera",
    "area": "performance",
    "estado": "na fila",
-   "ordem": 3,
+   "ordem": 15,
    "commit": null,
    "prova": null
   },
@@ -68,7 +218,7 @@
    "titulo": "As laterais da espiral e os monumentos",
    "area": "arte-3d",
    "estado": "na fila",
-   "ordem": 4,
+   "ordem": 16,
    "commit": null,
    "prova": null
   },
@@ -78,7 +228,7 @@
    "titulo": "Sons e acabamento",
    "area": "áudio",
    "estado": "na fila",
-   "ordem": 5,
+   "ordem": 17,
    "commit": null,
    "prova": null
   },
@@ -88,7 +238,7 @@
    "titulo": "Sons e acabamento",
    "area": "arte-3d",
    "estado": "na fila",
-   "ordem": 5,
+   "ordem": 17,
    "commit": null,
    "prova": null
   },
@@ -98,7 +248,7 @@
    "titulo": "A Kombi por dentro",
    "area": "arte-3d",
    "estado": "na fila",
-   "ordem": 6,
+   "ordem": 18,
    "commit": null,
    "prova": null
   },
@@ -108,7 +258,7 @@
    "titulo": "Missão recusada volta, valendo menos",
    "area": "gameplay",
    "estado": "na fila",
-   "ordem": 7,
+   "ordem": 19,
    "commit": null,
    "prova": null
   },
@@ -118,7 +268,7 @@
    "titulo": "A oficina: 5 kits de melhorias",
    "area": "gameplay",
    "estado": "na fila",
-   "ordem": 8,
+   "ordem": 20,
    "commit": null,
    "prova": null
   },
@@ -128,7 +278,7 @@
    "titulo": "O lado do subúrbio que quer queimar a cidade",
    "area": "narrativa",
    "estado": "na fila",
-   "ordem": 9,
+   "ordem": 21,
    "commit": null,
    "prova": null
   },
@@ -138,7 +288,7 @@
    "titulo": "Os apps na web em proporção áurea",
    "area": "ui",
    "estado": "na fila",
-   "ordem": 10,
+   "ordem": 22,
    "commit": null,
    "prova": null
   },
@@ -148,7 +298,7 @@
    "titulo": "O próximo passo e a viagem rápida no mapa novo",
    "area": "ui",
    "estado": "na fila",
-   "ordem": 11,
+   "ordem": 23,
    "commit": null,
    "prova": null
   },
@@ -158,7 +308,7 @@
    "titulo": "Aposentar o mapa velho e o mapa novo",
    "area": "ui",
    "estado": "na fila",
-   "ordem": 12,
+   "ordem": 24,
    "commit": null,
    "prova": null
   },
@@ -168,7 +318,7 @@
    "titulo": "Revisitar com o dono `/kombi-editor`, `/vitrine`, `/cidade` e `/parque`",
    "area": "diretor",
    "estado": "na fila",
-   "ordem": 13,
+   "ordem": 25,
    "commit": null,
    "prova": null
   },
@@ -178,7 +328,7 @@
    "titulo": "A ligação como guia da missão e o chat como registro",
    "area": "narrativa",
    "estado": "na fila",
-   "ordem": 14,
+   "ordem": 26,
    "commit": null,
    "prova": null
   },
@@ -188,7 +338,7 @@
    "titulo": "O parque e o posto de gasolina desativado voltam",
    "area": "narrativa",
    "estado": "na fila",
-   "ordem": 15,
+   "ordem": 27,
    "commit": null,
    "prova": null
   },
@@ -198,7 +348,7 @@
    "titulo": "O parque e o posto de gasolina desativado voltam",
    "area": "arte-3d",
    "estado": "na fila",
-   "ordem": 15,
+   "ordem": 27,
    "commit": null,
    "prova": null
   },
@@ -208,7 +358,7 @@
    "titulo": "As missões antigas encaixadas no jogo",
    "area": "narrativa",
    "estado": "na fila",
-   "ordem": 16,
+   "ordem": 28,
    "commit": null,
    "prova": null
   },
@@ -218,117 +368,167 @@
    "titulo": "As missões antigas encaixadas no jogo",
    "area": "gameplay",
    "estado": "na fila",
-   "ordem": 16,
+   "ordem": 28,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x17-narrativa",
+   "id": "x29-áudio",
+   "item": "",
+   "titulo": "Até 08/01, pro lançamento de 29/01: as versões cantadas de Swav, Rollercoaster e Ojalá",
+   "area": "áudio",
+   "estado": "aguardando o dono",
+   "ordem": 29,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x30-diretor",
+   "item": "",
+   "titulo": "Até 08/01: os versos da CHUVA",
+   "area": "diretor",
+   "estado": "aguardando o dono",
+   "ordem": 30,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x31-arte-3d",
+   "item": "",
+   "titulo": "Até 08/01: os personagens (referência de cada um) e quem grava cada voz",
+   "area": "arte-3d",
+   "estado": "aguardando o dono",
+   "ordem": 31,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x32-ui",
+   "item": "",
+   "titulo": "O jogo aberto: a chegada curta (a D-Bee entrega o holo) e o final só pra quem passou pelas 9 faixas continuam?",
+   "area": "ui",
+   "estado": "aguardando o dono",
+   "ordem": 32,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x33-diretor",
+   "item": "",
+   "titulo": "Os pares de vídeo: a experiência real de cada uma das outras 8 faixas",
+   "area": "diretor",
+   "estado": "aguardando o dono",
+   "ordem": 33,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x34-narrativa",
    "item": "",
    "titulo": "A missão do beat: logo depois da Nectar ou na linha do Alohan (Sabe Ontem?)?",
    "area": "narrativa",
    "estado": "aguardando o dono",
-   "ordem": 17,
+   "ordem": 34,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x18-narrativa",
+   "id": "x35-narrativa",
    "item": "",
    "titulo": "As vozes: as 10 decisões do plano",
    "area": "narrativa",
    "estado": "aguardando o dono",
-   "ordem": 18,
+   "ordem": 35,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x19-narrativa",
+   "id": "x36-narrativa",
    "item": "",
    "titulo": "Um dia inteiro só pras falas e o roteiro: marcar o dia",
    "area": "narrativa",
    "estado": "aguardando o dono",
-   "ordem": 19,
+   "ordem": 36,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x20-diretor",
+   "id": "x37-diretor",
    "item": "",
    "titulo": "O disparador automático da empresa: ligar?",
    "area": "diretor",
    "estado": "aguardando o dono",
-   "ordem": 20,
+   "ordem": 37,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x21-ui",
+   "id": "x38-ui",
    "item": "",
    "titulo": "O holo: as perguntas de gosto",
    "area": "ui",
    "estado": "aguardando o dono",
-   "ordem": 21,
+   "ordem": 38,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x22-ui",
+   "id": "x39-ui",
    "item": "",
    "titulo": "O mapa-mini cobre o miolo do anel de missões (só a borda é tocável): de propósito?",
    "area": "ui",
    "estado": "aguardando o dono",
-   "ordem": 22,
+   "ordem": 39,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x23-level",
+   "id": "x40-level",
    "item": "",
    "titulo": "As perguntas antigas do plano da noite de 20/10",
    "area": "level",
    "estado": "aguardando o dono",
-   "ordem": 23,
+   "ordem": 40,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x24-ui",
+   "id": "x41-ui",
    "item": "",
    "titulo": "O widget dinâmico (o notch) no celular abre o menu; na web não tem esse botão: a web deveria ter também, ou o celular não deveria abrir?",
    "area": "ui",
    "estado": "aguardando o dono",
-   "ordem": 24,
+   "ordem": 41,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x25-diretor",
+   "id": "x42-diretor",
    "item": "",
    "titulo": "Os 5 kits da oficina: o nome e as tecnologias de cada um",
    "area": "diretor",
    "estado": "aguardando o dono",
-   "ordem": 25,
+   "ordem": 42,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x26-áudio",
+   "id": "x43-áudio",
    "item": "",
    "titulo": "As prévias de 44 s das 9 faixas do vol. 1",
    "area": "áudio",
    "estado": "aguardando o dono",
-   "ordem": 26,
+   "ordem": 43,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x27-áudio",
+   "id": "x44-áudio",
    "item": "",
    "titulo": "Swav: a data de lançamento (13/11) passou, mas não tem a versão cantada nem os links",
    "area": "áudio",
    "estado": "aguardando o dono",
-   "ordem": 27,
+   "ordem": 44,
    "commit": null,
    "prova": null
   },
@@ -338,17 +538,17 @@
    "titulo": "O holo",
    "area": "ui",
    "estado": "feito",
-   "ordem": 28,
+   "ordem": 45,
    "commit": "584106b",
    "prova": "ui · no computador, os ícones no alto e o N3XO logo abaixo; pegou a missão: a checklist aparece onde estava a feira e, 5 s depois (ou num toque), vira um ponto de luz que voa pro número do anel; tocar no anel abre a checklist junto ao mapa (prints 390x844 e 1280x800 em RELATORIOS/prints/2026-10-22; fumaça do mapa-disco passando)."
   },
   {
-   "id": "x29-gameplay",
+   "id": "x46-gameplay",
    "item": "",
    "titulo": "Bug QA 010: a feira cobria \"sair da kombi\"",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 29,
+   "ordem": 46,
    "commit": "1689cdd",
    "prova": "gameplay · no celular a feira desce pra baixo do botão; os dois tocáveis em 400x844 e 390x844 (prints antes/depois; fumaça do mapa-disco passando)."
   },
@@ -358,7 +558,7 @@
    "titulo": "Um jogo pra cada instrumento",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 30,
+   "ordem": 47,
    "commit": "9ad113c",
    "prova": "gameplay · antes do show, a escolha; cantar = o afinador (a voz desafina fora do meio); baixo = a corda virtual; guitarra, teclado e bateria = a pista do Guitar Driver (GPU real: as 5 opções, cantar 63 notas, baixo 39, bateria 57)."
   },
@@ -368,7 +568,7 @@
    "titulo": "O Guitar Driver 2: as notas",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 31,
+   "ordem": 48,
    "commit": "4217d9f",
    "prova": "gameplay + áudio · as 9 faixas separadas no SSD; public/gd2 com voz, guitarra, baixo, teclado e bateria; bateria 84–100% e voz 100% em cima do ataque real; o maior buraco caiu de 3,3 s pra 1,7 s (RELATORIOS/2026-10-21-gameplay.md)."
   },
@@ -378,7 +578,7 @@
    "titulo": "O Guitar Driver 2: as notas",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 31,
+   "ordem": 48,
    "commit": "4217d9f",
    "prova": "gameplay + áudio · as 9 faixas separadas no SSD; public/gd2 com voz, guitarra, baixo, teclado e bateria; bateria 84–100% e voz 100% em cima do ataque real; o maior buraco caiu de 3,3 s pra 1,7 s (RELATORIOS/2026-10-21-gameplay.md)."
   },
@@ -388,7 +588,7 @@
    "titulo": "O dashboard vivo da empresa",
    "area": "diretor",
    "estado": "feito",
-   "ordem": 32,
+   "ordem": 49,
    "commit": null,
    "prova": "diretor · o painel lê este BACKLOG (status.json) e mostra o que precisa do dono, cada área e todos os itens."
   },
@@ -398,7 +598,7 @@
    "titulo": "O show é o Guitar Driver",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 33,
+   "ordem": 50,
    "commit": "4217d9f",
    "prova": "gameplay · o fim da missão abre o Guitar Driver no palco do lugar, 22 s, com a plateia da popularidade (print com GPU real: a balada da Sexta, 30 pessoas, as 4 cores; o show fecha em 22 s)."
   },
@@ -408,7 +608,7 @@
    "titulo": "O mapa que ensina",
    "area": "ui",
    "estado": "feito",
-   "ordem": 34,
+   "ordem": 51,
    "commit": "7ae7929",
    "prova": "ui · a pista disponível pulsa; tocar na oferta da feira acende a pista dela e apaga o resto 50% (print com GPU real)."
   },
@@ -418,7 +618,7 @@
    "titulo": "As linhas do drift",
    "area": "arte-3d",
    "estado": "feito",
-   "ordem": 35,
+   "ordem": 52,
    "commit": "a31248b",
    "prova": "arte-3d · a marca contínua no caminho de cada roda; de patins, os dois pés. A feira foi pra direita no computador (não cobre o holo)."
   },
@@ -428,7 +628,7 @@
    "titulo": "Estudo: como o Guitar Hero fazia as notas",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 36,
+   "ordem": 53,
    "commit": "c519648",
    "prova": "gameplay · docs/guitar-driver-estudo.md, com o método do Guitar Driver 2 e as fontes."
   },
@@ -438,27 +638,27 @@
    "titulo": "O plano das vozes",
    "area": "narrativa",
    "estado": "feito",
-   "ordem": 37,
+   "ordem": 54,
    "commit": null,
    "prova": "narrativa · as 14 fichas de voz, os três canais (áudio, ligação, rádio), a direção de arte e cinema, o pipeline no VoiceStudio (o modelo padrão dele é não comercial: trocar)."
   },
   {
-   "id": "x38-level",
+   "id": "x55-level",
    "item": "",
    "titulo": "As torres, os lançamentos, os 22 s",
    "area": "level",
    "estado": "feito",
-   "ordem": 38,
+   "ordem": 55,
    "commit": "cfd8f57",
    "prova": "level · 102 ordens de jogo simuladas, nunca duas abertas na mesma torre; o FR3Q_ libera pelas lojas; o show em 22 s."
   },
   {
-   "id": "x39-ui",
+   "id": "x56-ui",
    "item": "",
    "titulo": "O foco no mapa",
    "area": "ui",
    "estado": "feito",
-   "ordem": 39,
+   "ordem": 56,
    "commit": "4bd2c88",
    "prova": "ui · com uma pista marcada, o resto apaga 50%."
   },
@@ -468,7 +668,7 @@
    "titulo": "A marcação do mapa",
    "area": "ui",
    "estado": "feito",
-   "ordem": 40,
+   "ordem": 57,
    "commit": "bb545f6",
    "prova": "ui · a rota brilha na cor de cada pista, sem o rosa."
   },
@@ -478,7 +678,7 @@
    "titulo": "A física",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 41,
+   "ordem": 58,
    "commit": "a51410b",
    "prova": "gameplay · gravidade 24 → 9,8 m/s²; o propulsor sai a 0,4 m/s (antes 3,4); o muro devolve a Kombi (41 → 43 m/s, antes 41 → 28)."
   },
@@ -488,7 +688,7 @@
    "titulo": "A música é o tema da missão",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 42,
+   "ordem": 59,
    "commit": "798a1c7",
    "prova": "áudio · sem missão, só os discos; na linha, a voz uma vez; depois, o instrumental."
   },
@@ -498,7 +698,7 @@
    "titulo": "Uma missão = uma música",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 43,
+   "ordem": 60,
    "commit": "e2d813e",
    "prova": "áudio · o destaque ouvir/comprar por 14 s no fim; desempenho igual."
   },
@@ -508,27 +708,27 @@
    "titulo": "Missões como feira",
    "area": "ui",
    "estado": "feito",
-   "ordem": 44,
+   "ordem": 61,
    "commit": "badb52e",
    "prova": "ui · pegar → checklist; 6 s parado → a Kombi vai sozinha; largar → volta pra feira."
   },
   {
-   "id": "x45-áudio",
+   "id": "x62-áudio",
    "item": "",
    "titulo": "As prévias do vol.1 com 22 s",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 45,
+   "ordem": 62,
    "commit": "2ddb77f",
    "prova": "áudio · as 9 com 22,000 s."
   },
   {
-   "id": "x46-diretor",
+   "id": "x63-diretor",
    "item": "",
    "titulo": "A empresa-ia instalada",
    "area": "diretor",
    "estado": "feito",
-   "ordem": 46,
+   "ordem": 63,
    "commit": "c86f00f",
    "prova": "diretor · agentes, /triagem, BACKLOG, RELATORIOS, as regras no CLAUDE.md."
   }

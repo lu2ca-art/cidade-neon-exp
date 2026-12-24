@@ -5,6 +5,22 @@
 - (nada agora: a noite fechou A1–A5b; o próximo depende das decisões do dono)
 
 ## Fila (ordenada por impacto no jogador × esforço)
+
+### JANEIRO · a versão completa no ar na sexta 29/01/2027 (o dono, 24/12)
+Decidido em 24/12: **o jogo é aberto, nada trancado**, cada pessoa começa por um lugar e ouve o disco na ordem que quiser; **cada fase se liga a algo real nos conteúdos**; e **tudo fica pronto em janeiro**. Base: RELATORIOS/2026-12-24-diretor.md (o raio-x). Marcos: 08/01 as entregas do dono · 15/01 tudo montado · 22/01 congela e gente de fora joga · 29/01 no ar.
+J1. **As regras abertas: sem fila de episódios, sem cadeado, sem música presa** · narrativa · hoje só existem 2 ordens de jogar (simulado). É lógica narrativa: nota pro outro computador.
+J2. **Uma tabela só de faixa, pessoa e missão** · narrativa · as três de hoje (pistas, missões, episódios) só concordam em 2 das 9 faixas; é a origem das falas trocadas.
+J3. **Cada faixa funciona sozinha: chegada, jogo e show** · narrativa + gameplay · hoje só 2 das 9 têm show na história; no jogo aberto qualquer uma pode ser a primeira.
+J4. **Personagens que se mexem** · arte-3d · hoje são poses paradas, sem esqueleto; gerar, animar e pôr no jogo.
+J5. **As vozes no jogo** · áudio + narrativa · os amigos gravam; o que faltar, voz gerada.
+J6. **A entrada sem a travada de 4 a 16 s** · performance · medir com scripts/desempenho antes e depois.
+J7. **A economia com números de verdade** · gameplay · a história paga 1.100 e um show de 22 s nas torres paga de 192 a 720; a loja custa 7.780; os carros não dirigem.
+J8. **Os dados do começo** · performance · marcar o túnel, as dunas, o bar, o copo e o show, e o tempo de carga e a fluidez por aparelho.
+J9. **O som que vem de um lugar** · áudio · carros, rádios e neons no espaço.
+J10. **O celular: instalar na tela inicial e salvar entre aparelhos** · performance + qa · teste em aparelho de verdade.
+J11. **Gente de fora jogando em 22/01** · qa · 5 a 10 pessoas no próprio celular; a semana seguinte é só conserto.
+J12. **Os pares de vídeo: a experiência real e a mesma no jogo, um por faixa** · diretor · o do Swav é a salada de frutas e a feira; os outros 8 são rascunho no relatório.
+Entram junto em janeiro: P1 (o próximo passo no mapa, que no jogo aberto é o guia), A5c, E2, N2, M1 e a inscrição em festivais.
 A5c. **O teclado e a bateria com jogo próprio** · gameplay · hoje usam a pista do Guitar Driver com as notas deles; o teclado = a trava-mente (jogo binário de concentração) e a bateria esperam o desenho do dono.
 A6. **A missão do beat com o Alohan** · narrativa + gameplay · ele ensina, você faz o beat no B4TIDA, baixa o áudio, e ele te chama pra um show no Guitar Driver. Espera a decisão de quando ela vem.
 V1. **As vozes: o piloto** · narrativa + áudio · o plano está em ~/repos/LU2CA/projetos/cidade-neon/plano-vozes.md; o piloto proposto é a D-Bee nas dunas pelo rádio. Espera as decisões do plano.
@@ -27,6 +43,11 @@ N2. **O parque e o posto de gasolina desativado voltam** · narrativa + arte-3d 
 M1. **As missões antigas encaixadas no jogo** · narrativa + gameplay · (o dono, 30/11) a Dança do Drew, a sinuca contra o Mubarak e a vinheta do Xeriff já existem no código (`app/linha/disco/pecas/`), mas nenhuma missão abre. Não apagar: trilhar um caminho pra elas voltarem. Ver MAPA.md, Parte 7, lote 3.
 
 ## Aguardando o dono (decisões de gosto/negócio)
+- **Até 08/01, pro lançamento de 29/01: as versões cantadas de Swav, Rollercoaster e Ojalá** (hoje 10,9 dos 28 min do disco tocam sem voz no jogo) · áudio (24/12)
+- **Até 08/01: os versos da CHUVA** (religa a peça da letra no último show) · narrativa (24/12)
+- **Até 08/01: os personagens (referência de cada um) e quem grava cada voz** · arte-3d + áudio (24/12)
+- **O jogo aberto: a chegada curta (a D-Bee entrega o holo) e o final só pra quem passou pelas 9 faixas continuam?** · narrativa (24/12)
+- **Os pares de vídeo: a experiência real de cada uma das outras 8 faixas** · diretor (24/12)
 - **A missão do beat: logo depois da Nectar ou na linha do Alohan (Sabe Ontem?)?** · narrativa
 - **As vozes: as 10 decisões do plano** (quem grava a voz de verdade, o piloto, o N3XO fala?, o Núcleo fala?, idades, dizer que é IA, etc.) · narrativa
 - **Um dia inteiro só pras falas e o roteiro: marcar o dia** · narrativa
