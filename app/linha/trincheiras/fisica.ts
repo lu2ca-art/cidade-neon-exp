@@ -595,8 +595,8 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
   // (pelo teto também, sem cair); um toque pula pra dentro do tubo, no ar cada toque é manobra
   const T = TUBO
   // (23/12, o dono: "o controle no hyperlapse está sem liberdade") o lado tem embalo:
-  // segurando acelera pela volta; soltando, plana (dá pra cruzar o tubo inteiro)
-  if (virar) s.hyperV = Math.max(-T.ladoHyperMax, Math.min(T.ladoHyperMax, s.hyperV - virar * T.ladoHyperAcel * dt * (s.hyperV * -virar < 0 ? 2 : 1)))
+  // segurando acelera pela volta; soltando, para logo (24/12: firme, o boneco onde você quer)
+  if (virar) s.hyperV = Math.max(-T.ladoHyperMax, Math.min(T.ladoHyperMax, s.hyperV - virar * T.ladoHyperAcel * dt * (s.hyperV * -virar < 0 ? T.ladoHyperContra : 1)))
   else s.hyperV *= Math.exp(-T.ladoHyperPlana * dt)
   if (e.pulo) {
     if (!s.ar) { s.ar = true; s.arSec = true; s.arT = 0; s.arY = 0.01; s.arVY = T.puloHyper; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++ }

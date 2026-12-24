@@ -45,8 +45,8 @@ export const DRIFT = {
   vHyper: 300, // m/s (~1080 km/h): a velocidade de entrada lá dentro
   // (23/12, o dono: "o hyperlapse insanamente mais rápido com o passar do tempo")
   // lá dentro a velocidade dobra a cada dobraHyper s, até tetoHyper × vHyper
-  dobraHyper: 5,
-  tetoHyper: 9, // ~2700 m/s (~9 700 km/h) em ~16 s (acima disso a câmera não acompanha a curva)
+  dobraHyper: 6,
+  tetoHyper: 4, // ~1200 m/s (~4 300 km/h) em ~12 s (24/12, o dono: a 9 700 o boneco ficava sem controle)
   rampaHyper: 2.5, // s: da entrada até vHyper (suave)
   freioHyper: 0.9, // 1/s: freando lá dentro, a velocidade cai assim
   saiHyper: 0.8, // abaixo de saiHyper × (fatorHyper × máxima), sai do hyperlapse
