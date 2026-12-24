@@ -153,7 +153,7 @@ import type { Ir as IrAtalho } from "../../teste/atalhos"
 import { Mapa, type IconeMapa, type Marca } from "./Mapa"
 import { PARQUE_CONF, Parque, areaDoParque, novoPasseio, pertoDoParque, type PasseioParque } from "./Parque"
 import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./Linha9"
-import { GRIND, HASTE_GEO, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
+import { GRIND, HASTE_GEO, NOME_GRIND, direitaGrind, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
 import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
 import type { CancaoViolao } from "../metro/Metro"
@@ -174,7 +174,7 @@ import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, terri
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
 import { AncoraParedao, SOM, SomFoguete } from "./SomFoguete"
 import { MELHORIAS } from "../economia-rascunho"
-import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, subidaPropulsor, VOO_AR, vooMixAlvo } from "./vooFisica"
+import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, POUSO, pousoTorto, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, subidaPropulsor, VOO_AR, vooMixAlvo } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -5334,6 +5334,7 @@ function CenaBase({
   // (24/12) o grind (estrada/grind.ts): o estado do trilho em que a Kombi/patins está
   const grindRef = useRef(novoGrind())
   const grindVel = useMemo(() => ({ x: 0, y: 0, z: 0 }), [])
+  const grindDir = useMemo(() => ({ x: 0, z: 0 }), [])
 
   // céu de cidade grande à noite: gradiente, poluição luminosa no horizonte
   // (sódio laranja + a cor do bairro), um teto de nuvens baixas acesas POR
@@ -6173,7 +6174,9 @@ function CenaBase({
       if (gr.ativo) {
         const pulo = !!inp.pulo
         if (pulo) inp.pulo = false
-        const saiu = passoGrind(TG, gr, dt, { pulo, freio: !!inp.freio && !j.hyper, hyper: !!j.hyper })
+        // (24/12, skate 3) o equilíbrio: as setas empurram contra o lado que pende
+        const ladoG = (inp.dir ? 1 : 0) - (inp.esq ? 1 : 0)
+        const saiu = passoGrind(TG, gr, dt, { pulo, freio: !!inp.freio && !j.hyper, hyper: !!j.hyper, equilibrio: true, lado: ladoG })
         const sg = gr.v < 0 ? -1 : 1
         j.voo = true; j.wx = gr.x; j.wz = gr.z; j.y = gr.y
         j.rumo = Math.atan2(gr.tx * sg, gr.tz * sg)
@@ -6184,6 +6187,10 @@ function CenaBase({
         yPista = j.y
         if (saiu) {
           const vs = velSaida(gr, grindVel)
+          // (24/12, skate 3) o ollie pra fora vai pro lado da seta; a queda, pro lado que pendia
+          const ladoS = saiu === "pulo" ? ladoG * GRIND.puloLado : saiu === "queda" ? Math.sign(gr.bal) * GRIND.equilibrio.saidaLado : 0
+          if (ladoS) { const r = direitaGrind(gr, grindDir); vs.x += r.x * ladoS; vs.z += r.z * ladoS }
+          if (saiu === "queda") { j.shake = Math.max(j.shake, 0.6); ev.popup("perdeu o equilíbrio", "#ff7a59") }
           j.v = Math.hypot(vs.x, vs.z); j.rumo = Math.atan2(vs.x, vs.z); j.vy = vs.y + (saiu === "pulo" ? GRIND.puloSaida : 0)
           j.embalo = Math.max(j.embalo ?? 0, j.v - (j.vBase ?? 0))
           // saiu pela ponta da haste, do lado da pista: entra nela
@@ -6409,7 +6416,9 @@ function CenaBase({
       // (disco) sem o propulsor a Kombi cai (o planeio de 10 m/s saiu em 24/12: flutuava)
       // (24/12) com o bico pra baixo o planeio não segura: ela mergulha
       // (24/12, o dono: "o tempo que leva pra cair") no voo livre não tem planeio: cai pesada
-      if (MD && j.voo && !inp.propulsor && !grindou && j.vy < 0) j.vy -= G_KOMBI * (VOO_AR.gQueda - 1) * dt
+      // (24/12, skate 3: uma gravidade só, a mesma pra tudo que cai) o pulo da pista e a saída
+      // do trilho caem com a mesma queda pesada do voo (antes só o voo; o pulo caía a 1×)
+      if (MD && !inp.propulsor && !grindou && j.vy < 0 && !j.chegadaCasa && !j.conduz) j.vy -= G_KOMBI * (VOO_AR.gQueda - 1) * dt
       const yAntes = j.y
       j.y += j.vy * dt
       // (23/12) o voo livre não tem teto; só o de segurança (zonas.ts, VOO_KOMBI.tetoSeguranca:
@@ -6436,6 +6445,7 @@ function CenaBase({
       j.tAr += dt
       if (j.y <= yPista) {
         const tempoAr = j.tAr
+        const pPouso = j.arPitch ?? 0
         j.ar = false
         j.arPitch = 0
         if (j.arBico) j.arBico.w = 0
@@ -6448,7 +6458,14 @@ function CenaBase({
             const sx = Math.sin(j.rumo ?? 0), sz = Math.cos(j.rumo ?? 0)
             decl = (MD.chaoEm(j.wx + sx * 2, j.wz! + sz * 2) - MD.chaoEm(j.wx, j.wz!)) / 2
           }
-          const nv = embaloDoPouso(j.v, j.vy, decl)
+          // (24/12, skate 3) o pouso torto: o bico longe do ângulo do chão, bate e perde o embalo
+          const bateu = pousoTorto(pPouso, decl, tempoAr)
+          if (bateu) {
+            j.v *= POUSO.guarda; j.embalo = 0; j.shake = Math.max(j.shake, 1.2)
+            if (carro.current) { soltarFaiscas(faiscas, carro.current, 1); soltarFaiscas(faiscas, carro.current, -1) }
+            ev.popup(pPouso > 0 ? "pousou de traseira" : "bateu o bico", "#ff7a59")
+          }
+          const nv = bateu ? j.v : embaloDoPouso(j.v, j.vy, decl)
           if (nv > j.v + 0.5) {
             const g = nv - j.v
             j.v = nv; j.embalo = (j.embalo ?? 0) + g
@@ -6526,6 +6543,7 @@ function CenaBase({
       if (tentarEncaixe(TG, gr, gx, j.y, gz, gvx, j.ar ? j.vy : 0, gvz, !!j.hyper)) {
         j.voo = true; j.wx = gr.x; j.wz = gr.z; j.y = gr.y; j.ar = false; j.pulou = false; j.tAr = 0; j.vx = 0; j.drift = 0
         j.shake = Math.max(j.shake, 0.25)
+        ev.popup(NOME_GRIND[gr.tipo], gr.tipo ? "#ffc857" : "#5dffa0")
         motor?.baque(); vib([10, 10, 20])
         if (carro.current) { soltarFaiscas(faiscas, carro.current, 1); soltarFaiscas(faiscas, carro.current, -1) }
       }
@@ -6900,6 +6918,8 @@ function CenaBase({
     if (grP.ativo) {
       // (24/12) no trilho: o nariz segue a inclinação dele
       inclF = (grP.v < 0 ? -grP.ty : grP.ty) / Math.max(0.05, Math.hypot(grP.tx, grP.tz))
+      // (24/12, skate 3) deita pro lado que pende (o equilíbrio): é o que diz pra onde empurrar
+      inclR = -grP.bal * 0.35 // bal > 0 = a direita desce
     } else if ("disco" in M && j.voo && !j.ar && j.wx !== undefined) {
       const MD2 = M as MundoDisco, h0 = MD2.chaoEm(j.wx, j.wz!)
       inclF = (MD2.chaoEm(j.wx + fx * 2, j.wz! + fz * 2) - h0) / 2
@@ -7324,7 +7344,9 @@ function CenaBase({
         cz.dist = amortece(cz.dist, atrasD, cz, "vDist", 0.45, dt)
         cz.alt = amortece(cz.alt, altoD, cz, "vAlt", 0.3, dt)
         // a altura: segue morro e rua rápido; no pulo, fica pra trás (a Kombi sobe na tela)
-        cz.y = amortece(cz.y, car.position.y, cz, "vY", j.ar ? 0.38 : 0.1, dt)
+        // (24/12, skate 3: a câmera segue a queda junto, não fica pra trás) no disco o atraso
+        // do ar é o do chão (era 0,38 s: a Kombi caía numa gravidade e a câmera em outra)
+        cz.y = amortece(cz.y, car.position.y, cz, "vY", j.ar && !("disco" in M) ? 0.38 : 0.1, dt)
         cd.yS = cz.y
         cd.f.set(Math.sin(cz.yaw), 0, Math.cos(cz.yaw))
         cd.dir.copy(cd.f).applyAxisAngle(tmp.y0, o.yaw + cd.reA)
@@ -7436,7 +7458,7 @@ function CenaBase({
     else if (!primeira && !cl && !cine) {
       tmp.p.copy(tmp.alvo).sub(car.position)
       if (!camInit.current || !cdx.offOk) { cdx.off.copy(tmp.p); cdx.offOk = true }
-      cdx.off.lerp(tmp.p, 1 - Math.exp(-dt * (j.ar ? 3 : 4.5)))
+      cdx.off.lerp(tmp.p, 1 - Math.exp(-dt * (j.ar && !("disco" in M) ? 3 : 4.5)))
       camera.position.copy(car.position).add(cdx.off)
     } else { cdx.offOk = false; camera.position.lerp(tmp.alvo, k) }
     tmp.olhar.copy(car.position).addScaledVector(tmp.f, cine ? 2.5 : 7).addScaledVector(tmp.up, cine ? 1.4 : 1.2)

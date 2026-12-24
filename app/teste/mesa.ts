@@ -28,6 +28,16 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "hyperlapse",
+    nome: "Grind e queda no jeito do Skate 3: equilíbrio, 50-50/crooked, pouso torto",
+    data: "2026-12-24",
+    hora: "03:00",
+    tarefa: "grind",
+    olhar: "Pule numa haste ou caia em cima da viga do metrô. Agora o grind só pega vindo de cima (passando por baixo da viga ela não puxa mais). Chegando reto aparece \"50-50\" (desliza solto, quase não freia); chegando torto (de 25° a 57°) aparece \"crooked\" (raspa mais e balança mais). No trilho a Kombi pende pra um lado: segure a seta do lado contrário pra endireitar; sem mexer, em uns 3 s ela cai do trilho pro lado que pendia. Pulando do trilho com uma seta segura, ela sai pra aquele lado. Nos pulos da pista a queda agora é tão pesada quanto a do voo, e a câmera desce junto (não fica mais pra trás). No ar, se pousar com o bico muito empinado ou muito baixo em relação ao chão (mais de ~29°), ela bate: tranco, faísca, perde a velocidade. Solte a seta antes de pousar que o bico volta e o pouso sai limpo. Mergulhar numa descida no mesmo ângulo dela continua limpo e dá embalo.",
+    perguntas: ["O equilíbrio no trilho é divertido ou atrapalha (tirar, deixar mais fácil, ou só na viga do metrô)?", "A queda dos pulos ficou pesada o bastante? E a câmera descendo junto ficou melhor?", "O pouso torto (bater o bico) castiga demais ou está justo? Quer as manobras do Skate (ollie com tempo, flip no ar) de volta na Kombi e nos patins?"],
+    mais: [{ parte: "metro", nome: "A Linha 9 (a viga)" }],
+  },
+  {
     parte: "terraco.360",
     nome: "Primeiro teste da câmera 360 (o terraço)",
     data: "2026-12-24",
