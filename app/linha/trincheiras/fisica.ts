@@ -9,7 +9,6 @@ import {
   type Fisica, type Pose, type Recorde, type Rival, type Veiculo,
 } from "./corrida"
 import { DRIFT, batida, memDrift, passoDrift, type MemDrift } from "./drift"
-import { FLUXO, embrulhaFluxo, naFluxo } from "./fluxo"
 import { AVENIDAS, CURVA, LEITO, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SALOES, TORRES, VOLTA, batenaTorre, ondeEsta } from "./mapa"
 import { A0, A2, BANDA, HALFPIPE, PH, PLOOP, TRUQUES, acimaDaBeira, chaoEm, dentro, embrulha, TUBO, passoTruque, perimetroDe, secao, tetoEm, type Ponto, type Truque } from "./halfpipe"
 import { tranco } from "./moto"
@@ -599,32 +598,28 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
   // segurando acelera pela volta; soltando, para logo (24/12: firme, o boneco onde você quer)
   if (virar) s.hyperV = Math.max(-T.ladoHyperMax, Math.min(T.ladoHyperMax, s.hyperV - virar * T.ladoHyperAcel * dt * (s.hyperV * -virar < 0 ? T.ladoHyperContra : 1)))
   else s.hyperV *= Math.exp(-T.ladoHyperPlana * dt)
-  if (e.pulo) {
-    if (!s.ar) { s.ar = true; s.arSec = true; s.arT = 0; s.arY = 0.01; s.arVY = T.puloHyper; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++ }
-    else tocarTruque(s)
-  }
-  if (s.ar) {
-    s.arT += dt
-    passoTruques(s, dt)
-    s.arVY -= G * T.gHyper * dt; s.arY += s.arVY * dt
-    if (s.arY <= 0) { pouso(s, agora); s.ar = false; s.arSec = false; s.arY = 0; s.arVY = 0; s.arT = 0 }
-  }
-  // (24/12, o dono: "o boneco flutuando, sem sentir o piso, mais voando") no túnel do
-  // fluxo (fluxo.ts) o piloto voa a FLUXO.raio do eixo; o lado gira em volta do eixo,
-  // o pulo leva pro meio e um balanço leve de boia
-  s.hyperLado = embrulhaFluxo(s.hyperLado + s.hyperV * dt)
-  const fi = s.hyperLado / CURVA, sf = Math.sin(fi), cf = Math.cos(fi)
-  const rr = Math.max(1.5, CURVA * FLUXO.raio + FLUXO.boia * Math.sin(s.hyperT * FLUXO.boiaHz * 2 * Math.PI) - (s.ar ? s.arY : 0))
-  naFluxo(s.hyperD, POSE)
-  const l = rr * sf, y = CURVA - rr * cf
-  s.x = POSE.x + POSE.nx * l; s.z = POSE.z + POSE.nz * l; s.y = POSE.y + y; s.incl = 0
-  s.yaw += ang(POSE.yaw + s.deriva - s.yaw) * (1 - Math.exp(-6 * dt))
-  s.vx = Math.sin(POSE.yaw) * vv; s.vz = Math.cos(POSE.yaw) * vv; s.vy = 0
-  s.ux = POSE.nx * -sf; s.uy = cf; s.uz = POSE.nz * -sf // em cima = pro eixo do tubo
-  s.muro = false
-  // o resto do jogo (a corrida, o mapa) vê o piloto na volta de verdade
+  // (24/12, o dono: "o player flutua livremente como se não houvesse chão, pode fazer
+  // manobras no hyperlapse") no hyperlapse ele nunca pousa: voa a TUBO.flutua m da parede,
+  // numa mola macia com balanço de boia; cada toque é uma manobra e dá um impulso pro meio
+  if (!s.ar) { s.ar = true; s.arSec = true; s.arT = 0; s.arY = Math.max(0.01, s.arY); s.arVY = 0; s.truquesAr = 0; s.truque = null; s.fila = 0; s.voos++ }
+  if (e.pulo) { tocarTruque(s); s.arVY += T.puloFlutua }
+  s.arT += dt
+  passoTruques(s, dt)
+  const alvoAr = T.flutua + T.boia * Math.sin(s.hyperT * 2 * Math.PI * T.boiaHz)
+  s.arVY += ((alvoAr - s.arY) * T.molaFlutua - s.arVY * T.amortFlutua) * dt
+  s.arY = Math.max(0.4, Math.min(T.flutuaMax, s.arY + s.arVY * dt))
+  s.hyperLado = embrulha(s.hyperLado + s.hyperV * dt)
+  const sc = secao(s.hyperLado, SEC)
+  const l = sc.l, y = sc.y
   naVolta(s.hyperD, 0, POSE)
-  s.onde = ondeEsta(POSE.x, POSE.z); s.nx = s.onde.nx; s.nz = s.onde.nz
+  const c = sc
+  s.x = POSE.x + POSE.nx * l; s.z = POSE.z + POSE.nz * l; s.y = POSE.y + y; s.incl = 0
+  s.yaw += ang(POSE.yaw + s.deriva - s.yaw) * (1 - Math.exp(-6 * Math.max(1, vv / DRIFT.vHyper) * dt)) // rápido, o nariz acompanha a curva
+  s.vx = Math.sin(POSE.yaw) * vv; s.vz = Math.cos(POSE.yaw) * vv; s.vy = 0
+  s.ux = POSE.nx * -c.ty; s.uy = c.tl; s.uz = POSE.nz * -c.ty
+  if (s.ar) { s.x += s.ux * s.arY; s.y += s.uy * s.arY; s.z += s.uz * s.arY }
+  s.muro = false
+  s.onde = ondeEsta(s.x, s.z); s.nx = s.onde.nx; s.nz = s.onde.nz
   s.dist += vv * dt
   s.iVolta = indiceEm(s.hyperD)
   if (vv < DRIFT.saiHyper * DRIFT.fatorHyper * V.vmax) {
@@ -632,9 +627,6 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
     Object.assign(s.drift, memDrift())
     // (23/12, o tubo) volta pro cilindro de onde estava, com a velocidade de agora
     s.ar = false; s.arSec = false; s.arY = 0; s.loop = false
-    // (24/12) sai do túnel do fluxo: volta pro chão do tubo onde a volta de verdade está
-    naVolta(s.hyperD, 0, POSE)
-    s.x = POSE.x; s.z = POSE.z; s.y = POSE.y
     const o = ondeEsta(s.x, s.z)
     if (noTubo(o)) {
       quadroTubo(s, o)
@@ -647,36 +639,32 @@ export function passoHyper(s: Estado, e: Entrada, dt: number, V: Fisica, agora: 
   }
 }
 const POSE: Pose = { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 }
-const POSE_C: Pose = { x: 0, z: 0, y: 0, yaw: 0, incl: 0, nx: 0, nz: 0 }
 
 // a corrida a cada passo: a contagem, o relógio, os portões, a chegada, os rivais, o rastro
 export function passoCorrida(c: Corrida, s: Estado, dt: number, veiculo: Veiculo, mudouFase: (f: Fase) => void) {
-  // (24/12) no hyperlapse o piloto voa no túnel do fluxo: a corrida o vê na volta de verdade
-  const RP = s.hyper ? naVolta(s.hyperD, 0, POSE_C) : null
-  const px = RP ? RP.x : s.x, pz = RP ? RP.z : s.z, py = RP ? RP.y : s.y
   if (c.fase === "contagem") {
     c.conta -= dt
     if (c.conta <= 0) { c.fase = "correndo"; c.tempo = 0; mudouFase("correndo") }
   } else if (c.fase === "correndo") {
     c.tempo += dt
-    if (c.tempo >= c.proxRastro && c.rastro.length < CORRIDA.rastroMax * 4) { c.rastro.push(+px.toFixed(2), +pz.toFixed(2), +py.toFixed(2), +s.yaw.toFixed(3)); c.proxRastro += 1 / RASTRO_HZ }
+    if (c.tempo >= c.proxRastro && c.rastro.length < CORRIDA.rastroMax * 4) { c.rastro.push(+s.x.toFixed(2), +s.z.toFixed(2), +s.y.toFixed(2), +s.yaw.toFixed(3)); c.proxRastro += 1 / RASTRO_HZ }
     if (c.cp < CHECKPOINTS.length) {
       const g = CHECKPOINTS[c.cp]
-      if (Math.hypot(px - g.x, pz - g.z) < RAIO_PORTAO) {
+      if (Math.hypot(s.x - g.x, s.z - g.z) < RAIO_PORTAO) {
         c.parciais.push(c.tempo); c.cp++
         avisar(s, `${g.nome} · ${c.cp}/${CHECKPOINTS.length}`, c.tempo + CONTAGEM, 1.6)
       }
-    } else if (Math.hypot(px - SALAO_LARGADA.c.x, pz - SALAO_LARGADA.c.z) < RAIO_CHEGADA && c.volta < c.voltas) {
+    } else if (Math.hypot(s.x - SALAO_LARGADA.c.x, s.z - SALAO_LARGADA.c.z) < RAIO_CHEGADA && c.volta < c.voltas) {
       // T14: mais uma volta (a moto)
       c.volta++; c.cp = 0
       avisar(s, `VOLTA ${c.volta}/${c.voltas}`, c.tempo + CONTAGEM, 1.6)
-    } else if (Math.hypot(px - SALAO_LARGADA.c.x, pz - SALAO_LARGADA.c.z) < RAIO_CHEGADA) {
+    } else if (Math.hypot(s.x - SALAO_LARGADA.c.x, s.z - SALAO_LARGADA.c.z) < RAIO_CHEGADA) {
       c.fase = "chegou"
       const novo = c.recordeAntes == null || c.tempo < c.recordeAntes
       const lugar = 1 + c.rivais.filter((r) => r.fim != null).length
       c.lugar = lugar
       c.resultado = { tempo: c.tempo, lugar, novo, rivais: c.rivais.map((r) => ({ nome: r.nome, cor: r.cor, fim: r.fim })) }
-      if (novo) { c.rastro.push(+px.toFixed(2), +pz.toFixed(2), +py.toFixed(2), +s.yaw.toFixed(3)); salvarRecorde(veiculo, { ms: Math.round(c.tempo * 1000), rastro: c.rastro }) }
+      if (novo) { c.rastro.push(+s.x.toFixed(2), +s.z.toFixed(2), +s.y.toFixed(2), +s.yaw.toFixed(3)); salvarRecorde(veiculo, { ms: Math.round(c.tempo * 1000), rastro: c.rastro }) }
       mudouFase("chegou")
     }
   }

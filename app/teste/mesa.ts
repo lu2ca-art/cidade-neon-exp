@@ -134,12 +134,12 @@ export const MESA: Cartao[] = [
   },
   {
     parte: "hyperlapse",
-    nome: "Os túneis: o drift da Kombi (solta = turbo) e o hyperlapse voando num túnel suave",
+    nome: "Os túneis: o drift da Kombi (solta = turbo) e o hyperlapse flutuando com manobras",
     data: "2026-12-24",
     hora: "23:59",
     tarefa: "half-pipe",
-    olhar: "O drift agora é o da Kombi: vire pra um lado e a traseira escorrega, o piloto fica atravessado (uns 40°) e vai de lado, atrasado, pela parede. Solte (ou vire pro outro lado) depois de meio segundo de drift: o TURBO dá o tranco na hora, com a lente abrindo e o celular vibrando. Zigue-zague emendado: lá pelos 10 s +50% e por volta dos 20 s o HYPERLAPSE. No hyperlapse o piloto sai da pista e voa num túnel só dele, de curvas longas e suaves (a câmera quase não vira), flutuando no meio do tubo sem encostar no chão, com um balanço leve de boia; freando ele volta pro túnel de verdade. Lá dentro a velocidade DOBRA a cada 6 s (começa em ~1 000 km/h e para em ~4 300, em uns 12 s) e a lente vai abrindo. O controle lá dentro ficou firme: segurando um lado ele vai pela volta do tubo, soltando ele para em ~1 s, e virar pro outro lado troca na hora; o pulo é mais alto e flutua (no ar, cada toque é manobra). Segurar um lado ainda dá a volta pelo teto sem inverter.",
-    perguntas: ["O drift agora dá pra sentir (atravessado, escorregando)?", "Soltando o drift, o tranco do TURBO aparece?", "A ~4 300 km/h ficou no ponto, ou dá pra subir um pouco?", "Lá dentro, o boneco vai onde você quer? Para bem quando solta?", "Passando pelo teto, a direção continua certa?", "O túnel do hyperlapse com curvas suaves e o boneco flutuando: ficou no fluxo?"],
+    olhar: "O drift agora é o da Kombi: vire pra um lado e a traseira escorrega, o piloto fica atravessado (uns 40°) e vai de lado, atrasado, pela parede. Solte (ou vire pro outro lado) depois de meio segundo de drift: o TURBO dá o tranco na hora, com a lente abrindo e o celular vibrando. Zigue-zague emendado: lá pelos 10 s +50% e por volta dos 20 s o HYPERLAPSE. No hyperlapse o piloto flutua solto, como se não houvesse chão: voa a uns 3 m da parede com um balanço de boia, nunca pousa, e cada toque é uma manobra (com um impulso pro meio do tubo). Lá dentro a velocidade DOBRA a cada 6 s (começa em ~1 000 km/h e para em ~4 300, em uns 12 s) e a lente vai abrindo. O controle lá dentro ficou firme: segurando um lado ele vai pela volta do tubo, soltando ele para em ~1 s, e virar pro outro lado troca na hora; o pulo é mais alto e flutua (no ar, cada toque é manobra). Segurar um lado ainda dá a volta pelo teto sem inverter.",
+    perguntas: ["O drift agora dá pra sentir (atravessado, escorregando)?", "Soltando o drift, o tranco do TURBO aparece?", "A ~4 300 km/h ficou no ponto, ou dá pra subir um pouco?", "Lá dentro, o boneco vai onde você quer? Para bem quando solta?", "Passando pelo teto, a direção continua certa?", "Flutuando no hyperlapse, sem chão: ficou livre? As manobras aparecem?"],
   },
   {
     parte: "lago.seco",

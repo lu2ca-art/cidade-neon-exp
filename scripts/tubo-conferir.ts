@@ -83,18 +83,13 @@ anda(14, () => nada)
 console.log("hyperlapse:", { entrou: kH0, aos20s: kmh(), ladoMax: latMax.toFixed(0), planando: plana.toFixed(0), hyper: s.hyper })
 ok(s.hyper && kmh() > DRIFT.vHyper * 3.6 * 3.5, "o hyperlapse fica bem mais rápido com o tempo (>3,5× em 20 s)")
 ok(latMax > 25 && plana < latMax * 0.5, "no hyperlapse o lado responde: acelera segurando e para logo ao soltar")
-// (24/12) o túnel do fluxo: no hyperlapse o piloto voa longe e no alto, sem tocar a parede; freando volta pro tubo
-const altoFluxo = s.y
-let yawMax = 0
-const yaws: number[] = []
-for (let i = 0; i < 240; i++) { passo(s, nada, PASSO, V, false, t); t += PASSO; yaws.push(s.yaw) }
-for (let i = 30; i < yaws.length; i++) { let dy = Math.abs(yaws[i] - yaws[i - 30]); if (dy > Math.PI) dy = 2 * Math.PI - dy; yawMax = Math.max(yawMax, dy / (30 * PASSO)) }
-console.log("fluxo:", { y: altoFluxo.toFixed(0), giroMax: (yawMax * 180 / Math.PI).toFixed(0) + "°/s" })
-ok(altoFluxo > 1000 && yawMax < 0.6, "no hyperlapse voa no túnel do fluxo, com curvas suaves")
-let tf = 0
-while (s.hyper && tf < 15) { anda(PASSO, () => ({ ...nada, re: true })); tf += PASSO }
-anda(0.5, () => nada)
-console.log("saiu:", { hyper: s.hyper, y: s.y.toFixed(1), muro: s.muro, kmh: kmh() })
-ok(!s.hyper && s.y < 40, "freando, sai do fluxo de volta pro tubo")
+// (24/12, o dono: "flutua livremente como se não houvesse chão, pode fazer manobras")
+let arMin = 99, arMax = 0, semAr = 0
+const man0 = s.total.manobras
+for (let i = 0; i < 360; i++) { passo(s, { ...nada, pulo: i % 90 === 0 }, PASSO, V, false, t); t += PASSO; if (!s.ar) semAr++; arMin = Math.min(arMin, s.arY); arMax = Math.max(arMax, s.arY) }
+anda(1, () => nada)
+console.log("flutua:", { arMin: arMin.toFixed(1), arMax: arMax.toFixed(1), semAr, manobras: s.total.manobras - man0, hyper: s.hyper })
+ok(s.hyper && semAr === 0 && arMin > 1.5, "no hyperlapse flutua o tempo todo, sem encostar no chão")
+ok(s.total.manobras - man0 >= 3, "no hyperlapse cada toque é uma manobra")
 console.log(falhas ? `${falhas} falha(s)` : "tudo certo")
 process.exit(falhas ? 1 : 0)

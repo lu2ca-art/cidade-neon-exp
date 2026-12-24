@@ -145,4 +145,7 @@ export const TUBO = {
   // segurando acelera pela volta até ladoHyperMax; soltando, para em ~1 s (24/12, o dono: "sem controle")
   ladoHyperAcel: 90, ladoHyperMax: 30, ladoHyperPlana: 2.2, ladoHyperContra: 3,
   puloHyper: 12, gHyper: 0.45, // o pulo lá dentro é mais alto e flutua
+  // (24/12, o dono: "flutua livremente, como se não houvesse chão") no hyperlapse não pousa:
+  // voa a flutua m da parede (mola macia + boia); cada toque = manobra + impulso pro meio
+  flutua: 3.2, flutuaMax: 11, molaFlutua: 5, amortFlutua: 3.2, puloFlutua: 7, boia: 0.5, boiaHz: 0.3,
 } as const
