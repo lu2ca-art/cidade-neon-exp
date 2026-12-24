@@ -13,7 +13,7 @@ import { Capa } from "./capa"
 import { RoupaVintage, temDesenhoVintage } from "./roupasVintage"
 import { DISCOS, PRECO_DISCO, duracao, type DiscoLoja } from "./discos"
 import type { Save } from "./estado"
-import { CATEGORIAS, ID_VIOLAO, daCategoria, saldo, tem as temItem, type ItemLoja } from "./economia"
+import { CATEGORIAS, daCategoria, ehViolao, saldo, tem as temItem, type ItemLoja } from "./economia"
 import { historiaDe } from "./disco/historia"
 import type { Categoria } from "./economia-rascunho"
 import { disco as toca, fonteSom, silenciar } from "./som"
@@ -85,7 +85,7 @@ export function Loja({ save, comprar, onVoltar, tranca, aba0 = "disco" }: { save
         </ul>
       )}
       {aberto && <Detalhe d={aberto} tem={!!aberto.gratis || meus.includes(aberto.id)} neon={neon} onComprar={() => comprar(`disco:${aberto.id}`)} onFechar={() => setAberto(null)} />}
-      {item && <DetalheItem it={item} tem={temItem(save, item.id)} neon={neon} onComprar={() => comprar(item.id)} onFechar={() => setItem(null)} />}
+      {item && <DetalheItem it={item} tem={temItem(save, item.id)} outroViolao={ehViolao(item.id) && !!save.violao && !temItem(save, item.id)} neon={neon} onComprar={() => comprar(item.id)} onFechar={() => setItem(null)} />}
     </section>
   )
 }
@@ -106,7 +106,7 @@ function Icone({ id, cat, cor, size }: { id: string; cat: Categoria; cor: string
   )
 }
 
-function DetalheItem({ it, tem, neon, onComprar, onFechar }: { it: ItemLoja; tem: boolean; neon: number; onComprar: () => boolean; onFechar: () => void }) {
+function DetalheItem({ it, tem, outroViolao, neon, onComprar, onFechar }: { it: ItemLoja; tem: boolean; outroViolao?: boolean; neon: number; onComprar: () => boolean; onFechar: () => void }) {
   const [comprou, setComprou] = useState(false)
   const falta = it.preco - neon
   return (
@@ -117,7 +117,9 @@ function DetalheItem({ it, tem, neon, onComprar, onFechar }: { it: ItemLoja; tem
       <p className="l-loja-sub">{it.desc}</p>
       <div className="l-loja-acao">
         {tem || comprou ? (
-          <p className="l-loja-ok">{it.id === ID_VIOLAO ? "é seu. o botão do violão volta junto da música" : it.cat === "instrumento" ? "é seu. sem o violão, dá pra tocar sentado no trem" : "é seu. por enquanto fica guardado; usar no jogo vem depois"}</p>
+          <p className="l-loja-ok">{ehViolao(it.id) ? "é seu. o botão do violão volta junto da música. no metrô, a canção dele toca na fuga" : it.cat === "instrumento" ? "é seu. sem o violão, dá pra tocar sentado no trem" : "é seu. por enquanto fica guardado; usar no jogo vem depois"}</p>
+        ) : outroViolao ? (
+          <p className="l-loja-falta">um violão de cada vez: o seu ainda tá nas costas</p>
         ) : falta > 0 ? (
           <p className="l-loja-falta">faltam <b>{falta} Água$</b>. tocar na rua e fazer as missões rende Água$</p>
         ) : (

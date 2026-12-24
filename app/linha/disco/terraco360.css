@@ -1,0 +1,13 @@
+/* (24/12, protótipo) a câmera 360 do terraço: nada de fundo, o mundo aparece inteiro */
+.t360-raiz { position: absolute; inset: 0; z-index: 74; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+/* a tela fica limpa: o mapa, o entrar, a água e os carros saem enquanto a câmera 360 está aberta */
+.l-palco:has(.t360-raiz) :is(.l-mapa-mini, .l-holo-anel-bt, .l-holo-feira, .l-holo-agora, .l-regar-btn, .l-aneis, .l-carros-conta) { display: none; }
+.t360-raiz.is-pegou { cursor: grabbing; }
+.t360-sair { position: absolute; left: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 44px); padding: 8px 12px; border: 1px solid rgba(255, 200, 87, 0.6); border-radius: 999px; background: rgba(12, 10, 24, 0.7); color: #ffc857; font: 700 12px var(--font-geist-mono), ui-monospace, monospace; cursor: pointer; }
+.t360-dica { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 86%; margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(12, 10, 24, 0.6); color: #e8e4ff; font: 600 12px var(--font-geist-mono), ui-monospace, monospace; text-align: center; pointer-events: none; transition: opacity 0.6s; }
+.t360-dica.is-fora { opacity: 0; }
+.t360-balao { position: absolute; transform: translate(-50%, calc(-100% - 16px)); display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 240px; padding: 8px 12px; border: 1px solid #ffc857; border-radius: 10px; background: rgba(12, 10, 24, 0.88); color: #fff; font: 700 13px var(--font-geist-mono), ui-monospace, monospace; text-align: center; box-shadow: 0 0 18px rgba(255, 200, 87, 0.35); animation: t360-entra 0.18s ease-out; }
+.t360-balao::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; background: rgba(12, 10, 24, 0.88); border-right: 1px solid #ffc857; border-bottom: 1px solid #ffc857; transform: translateX(-50%) rotate(45deg); }
+.t360-balao button { padding: 8px 16px; border: 0; border-radius: 999px; background: #ffc857; color: #1a1208; font: 800 13px var(--font-geist-mono), ui-monospace, monospace; cursor: pointer; }
+@keyframes t360-entra { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .t360-balao { animation: none; } }

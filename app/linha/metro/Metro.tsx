@@ -34,7 +34,11 @@ export interface HospedeMetro {
 }
 // a viagem rápida: sentado até o violão tocar (a fuga só começa se o guarda reagir)
 // (temInstrumento false: perdeu o violão e não comprou nada; não leva a caixa nas costas)
-export interface ViagemMetro { rotulo: string; reage: boolean; temInstrumento?: boolean }
+// (24/12, easter egg) `cancao`: tocando um violão, a canção dele (domínio público) toca
+// enquanto ele estiver nas suas costas; o guarda arranca (ou ele fica preso na porta) e ela
+// para. No fim o violão SEMPRE fica no trem (quem hospeda tira do save no onFim)
+export interface CancaoViolao { titulo: string; autor: string; ano: string; audio: string }
+export interface ViagemMetro { rotulo: string; reage: boolean; temInstrumento?: boolean; cancao?: CancaoViolao | null }
 
 export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeguir, seguirSePego, antes, hospede, viagem }: {
   onFim?: (r: FimMetro) => void; expor?: boolean; auto?: number | null; semente?: number; semIntro?: boolean
@@ -63,12 +67,36 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
   const reageRef = useRef(!!viagem?.reage)
   useEffect(() => { reageRef.current = !!viagem?.reage }, [viagem?.reage])
   const semCaixaRef = useRef(viagem?.temInstrumento === false)
+  const cancaoRef = useRef(viagem?.cancao ?? null)
+  useEffect(() => { cancaoRef.current = viagem?.cancao ?? null }, [viagem?.cancao])
+  // a canção tocando: quanto tempo ela tocou (o fim mostra) e se a gravação existe
+  const [cancao, setCancao] = useState<{ c: CancaoViolao; tocando: boolean; s: number; semGravacao: boolean } | null>(null)
 
   useEffect(() => {
     const cv = tela.current
     if (!cv && !hospede) return
     const f = new Fuga(semente)
-    if (sentadoNaViagem) { f.sentar(); f.violaoFica = true }
+    if (sentadoNaViagem) { f.sentar(); f.violaoFica = !cancaoRef.current }
+    // (24/12) a canção do violão: começa quando a fuga começa, para quando o violão sai das costas
+    let musica: HTMLAudioElement | null = null, musicaDesde = 0
+    const tocarCancao = () => {
+      const c = cancaoRef.current
+      if (!c || musica) return
+      musicaDesde = f.t
+      const a = new Audio(c.audio)
+      a.volume = 0.85
+      a.onerror = () => setCancao((x) => (x ? { ...x, semGravacao: true } : x))
+      a.play().catch(() => {})
+      musica = a
+      setCancao({ c, tocando: true, s: 0, semGravacao: false })
+    }
+    const pararCancao = () => {
+      if (!musica) return
+      musica.pause(); musica.onerror = null
+      const s = Math.round(f.t - musicaDesde) // o relógio do jogo (o mesmo do tempo da fuga)
+      musica = null
+      setCancao((x) => (x ? { ...x, tocando: false, s } : x))
+    }
     fugaRef.current = f
     const cena = new Cena(hospede ? null : cv, f)
     if (semCaixaRef.current) cena.caixaViolao.visible = false
@@ -89,7 +117,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
         case "esbarrou": som.esbarrou(); raiz.current?.classList.remove("mt-tranco"); void raiz.current?.offsetWidth; raiz.current?.classList.add("mt-tranco"); break
         case "empurrou": som.empurrou(); break
         case "guarda-esbarrou": som.empurrou(); break
-        case "violao": som.violao(); avisar(f.violaoFica ? "ele te agarrou. solta e corre!" : "ele arrancou o violão das suas costas. solta e corre!", "alerta"); break
+        case "violao": som.violao(); if (!f.violaoFica) pararCancao(); avisar(f.violaoFica ? "ele te agarrou. solta e corre!" : "ele arrancou o violão das suas costas. solta e corre!", "alerta"); break
         case "pego": som.pego(); break
         case "porta": break
         case "pulou": som.pulou(); break
@@ -118,6 +146,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
       for (let i = 0; i < ev.length; i++) tratar(ev[i])
       if (ev.length) {
         if (ev.includes("pulou") || ev.includes("pego")) {
+          pararCancao()
           const r: FimMetro = { escapou: f.fase === "pulou", violao: f.violao, tempo: +f.t.toFixed(1), esbarroes: f.colisoes }
           setTimeout(() => { setFase(f.fase); setFim(r); fimRef.current?.(r) }, f.fase === "pego" ? 1100 : 700)
         } else if (ev.includes("apito") || ev.includes("porta")) setFase(f.fase)
@@ -143,7 +172,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
     if (semIntro || auto != null) { f.comecar() }
     // (09/11, bíblia §13) sentado: tocar o violão levanta o guarda
     if (sentadoNaViagem) som.ligar()
-    const paraDeOuvir = sentadoNaViagem ? ouvirViolaoNoTrem(() => { if (reageRef.current && f.sentado) { som.ligar(); f.comecar() } }) : null
+    const paraDeOuvir = sentadoNaViagem ? ouvirViolaoNoTrem(() => { if (reageRef.current && f.sentado) { som.ligar(); f.comecar(); tocarCancao() } }) : null
 
     if (expor) (window as unknown as { __metro: unknown }).__metro = {
       fuga: f,
@@ -152,7 +181,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
       zerar: () => { quadros.length = 0; trabalho.length = 0; draws.length = 0 },
       pilotar: (erro = 0) => pilotar(f, erro, rr),
     }
-    return () => { paraDeOuvir?.(); hospede?.sair(); cancelAnimationFrame(raf); ro.disconnect(); som.desligar(); cena.destruir(); fugaRef.current = null }
+    return () => { pararCancao(); paraDeOuvir?.(); hospede?.sair(); cancelAnimationFrame(raf); ro.disconnect(); som.desligar(); cena.destruir(); fugaRef.current = null }
   }, [semente, expor, auto, semIntro, hospede, sentadoNaViagem])
 
   // ── a entrada: teclado (← → desvia, espaço empurra, ↓ segura) e toque
@@ -184,7 +213,8 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
   const pDown = (e: React.PointerEvent) => {
     const f = fugaRef.current; if (!f) return
     somRef.current?.ligar()
-    if (f.fase === "intro") return
+    // (24/12) toque num botão (o "seguir" do fim) não vira arrasto: a captura do ponteiro roubava o clique dele
+    if (f.fase === "intro" || f.fase === "pego" || f.fase === "pulou" || (e.target as HTMLElement).closest?.("button")) return
     dedo.current = { id: e.pointerId, x: e.clientX, t: performance.now(), mexeu: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -225,6 +255,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
         <small className="mt-vagao">vagão {vagao} de 5</small>
       </header>
       {aviso && <div key={aviso.n} className={`mt-aviso ${aviso.tipo ? `is-${aviso.tipo}` : ""}`}>{aviso.txt}</div>}
+      {cancao?.tocando && fase === "fuga" && <p className="mt-cancao" data-testid="metro-cancao">♪ {cancao.c.titulo} · {cancao.c.autor} ({cancao.c.ano}){cancao.semGravacao ? " · ainda sem gravação" : ""}</p>}
       {fase === "fuga" && <p className="mt-dica">arrasta pro lado pra desviar das pessoas <span>← → desvia das pessoas</span></p>}
 
       {fase === "intro" && !viagem && (
@@ -252,6 +283,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
               {!viagem && <p>levaram o violão.</p>}
             </>
           )}
+          {viagem && cancao && <p data-testid="metro-tocou">o violão ficou no trem. você tocou {cancao.s}s de {cancao.c.titulo}. pra tocar de novo, compra outro violão na loja.</p>}
           <small>{fim.tempo}s · {fim.esbarroes} {fim.esbarroes === 1 ? "esbarrão" : "esbarrões"}</small>
           {onSeguir && (fim.escapou || seguirSePego)
             ? <button type="button" data-testid="metro-seguir" onClick={onSeguir}>seguir</button>
