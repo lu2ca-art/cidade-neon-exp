@@ -137,6 +137,30 @@ function coracao(g: G, cx: number, cy: number, s: number) {
 const marca = (g: G, x: number, y: number, w: number, h: number, cor: string) => bloco(g, "◆ NÚCLEO", x, y, w, h, cor, { al: "right" })
 const miudo = (g: G, txt: string, x: number, y: number, w: number, h: number, cor: string) => bloco(g, txt, x, y, w, h, cor, { peso: "700", al: "left", maxX: 2 })
 
+/** o alto-falante cortado (caminho, não emoji) */
+function semSom(g: G, cx: number, cy: number, t: number, cor: string, corte: string) {
+  g.beginPath()
+  g.moveTo(cx - t, cy - 0.35 * t); g.lineTo(cx - 0.45 * t, cy - 0.35 * t); g.lineTo(cx + 0.15 * t, cy - 0.9 * t)
+  g.lineTo(cx + 0.15 * t, cy + 0.9 * t); g.lineTo(cx - 0.45 * t, cy + 0.35 * t); g.lineTo(cx - t, cy + 0.35 * t); g.closePath()
+  g.fillStyle = cor; g.fill()
+  g.strokeStyle = corte; g.lineWidth = t * 0.22; g.lineCap = "round"
+  g.beginPath(); g.moveTo(cx + 0.4 * t, cy - 0.45 * t); g.lineTo(cx + 1.0 * t, cy + 0.45 * t); g.moveTo(cx + 1.0 * t, cy - 0.45 * t); g.lineTo(cx + 0.4 * t, cy + 0.45 * t); g.stroke()
+}
+
+/** (23/12) as peças do silêncio: uma só arte pros 5 anúncios de "desligue o som",
+ *  variando só a cor de fundo (p.cor) e as frases */
+function pecaSilencio(g: G, p: Produto) {
+  retan(g, 0, 0, W, H, AZUL)
+  listras(g, 0, 0, W, 22, AMARELO, PRETO, 14)
+  listras(g, 0, 234, W, 22, AMARELO, PRETO, 14)
+  disco(g, 96, 128, 82, p.cor); disco(g, 96, 128, 70, BRANCO)
+  semSom(g, 82, 128, 44, PRETO, VERMELHO)
+  pilha(g, quebra(p.nome, 2), 192, 30, 308, 122, BRANCO, { s: PRETO, dx: 5, dy: 5, al: "left" })
+  bloco(g, p.slogan, 192, 158, 308, 34, p.cor, { al: "left", maxX: 3 })
+  miudo(g, "*o Núcleo agradece o seu silêncio.", 192, 198, 200, 13, BRANCO)
+  marca(g, 380, 196, 120, 18, AMARELO)
+}
+
 /** uma peça por produto, na ordem de PRODUTOS */
 export const ANUNCIOS: ((g: G, p: Produto) => void)[] = [
   // SCROLL INFINITO: o nome descendo e crescendo até a borda cortar, e setas pra baixo
@@ -433,4 +457,6 @@ export const ANUNCIOS: ((g: G, p: Produto) => void)[] = [
     miudo(g, "*parcelamos em 48x o que você sentir.", 96, 239, 266, 13, PRETO)
     marca(g, 372, 238, 130, 15, VERMELHO)
   },
+  // (23/12) o silêncio à venda: DESLIGUE O SOM, ESCUTE NO MUDO e as 3 variações (rascunho)
+  pecaSilencio, pecaSilencio, pecaSilencio, pecaSilencio, pecaSilencio,
 ]

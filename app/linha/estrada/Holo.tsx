@@ -27,6 +27,7 @@ import { createPortal } from "react-dom"
 import { APPS, DOCK, ESCONDIDOS, Glifo, appDesligado, type AppId } from "../os"
 import { horaTexto } from "../relogio"
 import { VOLUMES, definirVolume, ondaMusica, pistaSom, type CanalVolume } from "../som"
+import { VOLUME_MIN } from "@/lib/mesa"
 import { NIVEIS, NOME_NIVEL, type NivelQualidade } from "./qualidade"
 import { pistaDoArquivo, rotuloDoArquivo } from "../disco/pistasLiberadas"
 import { FREQUENCIAS, type FreqId } from "../radio"
@@ -1033,7 +1034,7 @@ export function HoloAjustes({ qual, onQual, onFechar }: { qual: NivelQualidade; 
             {CANAIS.map((c) => (
               <label key={c.k} className="l-ajustes-vol">
                 <span><b>{c.t}</b><em>{c.d}</em></span>
-                <input type="range" min={0} max={100} step={5} value={Math.round(vol[c.k] * 100)} onChange={(e) => mexer(c.k, Number(e.target.value) / 100)} style={{ ["--v" as string]: `${vol[c.k] * 100}%` }} aria-label={`volume: ${c.t}`} />
+                <input type="range" min={Math.round(VOLUME_MIN[c.k] * 100)} max={100} step={5} value={Math.round(vol[c.k] * 100)} onChange={(e) => mexer(c.k, Number(e.target.value) / 100)} style={{ ["--v" as string]: `${((vol[c.k] - VOLUME_MIN[c.k]) / (1 - VOLUME_MIN[c.k])) * 100}%` }} aria-label={`volume: ${c.t}`} />
                 <i>{Math.round(vol[c.k] * 100)}</i>
               </label>
             ))}
