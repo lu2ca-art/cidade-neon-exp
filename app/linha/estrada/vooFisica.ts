@@ -25,6 +25,11 @@
 //     quando solta (Godot: lerp com level_speed 3/s, roll ∝ turn_input).
 // Antes: alvo de ângulo (mola, pitchMax 0,6, resposta 3,2/s, volta 2,2/s, leme ∝ |sen p|).
 export const VOO_AR = {
+  // (24/12, o dono: "a flutuação, o tempo que leva pra cair") sem propulsor a Kombi cai pesada:
+  // a gravidade dobra caindo e o bico só guia a vertical com a seta segura (antes o "lift"
+  // puxava a queda pra zero com o bico quase reto, e ela pairava)
+  gQueda: 2.2, // × a G da Kombi descendo sem propulsor
+
   pitchMax: 0.62, // rad (~36°): o máximo do bico (era 0,6)
   taxa: 0.75, // rad/s: o giro com a seta segura (Godot 0,5; era 1,1 e o alvo pulava)
   resposta: 5, // 1/s: o giro chega na taxa em ~0,4 s (a inércia do nariz)
@@ -183,24 +188,24 @@ export function subidaPropulsor(vy: number, suave: number, teto: number, cheio: 
 export const CAM_VOO = {
   hMin: 1.5, // m acima do chão: abaixo disso é pulo, a câmera é a do chão
   hRampa: 8, // m: de hMin até hMin + hRampa a câmera do voo entra toda
-  entra: 1.4, // 1/s: o quanto ela entra (sem pulo de câmera)
+  entra: 2.5, // 1/s: entra rápido e sem pulo
   sai: 1.2, // 1/s: o quanto ela volta pro chão depois do pouso
-  dist: 12, // m: o braço perto do chão (era 13)
-  distAlt: 6, // m a mais lá no alto (era 16)
-  distVel: 12, // m a mais na velocidade cheia (era 9)
+  dist: 10, // m: o braço, fixo (perto, a Kombi grande na tela)
+  distAlt: 0, // (24/12, o dono: "a camera que afasta fica horrivel") não afasta mais com a altura
+  distVel: 0, // nem com a velocidade
   hCheia: 120, // m de altura pro ângulo cheio
   vCheia: 340, // m/s (a barreira do som)
   angMin: 0.5, // rad (~29°) o braço perto do chão: o olhar desce ~22° (era 0,68)
-  angMax: 0.72, // rad (~41°) lá no alto: o olhar desce ~32° (era 0,96)
-  frente: 0.3, // × o braço: o olhar à frente, na direção da velocidade (era 0,1)
+  angMax: 0.5, // rad: igual ao de baixo (o ângulo não muda com a altura)
+  frente: 0.15, // × o braço: o olhar um pouco à frente
   frenteVy: 0.18, // s: subindo/mergulhando, o olhar vai junto (vy × isso, com teto)
   frenteVyMax: 8, // m
   suave: 2.5, // 1/s: o braço e o ângulo não pulam quando a altura muda de repente
   rolaBanco: 0.25, // o horizonte deita isso × o banco da Kombi (Ace Combat: a câmera acompanha pouco)
   // o FOV no ar (vertical; o FOV 110 horizontal do RL é ~78° vertical em 16:9)
   fovBase: 62,
-  fovVel: 16, // ° a mais na barreira do som
-  fovMax: 80,
+  fovVel: 8, // ° a mais na barreira do som (era 16: parecia afastar)
+  fovMax: 72,
 }
 
 /** o enquadramento do voo: escreve em `o` o braço (m), o ângulo (rad) e o olhar à frente (m) */

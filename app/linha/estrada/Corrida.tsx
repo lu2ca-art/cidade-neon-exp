@@ -169,7 +169,7 @@ import { ABRE, CK, FAIXA, distritoDe, montarMundo, posicao, rumo, saidaEm, terri
 import { Cadeado, PARAM_TRANCA } from "../Trancado"
 import { AncoraParedao, SOM, SomFoguete } from "./SomFoguete"
 import { MELHORIAS } from "../economia-rascunho"
-import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, pisoPlaneio, subidaPropulsor, vooMixAlvo } from "./vooFisica"
+import { acelFoguete, aplicaPitch, CAM_VOO, embaloDoPouso, enquadraVoo, FOGUETE, fovVoo, fracChute, olharVertical, passoCurva, passoPitch, subidaPropulsor, VOO_AR, vooMixAlvo } from "./vooFisica"
 import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOTO, motoLiberada, naMoto, permitido, propulsorCobra, temVooLivre, VOO_KOMBI, zonaDoJogo, type Modo, type Zona } from "./zonas"
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
@@ -6369,11 +6369,12 @@ function CenaBase({
         // (24/12, o dono: "mais leve") o bico é uma mola (vooFisica.ts, passoPitch)
         const bico = (j.arBico ??= { p: 0, w: 0 }); bico.p = j.arPitch ?? 0
         j.arPitch = passoPitch(bico, (inp.cima ? 1 : 0) - (inp.freio ? 1 : 0), dt)
-        if (j.arPitch !== 0 && j.v > 0) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
+        if (j.arPitch !== 0 && j.v > 0 && (inp.cima || inp.freio || inp.propulsor)) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
       }
-      // (disco) sem o propulsor, a Kombi plana (desce até 10 m/s): dá tempo de mirar numa pista
+      // (disco) sem o propulsor a Kombi cai (o planeio de 10 m/s saiu em 24/12: flutuava)
       // (24/12) com o bico pra baixo o planeio não segura: ela mergulha
-      if (j.voo && !inp.propulsor) j.vy = Math.max(j.vy, pisoPlaneio(j.v, j.arPitch ?? 0))
+      // (24/12, o dono: "o tempo que leva pra cair") no voo livre não tem planeio: cai pesada
+      if (MD && j.voo && !inp.propulsor && !grindou && j.vy < 0) j.vy -= G_KOMBI * (VOO_AR.gQueda - 1) * dt
       const yAntes = j.y
       j.y += j.vy * dt
       // (23/12) o voo livre não tem teto; só o de segurança (zonas.ts, VOO_KOMBI.tetoSeguranca:
