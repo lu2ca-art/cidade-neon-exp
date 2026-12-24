@@ -46,9 +46,13 @@ export const MESA = {
 
 const CHAVE_VOL = "cn-volumes"
 export const VOLUMES: Record<CanalVolume, number> = { geral: 1, musica: 1, ambiente: 1, efeitos: 1, vozes: 1 }
+// (23/12, o dono: "não tem botão de tirar o som") o jogo pode ficar sem música,
+// mas nunca sem som: só a música desce até zero; o resto tem um piso
+export const VOLUME_MIN: Record<CanalVolume, number> = { geral: 0.2, musica: 0, ambiente: 0.2, efeitos: 0.2, vozes: 0.2 }
+const limitar = (k: CanalVolume, v: number) => Math.max(VOLUME_MIN[k], Math.min(1, v))
 try {
   const v = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem(CHAVE_VOL) ?? "null") : null
-  if (v) for (const k of Object.keys(VOLUMES) as CanalVolume[]) if (typeof v[k] === "number") VOLUMES[k] = Math.max(0, Math.min(1, v[k]))
+  if (v) for (const k of Object.keys(VOLUMES) as CanalVolume[]) if (typeof v[k] === "number") VOLUMES[k] = limitar(k, v[k])
 } catch {}
 
 let ctx: AudioContext | null = null
@@ -66,6 +70,7 @@ export function mesaCtx(): AudioContext | null {
     if (!AC) return null
     const c = new AC()
     ctx = c
+    c.addEventListener("statechange", avisarSom)
     limitador = c.createDynamicsCompressor()
     limitador.threshold.value = MESA.limiar
     limitador.knee.value = MESA.joelho
@@ -123,7 +128,7 @@ export function canal(k: Canal): AudioNode | null {
 }
 
 export function definirVolume(k: CanalVolume, v: number) {
-  VOLUMES[k] = Math.max(0, Math.min(1, v))
+  VOLUMES[k] = limitar(k, v)
   const g = k === "geral" ? geral : vol[k]
   if (g && ctx) g.gain.setTargetAtTime(VOLUMES[k], ctx.currentTime, 0.05)
   try { localStorage.setItem(CHAVE_VOL, JSON.stringify(VOLUMES)) } catch {}
@@ -134,6 +139,35 @@ export function mudo(m: boolean) {
   if (mudoG && ctx) mudoG.gain.setTargetAtTime(m ? 0 : MESA.folga, ctx.currentTime, 0.1)
 }
 export const estaMudo = () => estaMudoAgora
+
+// (23/12, o dono: "o jogo só anda com som") o som está solto? = o AudioContext
+// rodando. O volume do sistema e a chave de mudo do celular o navegador não deixa
+// ler: o que dá pra saber é se o jogador já destravou o áudio com um toque.
+// Aparelho sem Web Audio não tem como cobrar: conta como solto.
+const ouvintesSom = new Set<() => void>()
+function avisarSom() { ouvintesSom.forEach((f) => f()) }
+export function somSolto(): boolean {
+  if (typeof window === "undefined") return true
+  if (!(window.AudioContext || (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext)) return true
+  return ctx?.state === "running"
+}
+/** avisa quando o som solta/prende; o primeiro toque na página tenta soltar */
+export function ouvirSomSolto(f: () => void): () => void {
+  ouvintesSom.add(f)
+  if (ouvintesSom.size === 1 && typeof window !== "undefined") {
+    for (const ev of ["pointerdown", "touchend", "keydown"]) window.addEventListener(ev, soltarSom, true)
+  }
+  return () => {
+    ouvintesSom.delete(f)
+    if (!ouvintesSom.size && typeof window !== "undefined") for (const ev of ["pointerdown", "touchend", "keydown"]) window.removeEventListener(ev, soltarSom, true)
+  }
+}
+/** soltar o som (precisa vir de um toque): cria/retoma o contexto */
+export function soltarSom() {
+  const c = mesaCtx()
+  if (c && c.state !== "running") c.resume().then(avisarSom, () => {})
+  avisarSom()
+}
 
 // o volume que sai de verdade num canal (pra o que não passa pelo grafo: a voz do navegador)
 export function volumeEfetivo(k: Canal) {

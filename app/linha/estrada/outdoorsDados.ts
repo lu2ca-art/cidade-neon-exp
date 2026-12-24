@@ -32,6 +32,14 @@ export const PRODUTOS: { nome: string; slogan: string; cor: string }[] = [
   { nome: "CÉU AZUL™", slogan: "tela de 40 m². o original saiu de linha.", cor: "#4f8bff" },
   { nome: "OPINIÃO PRONTA", slogan: "pensar cansa. a gente pensa por você.", cor: "#d6ff3d" },
   { nome: "CARRINHO CHEIO", slogan: "pra quando o peito tá vazio", cor: "#ff9ec7" },
+  // (23/12, o dono: "na terceira pessoa aparecem anúncios na cidade, de brincadeira:
+  // 'desligue o som', 'escute no mudo'") o Núcleo vendendo o silêncio. As duas
+  // primeiras são frases do dono; os slogans e as outras três, RASCUNHO pro dono revisar
+  { nome: "DESLIGUE O SOM", slogan: "a cidade fica mais bonita calada", cor: "#2fe8ff" },
+  { nome: "ESCUTE NO MUDO", slogan: "a música nova do Núcleo: nenhuma", cor: "#ff3fb0" },
+  { nome: "VOLUME ZERO™", slogan: "nada pra ouvir, nada pra sentir", cor: "#ffd84a" },
+  { nome: "FONE DECORATIVO", slogan: "combina com tudo. não toca nada.", cor: "#9b6bff" },
+  { nome: "MODO AVIÃO", slogan: "ninguém te chama, nada te toca", cor: "#5dffa0" },
 ]
 
 /** os números pra afinar sem mexer no código */

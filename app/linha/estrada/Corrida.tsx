@@ -17,6 +17,7 @@ import { NOME_TURNO, SEG_POR_HORA, abertoAgora, abreAs, ehDia, horaTexto, turnoD
 import { PAGINAS, marcarDaCidade, trancadaPelaHistoria, type LugarPagina } from "../paginas"
 import { Fachadas } from "./Fachadas"
 import { OutdoorsNucleo } from "./OutdoorsNucleo"
+import { LembreteSom } from "../AvisoSom"
 import { OUTDOORS_CFG, N_PRODUTOS, celulaFaixa, faixaPeloNome, hash2, quadrasDasPlacas, type Placa } from "./outdoorsDados"
 import { Bombas } from "./Bombas"
 import { BOMBAS, pertoDe } from "./postos"
@@ -3177,6 +3178,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {abertura && abFase.fase === "ape" && <small className="l-abertura-dica">segura a tela ou ↑ pra andar até a porta</small>}
       <div ref={flashEl} className="l-flash" />
       <div ref={fadeCam} className="l-fade-cam" />
+      {/* (23/12, o dono: "na primeira pessoa aparece o aviso pra ligar o som") */}
+      {dentro && <LembreteSom />}
       <div className="l-hud-topo">
         {/* o carro é a tela principal; o celular é um toque */}
         {discoM ? (
