@@ -262,7 +262,7 @@ export function Metro({ onFim, expor, auto, semente: sem0 = 222, semIntro, onSeg
         <div className="mt-cartao" onClick={comecar}>
           <small>linha 9 · vagão 1 · 23:47</small>
           {antes && <p>{antes}</p>}
-          <p>o trem branco vai pras dependências do núcleo, volta, e vai de novo.</p>
+          <p>o trem branco vai pras dependências do Raztro, volta, e vai de novo.</p>
           <p>no fundo do vagão, um policial. ele te olha como quem já sabe.</p>
           <p>o violão pesa nas suas costas.</p>
           <button type="button" onClick={(e) => { e.stopPropagation(); comecar() }}>corre</button>

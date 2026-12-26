@@ -176,7 +176,7 @@ export function CenaLugar({ cena: cenaBruta, memoria, objetos, reliquias = [], t
 
       {atual && !solto && <i className="l-cena-semsom-tag">sem som · só legenda</i>}
       {atual && atual.tipo === "nucleo" && (
-        <div className="l-cena-nucleo"><b>NÚCLEO</b><p>{atual.texto.slice(0, letras)}</p></div>
+        <div className="l-cena-nucleo"><b>RAZTRO</b><p>{atual.texto.slice(0, letras)}</p></div>
       )}
       {atual && atual.tipo !== "nucleo" && (
         <div className={`l-cena-legenda is-${atual.tipo}`} style={{ ["--cor" as string]: atual.de ? VOZES[atual.de] ?? (atual.de === "ela" ? "#ff3f7a" : "#e6f0ff") : "#e6f0ff" }}>

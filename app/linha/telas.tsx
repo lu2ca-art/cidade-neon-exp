@@ -84,8 +84,8 @@ function BloqueioVelho({ onAbrir }: { onAbrir: () => void }) {
     return () => ts.forEach(clearTimeout)
   }, [])
   const notifs = [
-    { app: "NÚCLEO", txt: "sua rotina foi otimizada. nada mudou ✓", cor: "#8aa0c8" },
-    { app: "NÚCLEO", txt: "você dormiu 4h12. ótimo para a produtividade ✓", cor: "#8aa0c8" },
+    { app: "RAZTRO", txt: "sua rotina foi otimizada. nada mudou ✓", cor: "#8aa0c8" },
+    { app: "RAZTRO", txt: "você dormiu 4h12. ótimo para a produtividade ✓", cor: "#8aa0c8" },
     { app: "N3XO · [desconhecido]", txt: "sabe ontem?", cor: "#2fe8ff", abrir: true },
   ]
   return (

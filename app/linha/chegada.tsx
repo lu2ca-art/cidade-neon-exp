@@ -75,12 +75,12 @@ function clique() {
 type Anuncio = { k: number; t: string; m: string; x: number; y: number; r: number }
 
 const ANUNCIOS: Omit<Anuncio, "k" | "x" | "y" | "r">[] = [
-  { t: "NÚCLEO · ANÚNCIO", m: "sua música volta depois deste recado ✓" },
-  { t: "NÚCLEO PREMIUM", m: "ouça sem pensar. sem interrupções. sem sentir ✓" },
+  { t: "RAZTRO · ANÚNCIO", m: "sua música volta depois deste recado ✓" },
+  { t: "RAZTRO PREMIUM", m: "ouça sem pensar. sem interrupções. sem sentir ✓" },
   { t: "VOCÊ ESTÁ FELIZ", m: "confirme sua felicidade para continuar ouvindo ✓" },
   { t: "FREQUÊNCIA NÃO LICENCIADA", m: "222 FM não é recomendada para você ✓" },
   { t: "ROTINA OTIMIZADA", m: "você dormiu 4h12. ótimo para a produtividade ✓" },
-  { t: "SUGESTÃO DO NÚCLEO", m: "que tal uma playlist que não lembra de nada? ✓" },
+  { t: "SUGESTÃO DO RAZTRO", m: "que tal uma playlist que não lembra de nada? ✓" },
   { t: "MEMÓRIA CHEIA", m: "seu ontem foi arquivado para liberar espaço ✓" },
   { t: "CONTEÚDO SENSÍVEL", m: "esta música pode causar saudade ✓" },
 ]
@@ -199,7 +199,7 @@ export function Chegada({
       chiadoCurto()
       jingle()
       chiado.current?.volume(0.03)
-      setDial({ f: "NÚCLEO", txt: "frequência otimizada ✓" })
+      setDial({ f: "RAZTRO", txt: "frequência otimizada ✓" })
       setBarra("a 222 fm não está disponível na sua região ✓")
       novo(1)
     })
@@ -287,8 +287,8 @@ export function Chegada({
       )}
 
       {dial && (
-        <div key={dial.f === "NÚCLEO" ? "n" : "r"} className={`l-dial ${fase === "quase" ? "is-quase" : ""} ${dial.f === "NÚCLEO" ? "is-nucleo" : ""}`}>
-          <b>{dial.f}{dial.f !== "NÚCLEO" && <em> FM</em>}</b>
+        <div key={dial.f === "RAZTRO" ? "n" : "r"} className={`l-dial ${fase === "quase" ? "is-quase" : ""} ${dial.f === "RAZTRO" ? "is-nucleo" : ""}`}>
+          <b>{dial.f}{dial.f !== "RAZTRO" && <em> FM</em>}</b>
           <span>{dial.txt}</span>
         </div>
       )}
@@ -305,7 +305,7 @@ export function Chegada({
 
       {barra && (
         <div className="l-anuncio-barra">
-          <span>NÚCLEO</span>
+          <span>RAZTRO</span>
           {barra}
         </div>
       )}

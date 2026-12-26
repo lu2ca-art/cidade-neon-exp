@@ -103,7 +103,7 @@ export function SalaVagao({ estado }: SalaProps) {
     }
     if (tocando) return PLANOS.tocar
     if (estado.falando === "a moça do caderno" || estado.ganha) return PLANOS.moca
-    if (estado.falando === "NÚCLEO" || estado.pos === 4 || estado.pos === 10) return PLANOS.policial
+    if (estado.falando === "RAZTRO" || estado.pos === 4 || estado.pos === 10) return PLANOS.policial
     if (estado.pos === 6 || estado.pos === 7 || estado.pos === 9) return PLANOS.artistas
     return PLANOS.dentro
   }, [estado, fase, passos, tocando])
@@ -137,7 +137,7 @@ export function SalaVagao({ estado }: SalaProps) {
       {ARTISTAS.map((a, i) => (
         <Artista key={i} a={a} acordado={i < acordados} falando={!!a.quem && estado.falando === a.quem} />
       ))}
-      <Npc cor={BRANCO} pos={[0, 0, zPolicia]} vira={0} pele="#c8ccd8" falando={estado.falando === "NÚCLEO"} />
+      <Npc cor={BRANCO} pos={[0, 0, zPolicia]} vira={0} pele="#c8ccd8" falando={estado.falando === "RAZTRO"} />
       {/* o violão na sua mão (enquanto ele é seu) */}
       {fase !== "plataforma" && !arrancou && <ViolaoNaMao tocando={tocando} />}
       {arrancou && <ViolaoDoGuarda z={zPolicia} />}

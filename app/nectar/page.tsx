@@ -200,7 +200,7 @@ function Cerimonia() {
       <p className="n-rotulo">a cidade tá te lendo</p>
       <div className="n-palavra" key={i}>{PALAVRAS[i % PALAVRAS.length]}</div>
       <div className="n-anel" />
-      <p className="n-nucleo">NÚCLEO · tentativa de leitura bloqueada ✓</p>
+      <p className="n-nucleo">RAZTRO · tentativa de leitura bloqueada ✓</p>
     </section>
   )
 }

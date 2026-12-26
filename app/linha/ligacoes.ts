@@ -63,7 +63,7 @@ export const LIGACOES: Record<string, Ligacao> = {
         fala: "alô? é a pessoa nova do grupo?",
         opcoes: [
           { label: "que grupo? onde eu tô?", tom: "dormindo", palavras: ["que", "grupo", "onde", "to", "estou"], resposta: [{ fala: "na cidade neon. numa kombi parada no meio da chuva" }, { fala: "relaxa. ninguém lembra como chegou" }] },
-          { label: "sou. quem é?", tom: "acordando", palavras: ["quem", "e", "voce", "vc"], resposta: [{ fala: "a d-bee. a do grupo. liguei porque texto o núcleo lê. voz ainda passa" }] },
+          { label: "sou. quem é?", tom: "acordando", palavras: ["quem", "e", "voce", "vc"], resposta: [{ fala: "a d-bee. a do grupo. liguei porque texto o Raztro lê. voz ainda passa" }] },
           { label: "sou. tava esperando vc ligar", tom: "acordado", palavras: ["esperando", "sabia", "ligar", "ligacao"], resposta: [{ fala: "então vc é dos que lembram" }] },
         ],
       },
@@ -76,7 +76,7 @@ export const LIGACOES: Record<string, Ligacao> = {
           { label: "sei. a cidade cantou junto", tom: "acordado", palavras: ["cantou", "junto", "lembro", "musica"], resposta: [{ fala: "faz tempo que eu n ouço alguém dizer isso" }] },
         ],
       },
-      { t: "fala", fala: "o núcleo derrubou a 222 agora há pouco. vc viu a cor sumindo" },
+      { t: "fala", fala: "o Raztro derrubou a 222 agora há pouco. vc viu a cor sumindo" },
       { t: "fala", fala: "vou te escrever. rápido, antes que ele leia. abre o celular" },
     ],
   },
@@ -85,14 +85,14 @@ export const LIGACOES: Record<string, Ligacao> = {
   "dbee-1": {
     id: "dbee-1",
     quem: "D-Bee",
-    recado: "ok, n atende. mas quando eu ligar de novo, atende. texto o núcleo lê",
+    recado: "ok, n atende. mas quando eu ligar de novo, atende. texto o Raztro lê",
     passos: [
       {
         t: "pergunta",
         fala: "alô? tá me ouvindo?",
         opcoes: [
-          { label: "tô aqui", palavras: ["aqui", "to", "estou", "sim", "oi", "ouvindo", "alo"], resposta: [{ fala: "boa. o núcleo lê tudo que é texto. voz ainda passa" }] },
-          { label: "quem é?", palavras: ["quem", "voce", "vc"], resposta: [{ fala: "a d-bee, né. liguei porque o núcleo lê tudo que é texto. voz ainda passa" }] },
+          { label: "tô aqui", palavras: ["aqui", "to", "estou", "sim", "oi", "ouvindo", "alo"], resposta: [{ fala: "boa. o Raztro lê tudo que é texto. voz ainda passa" }] },
+          { label: "quem é?", palavras: ["quem", "voce", "vc"], resposta: [{ fala: "a d-bee, né. liguei porque o Raztro lê tudo que é texto. voz ainda passa" }] },
         ],
       },
       {
@@ -145,7 +145,7 @@ export const LIGACOES: Record<string, Ligacao> = {
     recado: "Depois eu te conto o resto.",
     passos: [
       { t: "fala", fala: "Foi aí que nasceu a 222. Nos arredores da Cidade Neon, onde vivem até hoje todos aqueles que queriam sua vida de volta. E hoje vivem escondidos nas sombras." },
-      { t: "fala", fala: "O Núcleo não chega lá. Mas também mantém a gente isolado, como fugitivos. Nada chega até o subúrbio." },
+      { t: "fala", fala: "O Raztro não chega lá. Mas também mantém a gente isolado, como fugitivos. Nada chega até o subúrbio." },
       { t: "fala", fala: "A 222 é um movimento de resistência e de resgate do que foi roubado da gente e levado pra Cidade Neon." },
       { t: "fala", fala: "Arte, música, natureza, vida real. Transformados em mera decoração pros humanos que se tornaram um com a máquina. Se alimentando daquilo que não são mais capazes de produzir." },
       { t: "fala", fala: "A 222 precisa resgatar de volta o que foi roubado. E recuperar aqueles velhos amigos que se perderam entre as luzes e estão presos na cidade." },
@@ -158,7 +158,7 @@ export const LIGACOES: Record<string, Ligacao> = {
     recado: "Conto com você!",
     passos: [
       { t: "fala", fala: "Por isso eu preciso de você." },
-      { t: "fala", fala: "Seu carro não pode ser rastreado pelo Núcleo. Eles não sabem quem você é. Mas logo vão saber." },
+      { t: "fala", fala: "Seu carro não pode ser rastreado pelo Raztro. Eles não sabem quem você é. Mas logo vão saber." },
       { t: "fala", fala: "Espero que a gente consiga resgatar o que é nosso a tempo de fugir de lá sem ser pegos." },
       { t: "fala", fala: "No subúrbio eles não chegam. Por isso é importante passar despercebido, ou ser o mais veloz que puder." },
       { t: "fala", fala: "Conto com você!" },

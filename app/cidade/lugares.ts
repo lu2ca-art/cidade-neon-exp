@@ -37,7 +37,7 @@ export const LUGARES_CIDADE: LugarCidade[] = [
   { id: "balada", nome: "a balada", letreiro: "SEXTA", cor: "#b38cff", x: 915, y: 590, lado: 1, horario: "noite", nota: "abre quando a balada ganhar a página dela", alto: 30 },
   { id: "posto", nome: "o posto", letreiro: "POSTO 24H", cor: "#ffd23a", x: 1105, y: 615, lado: -1, horario: "sempre", nota: "o posto do LU2CA" },
   { id: "linha9", nome: "a Linha 9", letreiro: "LINHA 9", cor: "#e6f0ff", x: 1010, y: 495, lado: 1, horario: "noite", nota: "o metrô elevado" },
-  { id: "nucleo", nome: "a sede do Núcleo", letreiro: "NÚCLEO", cor: "#5dffa0", x: 1160, y: 455, lado: -1, horario: "sempre", nota: "vigiada", alto: 140 },
+  { id: "nucleo", nome: "a sede do Raztro", letreiro: "RAZTRO", cor: "#5dffa0", x: 1160, y: 455, lado: -1, horario: "sempre", nota: "vigiada", alto: 140 },
   { id: "galeria", nome: "a galeria", letreiro: "GALERIA", cor: "#3d7bff", x: 830, y: 655, lado: 1, rota: "/galeria", horario: "dia", alto: 22 },
   { id: "roupas", nome: "a loja de roupas", letreiro: "MODA", cor: "#ff3fb0", x: 1070, y: 700, lado: 1, horario: "dia", nota: "em breve" },
   // a orla
@@ -50,5 +50,5 @@ export const LUGARES_CIDADE: LugarCidade[] = [
   { id: "shows", nome: "a casa de shows", letreiro: "SHOW HOJE", cor: "#ffc857", x: 1630, y: 715, lado: 1, rota: "/casa-de-shows", horario: "noite", alto: 24 },
   // o deserto
   { id: "dbee", nome: "a casa da D-Bee", letreiro: "D-BEE", cor: "#ff9a5c", x: 115, y: 985, lado: 1, horario: "sempre", nota: "onde tudo começou" },
-  { id: "prisao", nome: "a prisão", letreiro: "PRISÃO", cor: "#b8ab98", x: 125, y: 365, lado: -1, horario: "sempre", nota: "os muros do Núcleo", alto: 14 },
+  { id: "prisao", nome: "a prisão", letreiro: "PRISÃO", cor: "#b8ab98", x: 125, y: 365, lado: -1, horario: "sempre", nota: "os muros do Raztro", alto: 14 },
 ]

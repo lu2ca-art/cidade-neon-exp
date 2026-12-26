@@ -19,7 +19,7 @@ export interface Procurado {
 
 export const PROCURADOS: Partial<Record<MissaoId, Procurado>> = {
   dbee: { crime: "dar água a um desconhecido, de graça" },
-  oficina: { crime: "consertar o que o Núcleo mandou jogar fora" },
+  oficina: { crime: "consertar o que o Raztro mandou jogar fora" },
   quadra: { crime: "jogar bola com as crianças do subúrbio depois do toque de recolher" },
   tuneis: { crime: "correr por diversão, sem destino", selo: "PROCURADOS" },
   drew: { crime: "dançar na rua numa sexta à noite" },

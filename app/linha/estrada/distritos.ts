@@ -54,7 +54,7 @@ export const DISTRITOS: Distrito[] = [
     trilho: ["#ff2436", "#ff2436"], predio: "tunel",
   },
   {
-    id: "criptonio", simbolo: "Kr", numero: 36, gas: "criptônio", lugar: "território do núcleo", de: 0.83, ate: 0.93,
+    id: "criptonio", simbolo: "Kr", numero: 36, gas: "criptônio", lugar: "território do Raztro", de: 0.83, ate: 0.93,
     nevoa: "#15161f", ceu: "#3a3a52", luz: ["#e6f0ff", "#d7d2ff"], janela: "#eef3ff",
     trilho: ["#e6f0ff", "#e6f0ff"], predio: "brancas",
   },

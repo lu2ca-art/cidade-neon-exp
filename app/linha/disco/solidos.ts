@@ -16,6 +16,7 @@
 // chegam a 300 m do centro). Medidas e liga/desliga: SOLIDOS, abaixo.
 
 import { CHAO_LUGARES, CRATERA, GIRO_BAR, GIRO_PALCO_DESERTO, LAGO, beiraLago, giroPraCratera, type LugarChao } from "./historia"
+import { MUNDO_RAZTRO, OBRAS_RAZTRO, solidosDaObra } from "./mundoRaztro"
 import { CUPULA, esferaDaCupula } from "../chuva/cupula"
 import { chaoEm } from "../estrada/chao"
 import { bocasDoLago, yDaBoca } from "../estrada/lago"
@@ -109,6 +110,16 @@ export function montarSolidos(M: MundoDisco, extras?: { pieres?: { x: number; z:
     if (fundo < CHAO_TORRE - 20) {
       cil("torre", t.x, t.z, t.nucleo * 1.45, fundo, CHAO_TORRE)
       cil("torre", t.x, t.z, t.nucleo * 1.9, fundo - 1, fundo + 14)
+    }
+  }
+
+  // 5) O MUNDO DO RAZTRO (24/12, mundoRaztro.ts): as 18 obras, viradas pra cratera como o desenho
+  if (MUNDO_RAZTRO) for (const o of OBRAS_RAZTRO) {
+    const g = giroPraCratera(o.x, o.z), ca = Math.cos(g), sa = Math.sin(g), y = chaoEm(o.x, o.z)
+    for (const s of solidosDaObra(o.id)) {
+      const x = o.x + s.x * ca + s.z * sa, z = o.z - s.x * sa + s.z * ca
+      if (s.cil) cil(`raztro:${o.id}`, x, z, s.hw, y + s.y0, y + s.y1)
+      else caixa(`raztro:${o.id}`, x, z, g + s.giro, s.hw, s.hd, y + s.y0, y + s.y1)
     }
   }
 

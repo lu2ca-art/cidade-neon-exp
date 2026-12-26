@@ -18,7 +18,7 @@
 .mt-aviso { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 10px; background: rgba(5, 5, 14, 0.78); border: 1px solid rgba(238, 242, 251, 0.25); font: 600 14px/1.35 var(--font-geist-sans), system-ui, sans-serif; text-align: center; pointer-events: none; animation: mt-aviso 3.2s forwards; }
 .mt-aviso.is-alerta { border-color: #ff4a5a; color: #fff; box-shadow: 0 0 24px -6px #ff4a5a; }
 .mt-aviso.is-radio { font: 600 12px var(--font-geist-mono), ui-monospace, monospace; color: #9fe9ff; border-color: rgba(95, 232, 255, 0.4); }
-.mt-aviso.is-radio::before { content: "NÚCLEO · "; opacity: 0.6; }
+.mt-aviso.is-radio::before { content: "RAZTRO · "; opacity: 0.6; }
 @keyframes mt-aviso { 0% { opacity: 0; transform: translate(-50%, -6px); } 8%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 .mt-dica { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 10px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(238, 242, 251, 0.45); pointer-events: none; animation: mt-some 1s 5s forwards; }

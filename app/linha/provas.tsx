@@ -314,7 +314,7 @@ function Respira({ cor, onFim }: ProvaProps) {
           style={{ left: `${p.x}%`, top: `${p.y}%` }}
           onClick={() => setPings((all) => all.map((x) => (x.id === p.id ? { ...x, ops: true, txt: "não era pra olhar 🙂" } : x)))}
         >
-          <b>NÚCLEO</b> {p.txt}
+          <b>RAZTRO</b> {p.txt}
         </button>
       ))}
       <svg className="l-relogio" viewBox="0 0 40 40" aria-hidden>

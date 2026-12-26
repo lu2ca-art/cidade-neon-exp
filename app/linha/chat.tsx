@@ -47,7 +47,7 @@ interface Props {
 function contagem(n: number) {
   if (n >= 9) return "9 de 9. agora a gente entra"
   if (n === 1) return "1 de 9 de volta na rua. a primeira é a mais difícil"
-  if (n === 5) return "5 de 9. o núcleo já sabe o nome da kombi"
+  if (n === 5) return "5 de 9. o Raztro já sabe o nome da kombi"
   return `${n} de 9 de volta na rua. faltam ${9 - n}`
 }
 export type Destino = ChatId | "mapa" | "missao" | "estrada"
@@ -706,7 +706,7 @@ function Bolha({ it, grupo, contato, vivo, onProva, save, onLoop }: { it: Item; 
     case "nucleo":
       return (
         <div className={`l-nucleo ${vivo ? "is-vivo" : ""}`}>
-          <b>NÚCLEO</b>
+          <b>RAZTRO</b>
           <p>{it.texto}</p>
         </div>
       )
@@ -920,7 +920,7 @@ function BolhaPainel({ it, grupo, contato, onLoop }: { it: Item; grupo: boolean;
       )
     }
     case "nucleo":
-      return <div className="l-nucleo is-vivo"><b>NÚCLEO</b><p>{it.texto}</p></div>
+      return <div className="l-nucleo is-vivo"><b>RAZTRO</b><p>{it.texto}</p></div>
     case "sistema":
       return <p className="l-sistema">{it.texto}</p>
     case "voz":

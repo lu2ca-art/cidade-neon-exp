@@ -709,7 +709,7 @@ export default function LinhaPage() {
   // tudo no histórico, e a D-Bee LIGA. Desligou: ela escreve (a abertura)
   useEffect(() => {
     if (introGrupo === null || tela.t !== "corrida" || ligacao) return
-    const falas = ROTEIROS.grupo.passos.flatMap((p) => (p.t === "msg" && p.de ? [{ de: p.de, texto: typeof p.texto === "string" ? p.texto : "" }] : p.t === "nucleo" ? [{ de: "NÚCLEO", texto: p.texto }] : []))
+    const falas = ROTEIROS.grupo.passos.flatMap((p) => (p.t === "msg" && p.de ? [{ de: p.de, texto: typeof p.texto === "string" ? p.texto : "" }] : p.t === "nucleo" ? [{ de: "RAZTRO", texto: p.texto }] : []))
     const t = setTimeout(() => {
       if (introGrupo >= falas.length) {
         setIntroGrupo(null)
@@ -3345,7 +3345,7 @@ function FeiraOfertas({ ofertas, onPegar, onLargar, onFoco, foco, trocar = false
           // (14/11, o dono) cada oferta é um cartaz de PROCURADO do Núcleo: a recompensa
           // em água em cima da cabeça, o nome, e o "crime" (sempre uma coisa humana). disco/procurados.ts
           <li key={o.id} ref={emFoco ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined} className={`l-procurado ${emFoco ? "is-foco" : ""}`} style={{ ["--cor" as string]: o.cor }} onClick={(e) => { if ((e.target as HTMLElement).closest("button")) return; onFoco?.(o) }}>
-            <span className="l-procurado-selo">{procuradoDe(o.id).selo ?? "PROCURADO"} · pelo Núcleo</span>
+            <span className="l-procurado-selo">{procuradoDe(o.id).selo ?? "PROCURADO"} · pelo Raztro</span>
             {PAGA.missao[o.id] > 0 && <span className="l-procurado-recompensa" aria-label={`recompensa: ${PAGA.missao[o.id]} de água`}><i aria-hidden="true" />{PAGA.missao[o.id]} <small>Água$</small></span>}
             <b className="l-procurado-nome">{o.quem}</b>
             <p className="l-procurado-crime">{linhaDoCartaz(o.id)}</p>

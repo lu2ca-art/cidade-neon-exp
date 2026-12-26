@@ -117,14 +117,14 @@ export interface Contexto {
 
 const LUGAR: Record<FreqId, string[]> = {
   linha: [
-    "222.0, a frequência que o núcleo esqueceu de desligar",
+    "222.0, a frequência que o Raztro esqueceu de desligar",
     "se vc tá ouvindo isso, vc ainda tá acordado",
     "chove na cidade neon. de novo. a gente toca por cima",
     "essa próxima vai pra quem tá dirigindo sem saber pra onde",
   ],
   suburbio: [
     "69.9, subúrbio xenom. aqui a festa é na garagem",
-    "no subúrbio o sinal do núcleo chega fraco. aproveita",
+    "no subúrbio o sinal do Raztro chega fraco. aproveita",
   ],
   crypto: [
     "88.7, lá do mirante. sem voz, só o que sobra quando tira a letra",
@@ -132,11 +132,11 @@ const LUGAR: Record<FreqId, string[]> = {
   ],
   live: [
     "111.3, a arena. gravado ao vivo, com erro e tudo",
-    "o núcleo odeia ao vivo. não dá pra otimizar o que acontece uma vez só",
+    "o Raztro odeia ao vivo. não dá pra otimizar o que acontece uma vez só",
   ],
   full: [
     "222.4, a avenida. aqui toca o arquivo, as que ninguém lembra",
-    "umas dessas o núcleo apagou o nome. a música ficou",
+    "umas dessas o Raztro apagou o nome. a música ficou",
   ],
 }
 
@@ -147,7 +147,7 @@ const NUCLEO = [
 ]
 
 function vinhetaDe(id: FreqId, c: Contexto, n: number): { de: string; texto: string } {
-  if (n % 7 === 0) return { de: "NÚCLEO", texto: NUCLEO[Math.floor(n / 7) % NUCLEO.length] }
+  if (n % 7 === 0) return { de: "RAZTRO", texto: NUCLEO[Math.floor(n / 7) % NUCLEO.length] }
   if (c.carregando && n % 3 === 0) return { de: "222 FM", texto: `atenção: kombi circulando com ${c.carregando}. se virem, não viram` }
   const l = LUGAR[id]
   return { de: "222 FM", texto: l[Math.floor(n / 2) % l.length] }

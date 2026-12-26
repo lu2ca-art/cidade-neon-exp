@@ -277,7 +277,7 @@ function Apagar({ no, escolhida, onEscolher }: P) {
         ))}
       </div>
       <div ref={lixo} className={`f-lixo ${arrasto ? "is-aberto" : ""}`}>
-        <b>NÚCLEO</b>
+        <b>RAZTRO</b>
         <small>apagar memória · grátis ✓</small>
       </div>
       {recusa >= 0 && (

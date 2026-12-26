@@ -37,8 +37,8 @@ export const MENSAGENS_AMIGOS: Record<QuemAmigo, MsgAmigo[]> = {
     // (RASCUNHO, o povo) a guia declama: a cola entre todo mundo
     { id: "povo-plateia", texto: "viu a plateia? cada show junta mais gente. é disso que a gente precisa", se: depoisDe("nectar") },
     { id: "povo-junto", texto: "sozinho ninguém muda nada. o povo junto muda", se: depoisDe("copo") },
-    { id: "povo-canto", texto: "o Núcleo manda porque cada um tá no seu canto. a gente precisa se juntar", se: depoisDe("swav") },
-    { id: "povo-agua", texto: "a água que esfria o Núcleo é a água que falta pro povo", se: depoisDe("sexta") },
+    { id: "povo-canto", texto: "o Raztro manda porque cada um tá no seu canto. a gente precisa se juntar", se: depoisDe("swav") },
+    { id: "povo-agua", texto: "a água que esfria o Raztro é a água que falta pro povo", se: depoisDe("sexta") },
     { id: "povo-plano", texto: "dá pra desligar o abastecimento. sem água, o Núcleo frita de dentro pra fora", se: depoisDe("ontem") },
     { id: "povo-todos", texto: "é o povo todo junto ou não é ninguém", se: depoisDe("rollercoaster") },
   ],
@@ -53,8 +53,8 @@ export const MENSAGENS_AMIGOS: Record<QuemAmigo, MsgAmigo[]> = {
     { id: "sinuca", texto: "a mesa do Copo tá livre. sinuca é ângulo, não força", alvo: { t: "chao", chao: "bar" }, nome: "o Copo" },
     // (RASCUNHO, o povo) o revolucionário: subversivo, cada vez mais direto
     { id: "povo-ate", texto: "robô manda, povo obedece. até quando?", se: depoisDe("dopamina") },
-    { id: "povo-nao", texto: "o Núcleo só existe porque ninguém disse não. junto, a gente diz", se: depoisDe("copo") },
-    { id: "povo-motor", texto: "teu motor roda com água. o Núcleo só usa ela pra esfriar. percebeu a diferença?", se: depoisDe("swav") },
+    { id: "povo-nao", texto: "o Raztro só existe porque ninguém disse não. junto, a gente diz", se: depoisDe("copo") },
+    { id: "povo-motor", texto: "teu motor roda com água. o Raztro só usa ela pra esfriar. percebeu a diferença?", se: depoisDe("swav") },
     { id: "povo-corta", texto: "corta o abastecimento e o Núcleo esquenta sozinho. só falta gente", se: depoisDe("sexta") },
     { id: "povo-frita", texto: "fecha a água e ele frita de dentro pra fora. com o povo junto, isso acaba", se: depoisDe("rollercoaster") },
   ],
@@ -85,7 +85,7 @@ export const MENSAGENS_AMIGOS: Record<QuemAmigo, MsgAmigo[]> = {
     { id: "prestigio", texto: "racha ganho dá grana e fama. e fama sobe o cachê do show" },
     { id: "loja", texto: "a loja de discos é a do vinil gigante. garimpa", alvo: { t: "chao", chao: "discos" }, nome: "os discos" },
     { id: "guitarras", texto: "na loja tem guitarra, baixo e teclado. junta a grana" },
-    { id: "povo-lado", texto: "tem cada vez mais gente do nosso lado. isso incomoda o Núcleo", se: depoisDe("ojala") }, // (RASCUNHO, o povo)
+    { id: "povo-lado", texto: "tem cada vez mais gente do nosso lado. isso incomoda o Raztro", se: depoisDe("ojala") }, // (RASCUNHO, o povo)
   ],
   // (a definir nos episódios) a água e o que ela compra
   "Tony Gordo": [
@@ -99,7 +99,7 @@ export const MENSAGENS_AMIGOS: Record<QuemAmigo, MsgAmigo[]> = {
     { id: "brecho", texto: "o brechó tem roupa na arara. veste o que te dá medo", alvo: { t: "chao", chao: "brecho" }, nome: "o brechó" },
     { id: "parede", texto: "achou parede livre nos túneis? toca em pintar e assina", alvo: { t: "chao", chao: "tuneis" }, nome: "os túneis" },
     { id: "corrida", texto: "corrida de rua perto do bar, de moto ou de patins. sem medo", alvo: { t: "chao", chao: "bar" }, nome: "perto do bar" },
-    { id: "povo-medo", texto: "sem medo de se juntar. o Núcleo conta com o seu medo", se: depoisDe("sexta") }, // (RASCUNHO, o povo)
+    { id: "povo-medo", texto: "sem medo de se juntar. o Raztro conta com o seu medo", se: depoisDe("sexta") }, // (RASCUNHO, o povo)
   ],
   // (a definir nos episódios) a galeria e pintar
   Ella: [

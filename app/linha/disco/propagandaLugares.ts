@@ -32,7 +32,7 @@ export const PROPAGANDA: Record<PistaId, TextoPropaganda> = {
   // ep. 4 · os rachas e a loja de discos (Ojalá) · campanhas: o amor viajante
   ojala: { ano: "1983", conhecido: "os rachas na cidade e os vinis da loja de discos", assunto: "um amor que passa feito vento. aceitar que tudo muda" },
   // ep. 5 · a feira (Swav) · campanhas: a massificação do eu, a coragem de saltar
-  swav: { ano: "1888", conhecido: "a feira colorida de domingo, paga com a água rara do deserto", assunto: "todo mundo igual na fila do Núcleo. quem tem coragem de ser o próprio sabor?" },
+  swav: { ano: "1888", conhecido: "a feira colorida de domingo, paga com a água rara do deserto", assunto: "todo mundo igual na fila do Raztro. quem tem coragem de ser o próprio sabor?" },
   // ep. 6 · a casa do Drew e os túneis (Sexta-Feira) · campanhas: a bateria social baixa
   sexta: { ano: "1999", conhecido: "o grafite nas paredes, a roupa e a corrida nos túneis", assunto: "o medo de ficar só numa multidão. a sexta é pra se reencontrar" },
   // ep. 7 · a casa-galeria da Ella (Sabe Ontem?) · campanhas: o medo do desconhecido

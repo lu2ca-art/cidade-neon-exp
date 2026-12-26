@@ -131,7 +131,7 @@ export const NOS: Record<string, No> = {
     pergunta: "toca no que você faz",
     forma: "cena",
     opcoes: [
-      { txt: "ignoro. é sempre o núcleo", img: "cama", peso: { f: { dopamina: 1, copo: 1 } }, prox: "loop1" },
+      { txt: "ignoro. é sempre o Raztro", img: "cama", peso: { f: { dopamina: 1, copo: 1 } }, prox: "loop1" },
       { txt: "abro na hora. pode ser alguém", img: "celular", peso: { f: { sexta: 1, ontem: 1 } }, prox: "alguem1" },
       { txt: "vou pra janela ver a chuva", img: "janela", peso: { f: { chuva: 2 } }, prox: "janela1" },
       { txt: "pego o caderno e escrevo", img: "caderno", peso: { f: { nectar: 1, ontem: 1 } }, prox: "caderno1" },
@@ -284,8 +284,8 @@ export const NOS: Record<string, No> = {
   },
   espelho1: {
     id: "espelho1", ato: "espelho",
-    cena: "o NÚCLEO aparece na tela do vagão. gentil. “podemos apagar uma memória sua. é de graça ✓”",
-    pergunta: "arrasta pro núcleo a que você apaga",
+    cena: "o RAZTRO aparece na tela do vagão. gentil. “podemos apagar uma memória sua. é de graça ✓”",
+    pergunta: "arrasta pro Raztro a que você apaga",
     forma: "apagar",
     opcoes: [
       { txt: "a que mais dói", peso: { f: { copo: 1 }, fase: 1 } },

@@ -155,7 +155,7 @@ export const NIVEIS = [
   { nome: "observador", como: "entra na cidade", libera: "o mapa inteiro, pra explorar" },
   { nome: "curioso", como: "faz a leitura NECTAR com a D-Bee", libera: "o violão e as missões da cidade" },
   { nome: "cúmplice", como: "junta 2 objetos", libera: "o turbo da Kombi" },
-  { nome: "ativista", como: "junta 4 objetos", libera: "o Núcleo te conhece pelo nome" },
+  { nome: "ativista", como: "junta 4 objetos", libera: "o Raztro te conhece pelo nome" },
   { nome: "nectar", como: "junta os 6 objetos", libera: "o fim da linha" },
 ] as const
 

@@ -28,6 +28,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "mundo.raztro",
+    nome: "O mundo do Raztro: 18 arquiteturas em volta da cratera",
+    data: "2026-12-26",
+    hora: "04:10",
+    tarefa: "mundo do Raztro",
+    olhar: "Você nasce na frente da moldura dourada de Dubai. Voe por dentro dela, depois dê a volta na cratera: cada cidade ocupa um sexto do deserto (Dubai, Pequim, Valência, Paris, Singapura, Copenhague). Dá pra atravessar também o arco de Paris e o anel do Museu do Futuro, entrar no Ninho por cima e pousar na pista verde da CopenHill. Tudo limpo e aceso, sem ninguém. O nome Núcleo virou Raztro nas falas e placas; as falas de derrubar o Núcleo ainda não mudaram.",
+    perguntas: ["O tamanho está bom, ou quer maiores?", "O branco com janelas iguais passa a ideia de perfeito e sem vida?", "O que acontece com elas quando a vida volta?"],
+  },
+  {
     parte: "hyperlapse",
     nome: "Grind e queda no jeito do Skate 3: equilíbrio, 50-50/crooked, pouso torto",
     data: "2026-12-24",

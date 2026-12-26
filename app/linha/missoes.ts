@@ -154,7 +154,7 @@ export const GANCHO: Partial<Record<EstacaoId, string>> = {}
 // assim a narrativa se monta sozinha, sem ninguém despejar tudo de uma vez.
 // Rascunho: o LU2CA reescreve.
 export const MEMORIAS = [
-  "antes do núcleo a música tocava na rua. ninguém pedia licença pra cantar alto",
+  "antes do Raztro a música tocava na rua. ninguém pedia licença pra cantar alto",
   "o núcleo nasceu pra organizar o trânsito. deu tão certo que resolveram organizar as pessoas também: cada uma no seu lado, cada lado com seu inimigo",
   "quem desenhou o núcleo foi o pai da D-Bee. ele achava que tava construindo um metrônomo pra cidade",
   "na noite do primeiro apagão, alguém rodou a linha 9 inteira de kombi, por baixo do trilho, escondendo uma música em cada estação",

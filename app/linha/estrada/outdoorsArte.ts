@@ -134,7 +134,7 @@ function coracao(g: G, cx: number, cy: number, s: number) {
   g.closePath()
 }
 
-const marca = (g: G, x: number, y: number, w: number, h: number, cor: string) => bloco(g, "◆ NÚCLEO", x, y, w, h, cor, { al: "right" })
+const marca = (g: G, x: number, y: number, w: number, h: number, cor: string) => bloco(g, "◆ RAZTRO", x, y, w, h, cor, { al: "right" })
 const miudo = (g: G, txt: string, x: number, y: number, w: number, h: number, cor: string) => bloco(g, txt, x, y, w, h, cor, { peso: "700", al: "left", maxX: 2 })
 
 /** o alto-falante cortado (caminho, não emoji) */
@@ -157,7 +157,7 @@ function pecaSilencio(g: G, p: Produto) {
   semSom(g, 82, 128, 44, PRETO, VERMELHO)
   pilha(g, quebra(p.nome, 2), 192, 30, 308, 122, BRANCO, { s: PRETO, dx: 5, dy: 5, al: "left" })
   bloco(g, p.slogan, 192, 158, 308, 34, p.cor, { al: "left", maxX: 3 })
-  miudo(g, "*o Núcleo agradece o seu silêncio.", 192, 198, 200, 13, BRANCO)
+  miudo(g, "*o Raztro agradece o seu silêncio.", 192, 198, 200, 13, BRANCO)
   marca(g, 380, 196, 120, 18, AMARELO)
 }
 

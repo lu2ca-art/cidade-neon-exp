@@ -30,7 +30,7 @@ export const CARTOES: Record<PistaId, TextoCartao> = {
   // D-Bee · bíblia §11 e ep. 1: veio do deserto na Kombi; declama a história do mundo; ensina instrumentos ancestrais
   nectar: { crime: "Veio do deserto de Kombi. Declama a história do mundo como ele é e ensina a tocar instrumentos ancestrais.", foto: null },
   // Mubarak · bíblia §11 e ep. 2: fala do Núcleo e da cidade; o revolucionário; o mecânico
-  dopamina: { crime: "Fala coisas subversivas sobre a cidade e o Núcleo. É o revolucionário. Monta motor com o que acha no lixão.", foto: null },
+  dopamina: { crime: "Fala coisas subversivas sobre a cidade e o Raztro. É o revolucionário. Monta motor com o que acha no lixão.", foto: null },
   // Alohan · bíblia §11 e ep. 3: beats, samplear o mundo, o ginásio
   copo: { crime: "Faz beats sampleando os sons do mundo e leva a galera pro ginásio.", foto: null },
   // Nizzy · ep. 4: os rachas na cidade, a loja de discos

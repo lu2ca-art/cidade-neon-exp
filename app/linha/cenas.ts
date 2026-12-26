@@ -177,7 +177,7 @@ CENAS.balada = {
     { t: "fala", de: "Drew", texto: "toma. tava no meu bolso a noite toda. rachou quando eu pulei" },
     { t: "ganha", objeto: "sexta", reliquia: "espelho" },
     { t: "fala", de: "Drew", texto: "lembrei de uma coisa de ontem. eu tava num show. o chão tremendo, todo mundo pulando junto. depois mais nada" },
-    { t: "fala", de: "Drew", texto: "se um dia precisar dançar na frente do núcleo, eu danço" },
+    { t: "fala", de: "Drew", texto: "se um dia precisar dançar na frente do Raztro, eu danço" },
     { t: "fim" },
   ],
 }
@@ -319,7 +319,7 @@ CENAS.plataforma = {
     { t: "fala", de: "LU2CA", texto: "eu fico. vai" },
     { t: "acao", texto: "o trem branco para na estação 6. as portas abrem sozinhas. você entra" },
     { t: "acao", texto: "lá dentro, ninguém olha pra fora. um com a câmera no colo. uma com o caderno fechado. um com o fone sem música" },
-    { t: "acao", texto: "artistas. ou o que sobrou deles. o trem vai pras dependências do núcleo, volta, e vai de novo" },
+    { t: "acao", texto: "artistas. ou o que sobrou deles. o trem vai pras dependências do Raztro, volta, e vai de novo" },
     { t: "acao", texto: "no fundo do vagão, um policial. ele te olha como quem já sabe" },
     { t: "acao", texto: "o violão pesa nas suas costas" },
     { t: "gesto", id: "tocar" },

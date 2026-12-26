@@ -24,7 +24,7 @@ export const PRODUTOS: { nome: string; slogan: string; cor: string }[] = [
   { nome: "PACIÊNCIA ZERO", slogan: "por que esperar se dá pra querer?", cor: "#2fe8ff" },
   { nome: "SONO LITE", slogan: "durma 4 horas, renda 12", cor: "#9b6bff" },
   { nome: "LIKE EXPRESS", slogan: "aprovação em até 3 segundos", cor: "#ff7ad9" },
-  { nome: "SORRISO PADRÃO", slogan: "aprovado pelo Núcleo. use em público.", cor: "#eef3ff" },
+  { nome: "SORRISO PADRÃO", slogan: "aprovado pelo Raztro. use em público.", cor: "#eef3ff" },
   { nome: "NOTIFICA", slogan: "nunca mais fique sozinho com você", cor: "#5dffa0" },
   { nome: "SILÊNCIO PREMIUM", slogan: "assine pra não ouvir nada", cor: "#9fd0ff" },
   { nome: "VIDA AUTOPLAY", slogan: "o próximo episódio já começou", cor: "#ff6a3d" },
@@ -36,7 +36,7 @@ export const PRODUTOS: { nome: string; slogan: string; cor: string }[] = [
   // 'desligue o som', 'escute no mudo'") o Núcleo vendendo o silêncio. As duas
   // primeiras são frases do dono; os slogans e as outras três, RASCUNHO pro dono revisar
   { nome: "DESLIGUE O SOM", slogan: "a cidade fica mais bonita calada", cor: "#2fe8ff" },
-  { nome: "ESCUTE NO MUDO", slogan: "a música nova do Núcleo: nenhuma", cor: "#ff3fb0" },
+  { nome: "ESCUTE NO MUDO", slogan: "a música nova do Raztro: nenhuma", cor: "#ff3fb0" },
   { nome: "VOLUME ZERO™", slogan: "nada pra ouvir, nada pra sentir", cor: "#ffd84a" },
   { nome: "FONE DECORATIVO", slogan: "combina com tudo. não toca nada.", cor: "#9b6bff" },
   { nome: "MODO AVIÃO", slogan: "ninguém te chama, nada te toca", cor: "#5dffa0" },

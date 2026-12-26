@@ -23,9 +23,9 @@ type Maquina = "linha9" | "cobra" | "invasores" | "pingue" | "quebra" | "predio"
 const MAQUINAS: { id: Maquina; nome: string; desc: string; cor: string }[] = [
   { id: "linha9", nome: "LINHA 9", desc: "o mapa do metrô · fuja dos agentes", cor: "#2fe8ff" },
   { id: "cobra", nome: "KOMBI COBRA", desc: "o bloco que cresce atrás da Kombi", cor: "#ff3fb0" },
-  { id: "invasores", nome: "INVASORES", desc: "os outdoors do Núcleo descendo · atire notas", cor: "#5dffa0" },
+  { id: "invasores", nome: "INVASORES", desc: "os outdoors do Raztro descendo · atire notas", cor: "#5dffa0" },
   { id: "pingue", nome: "PINGUE", desc: "dois DJs trocando a bola · cada rebatida é uma batida", cor: "#b38cff" },
-  { id: "quebra", nome: "QUEBRA-NEON", desc: "quebra o letreiro do Núcleo, letra por letra", cor: "#ffc857" },
+  { id: "quebra", nome: "QUEBRA-NEON", desc: "quebra o letreiro do Raztro, letra por letra", cor: "#ffc857" },
   { id: "predio", nome: "PRÉDIO", desc: "os andares de um prédio do centro · fecha o andar", cor: "#3d7bff" },
   { id: "atravessa", nome: "ATRAVESSA", desc: "a avenida e a Linha 9 com o violão nas costas", cor: "#5dffa0" },
 ]

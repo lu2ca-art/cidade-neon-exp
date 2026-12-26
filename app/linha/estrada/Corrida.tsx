@@ -192,6 +192,7 @@ import { atalhosLiberados } from "../../teste/atalhos"
 import { ChuvaTela } from "../chuva/ChuvaTela"
 import { ChuvaToxica } from "../chuva/ChuvaToxica"
 import { CupulaVidro } from "../chuva/CupulaVidro"
+import { MundoRaztro } from "./MundoRaztro"
 import { barreiraCupula } from "../chuva/cupula"
 import { SOLIDOS, SOLIDO_BATEU, baterCupula, baterSolidos, montarSolidos, tetoSolido, type Solidos } from "../disco/solidos"
 import { pieresDoMundo } from "./pier"
@@ -2375,7 +2376,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     if (!dicas.includes("disco-1") && !temMusicaNoRadio && aparelho !== "disco") {
       const t = setTimeout(() => {
         onDica?.("disco-1")
-        ensinar("D-Bee", "a 222 tá fora do ar. mas tem um toca-discos aqui dentro, analógico, o núcleo não alcança. aperta DISCO lá embaixo e escolhe um", 10000)
+        ensinar("D-Bee", "a 222 tá fora do ar. mas tem um toca-discos aqui dentro, analógico, o Raztro não alcança. aperta DISCO lá embaixo e escolhe um", 10000)
       }, 4000)
       return () => clearTimeout(t)
     }
@@ -2601,7 +2602,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           setTravou(p)
           setNLib(freqsLiberadas(sinalRef.current).length)
           setTimeout(() => setTravou(null), 4200)
-          if (!introRef.current) setTimeout(() => falar("D-Bee", `vc achou a ${p.freq}. o núcleo odeia essa`), 1800)
+          if (!introRef.current) setTimeout(() => falar("D-Bee", `vc achou a ${p.freq}. o Raztro odeia essa`), 1800)
         }
         onSinal(sinalRef.current)
         setProx(proximaFreq(sinalRef.current))
@@ -2638,7 +2639,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         if (e === "comecou") {
           setCacando(true)
           // (rascunho da voz do Núcleo: batidas no trânsito)
-          falar("NÚCLEO", combRef.current.perseguicao ? FALAS_PERSEGUICAO.nucleo : cacadoRef.current ? "veículo transportando conteúdo não licenciado. aguarde a otimização ✓" : "colisões registradas. veículo em processo de otimização ✓")
+          falar("RAZTRO", combRef.current.perseguicao ? FALAS_PERSEGUICAO.nucleo : cacadoRef.current ? "veículo transportando conteúdo não licenciado. aguarde a otimização ✓" : "colisões registradas. veículo em processo de otimização ✓")
           vib([60, 40, 60])
         } else if (e === "pego") {
           setCacando(false)
@@ -2650,9 +2651,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           if (perda > 0) onAguaRef.current?.(-perda)
           setPopup({ id: Math.random(), txt: perda > 0 ? `a polícia levou ${perda} de água` : "conteúdo apreendido", cor: "#e6f0ff" })
           if (cacadoRef.current) {
-            falar("NÚCLEO", "conteúdo apreendido e devolvido à origem. obrigado pela colaboração ✓")
+            falar("RAZTRO", "conteúdo apreendido e devolvido à origem. obrigado pela colaboração ✓")
             onApreendido?.()
-          } else falar("NÚCLEO", "veículo identificado. desta vez, só um aviso ✓")
+          } else falar("RAZTRO", "veículo identificado. desta vez, só um aviso ✓")
         } else if (e === "jogada") {
           // (T28) pegaram: tiram ele da Kombi (de patins, sem texto) e o helicóptero leva ela
           setCacando(false)
@@ -2669,7 +2670,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           jogo.current.fugaGrande = false
           onFugaRef.current?.(grande ? 6 : 2)
           setPopup({ id: Math.random(), txt: grande ? "despistou o helicóptero · +6 popularidade" : "despistou · +2 popularidade", cor: "#2fe8ff" })
-          falar("222 FM", grande ? "ninguém alcança essa kombi. a cidade inteira viu" : "a kombi despistou o núcleo. respeito")
+          falar("222 FM", grande ? "ninguém alcança essa kombi. a cidade inteira viu" : "a kombi despistou o Raztro. respeito")
           evs.current.sinal(5, "despistou · +5", "#2fe8ff")
         } else if (e === "perdeu") {
           setCacando(false)
@@ -2687,7 +2688,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           caidoRef.current = false
           setTimeout(() => {
             tocarProxima(freqRef.current)
-            falar("222 FM", "voltamos. o núcleo derrubou a gente e alguém religou na mão. essa vai pra você")
+            falar("222 FM", "voltamos. o Raztro derrubou a gente e alguém religou na mão. essa vai pra você")
           }, 600)
           return
         }
@@ -3723,7 +3724,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           ) : aparelho === "radio" ? (
             <>
               <span ref={hudFreq} className="l-player-aparelho">{fq.freq} FM</span>
-              {caido ? <b className="is-caida">sem sinal · o núcleo derrubou a 222</b>
+              {caido ? <b className="is-caida">sem sinal · o Raztro derrubou a 222</b>
                 : passandoE ? <b key={passando!.t} className="is-estacao" style={{ color: passandoE.cor }}>estação {passandoE.n} · {passandoE.faixa.toLowerCase()}</b>
                 : <b>{faixa || "fora do ar · cada missão traz uma música"}</b>}
               <small ref={hudTom}>troca pelo caminho</small>
@@ -3838,7 +3839,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
             <b>os discos da kombi</b>
             <button type="button" onClick={() => setEstante(false)} aria-label="fechar">✕</button>
           </header>
-          <p>escolhe um disco e põe pra tocar, do começo ao fim. disco é analógico: o núcleo não alcança</p>
+          <p>escolhe um disco e põe pra tocar, do começo ao fim. disco é analógico: o Raztro não alcança</p>
           <ul>
             {discosDaKombi(save.discos ?? []).map((d) => {
               const srcs = d.faixas.map((f) => f.src)
@@ -3852,7 +3853,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
                     setEstante(false)
                     if (!dicas.includes("disco-2")) {
                       onDica?.("disco-2")
-                      setTimeout(() => falar("D-Bee", "isso. disco nunca para, nem pro núcleo. rádio e disco não tocam juntos", 8000), 1500)
+                      setTimeout(() => falar("D-Bee", "isso. disco nunca para, nem pro Raztro. rádio e disco não tocam juntos", 8000), 1500)
                     }
                   }}>
                     <i className="l-estante-capa"><Capa motivo={d.motivo} a={d.a} b={d.b} titulo="" size={44} /></i>
@@ -4757,7 +4758,7 @@ function CenaBase({
 
     // outdoors do NÚCLEO na avenida
     const av = M.vias[M.circuito.full]
-    const frases = ["OTIMIZE-SE ✓", "VOCÊ ESTÁ FELIZ ✓", "NÚCLEO", "NADA MUDOU ✓", "VOLTE AO FEED ✓"]
+    const frases = ["OTIMIZE-SE ✓", "VOCÊ ESTÁ FELIZ ✓", "RAZTRO", "NADA MUDOU ✓", "VOLTE AO FEED ✓"]
     const outdoors = frases.map((txt, jj) => {
       const k = Math.floor((0.12 + (jj / frases.length) * 0.7) * av.n)
       const lado = jj % 2 ? 1 : -1
@@ -8023,7 +8024,7 @@ function CenaBase({
       {"disco" in M && <Seguro nome="terraco-360"><Terraco360SePedido M={M} /></Seguro>}
       <Perto nome="lugares" raio={700} pontos={pertoDe.lugares}><Seguro nome="lugares"><Lugares M={M} alvo={lugarAlvoId} emCena={cenaLugar} revelado={revelado} /></Seguro></Perto>
       <Perto nome="bombas" raio={600} pontos={pertoDe.bombas}><Seguro nome="bombas"><Bombas M={M} /></Seguro></Perto>
-      {"disco" in M && !liberada && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do núcleo ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do núcleo"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}
+      {"disco" in M && !liberada && quadrasPlacas.length > 0 && quadrasPerto.map((q, i) => <Perto key={i} nome={`outdoors do Raztro ${i}`} raio={OUTDOORS_CFG.raioPerto} pontos={q.pontos}><Seguro nome="outdoors do Raztro"><OutdoorsNucleo quadras={q.quadras} /></Seguro></Perto>)}
       <Perto nome="fachadas" raio={600} pontos={pertoDe.fachadas}><Seguro nome="fachadas"><Fachadas M={M} abertos={abertos} perto={paginaPerto} /></Seguro></Perto>
       {/* no mapa novo: as flores do asfalto (só de patins, uma malha pelo mapa todo); no de sempre, os canteiros (medidos pelo Perto) */}
       {"ligacoes" in M ? <Seguro nome="flores"><FloresAsfalto M={M} {...floresAsf} /></Seguro> : <Perto nome="flores" raio={500}><Seguro nome="flores"><Flores M={M} regadas={regadas} /></Seguro></Perto>}
@@ -8216,6 +8217,8 @@ function CenaBase({
       {"disco" in M && <ChuvaToxica />}
       {/* (23/12) a cúpula de vidro da central: a chuva cai do óculo dela (chuva/CupulaVidro) */}
       {"disco" in M && <CupulaVidro />}
+      {/* (24/12) as 18 obras do Raztro, no deserto em volta da cratera (disco/mundoRaztro) */}
+      {"disco" in M && <Seguro nome="mundo do Raztro"><MundoRaztro /></Seguro>}
     </>
   )
 }
@@ -8228,7 +8231,7 @@ function CenaBase({
 const Cena = memo(CenaBase)
 
 const FALAS = [
-  { de: "D-Bee", texto: "o núcleo apagou os radares nessa rua. aproveita" },
+  { de: "D-Bee", texto: "o Raztro apagou os radares nessa rua. aproveita" },
   { de: "Ella", texto: "vai com calma na curva molhada" },
   { de: "Mubarak", texto: "a Kombi aguenta. confia" },
   { de: "Notti", texto: "pega as bolinhas!! as bolinhas!!" },

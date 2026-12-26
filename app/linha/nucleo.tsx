@@ -111,7 +111,7 @@ export function InvasaoNucleo({ inv, onFim }: { inv: Invasao; onFim: (venceu: bo
     <div className={`l-inv is-${fase}`} onPointerDown={(e) => e.stopPropagation()}>
       <div className="l-inv-glitch" />
       {fase !== "caiu" && fase !== "limpo" && (
-        <div className="l-inv-barra">NÚCLEO · otimização em andamento · {janelas.length}/{MAX}<span>fecha no ✕ · não aceita nada</span></div>
+        <div className="l-inv-barra">RAZTRO · otimização em andamento · {janelas.length}/{MAX}<span>fecha no ✕ · não aceita nada</span></div>
       )}
       {janelas.map((w) => {
         const d = JANELAS[w.j]
@@ -136,7 +136,7 @@ export function InvasaoNucleo({ inv, onFim }: { inv: Invasao; onFim: (venceu: bo
       {fase === "limpo" && (
         <div className="l-inv-limpo">
           <b>invasão repelida</b>
-          <p>o núcleo recuou. por enquanto.</p>
+          <p>o Raztro recuou. por enquanto.</p>
         </div>
       )}
     </div>

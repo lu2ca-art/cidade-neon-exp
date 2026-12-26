@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react"
 import { bipe, laco, ponto, tombo } from "./oito"
 
 const W = 152, H = 200
-const PALAVRAS = ["NUCLEO", "OTIMIZA", "ACEITAR"]
+const PALAVRAS = ["RAZTRO", "OTIMIZA", "ACEITAR"]
 const CORES = ["#5dffa0", "#2fe8ff", "#b38cff", "#ffc857"]
 // as letras em 3x5 pixels (só as que aparecem nas palavras)
 const FONTE: Record<string, string[]> = {
