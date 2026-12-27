@@ -3,6 +3,7 @@
 
 import * as THREE from "three"
 import { PASSO, pontoI, type Pista } from "./pista"
+import { normaisDiretas } from "./normais"
 
 type Lado = number | ((v: Pista, i: number) => number)
 const lado = (l: Lado, v: Pista, i: number) => (typeof l === "number" ? l : l(v, i))
@@ -63,7 +64,7 @@ export function fita(
   g.setAttribute("color", new THREE.Float32BufferAttribute(cor, 3))
   if (opts.via) g.setAttribute("aVia", new THREE.Float32BufferAttribute(vid, 1))
   g.setIndex(idx)
-  g.computeVertexNormals()
+  normaisDiretas(g)
   return g
 }
 

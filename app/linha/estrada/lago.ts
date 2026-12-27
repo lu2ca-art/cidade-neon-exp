@@ -14,6 +14,7 @@
 
 import * as THREE from "three"
 import { CRATERA, LAGO, beiraLago, bocaDoLago, fundoLagoEm } from "../disco/historia"
+import { normaisDiretas } from "./normais"
 
 // a resolução da malha (não é do painel: é desempenho)
 export const LAGO_MALHA = {
@@ -177,7 +178,7 @@ export function geoLago(corFora: (x: number, z: number, y: number, nx: number, n
     idx.push(TRI[3], TRI[5], TRI[4])
   }
   geo.setIndex(idx)
-  geo.computeVertexNormals()
+  normaisDiretas(geo)
   const nor = geo.attributes.normal, n = NK * NA
   const cor = new Float32Array(n * 3), mascara = new Float32Array(n), c = new THREE.Color()
   for (let v = 0; v < n; v++) {

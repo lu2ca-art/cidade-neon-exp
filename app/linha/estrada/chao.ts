@@ -12,6 +12,7 @@
 import * as THREE from "three"
 import { CASA, CHAO_LUGARES, CRATERA, ES_DISCO, ILHA, LAGO, QUEDA, SAIDA_CASA } from "../disco/historia"
 import { cresceuNoRumo } from "./raioCidade"
+import { normaisDiretas } from "./normais"
 import { pontosDoDeserto } from "./desertoSolitario"
 import { alturaLago, bocasDoLago, definirBaseDoLago, dentroDoLago, geoLago, rampaBoca, yDaBoca } from "./lago"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
@@ -356,7 +357,7 @@ export function geoChao() {
     const dx = X - ILHA.x, dz = Z - ILHA.z, d = Math.hypot(dx, dz)
     if (d > ILHA.r) { const bx = ILHA.x + (dx / d) * ILHA.r, bz = ILHA.z + (dz / d) * ILHA.r; pos.setX(i, bx); pos.setZ(i, bz); pos.setY(i, alturaExata(bx, bz)) }
   }
-  geo.computeVertexNormals()
+  normaisDiretas(geo)
   const nor = geo.attributes.normal
   for (let i = 0; i < pos.count; i++) corDoChao(pos.getX(i), pos.getZ(i), pos.getY(i), nor.getX(i), nor.getY(i), nor.getZ(i), cor, i, areia)
   geo.setAttribute("color", new THREE.BufferAttribute(cor, 3))
