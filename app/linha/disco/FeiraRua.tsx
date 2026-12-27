@@ -28,6 +28,7 @@ export function FeiraRua({ chao, alvo }: { chao: (x: number, z: number) => numbe
   // e fica guardada no módulo: montar tudo num render só travava 150–183 ms (M1, trace do Chrome).
   // Até ficar pronta, a feira não desenha nada (ela monta longe: chega uns quadros depois)
   const [d, setD] = useState<GeoFeira | null>(() => feiraPronta(chao))
+  const [falha, setFalha] = useState<Error | null>(null)
 
   const mats = useMemo(() => {
     // (27/12) o material saiu pra feiraMaterial.ts: a estrada esquenta o mesmo na abertura
@@ -52,13 +53,19 @@ export function FeiraRua({ chao, alvo }: { chao: (x: number, z: number) => numbe
   // estado de desenho de cada uma no mesmo quadro dava ~150 ms de tranco ao chegar perto (M1)
   const [quantas, setQuantas] = useState(1)
   useFrame((st) => {
-    if (!d) { const g = conduzirFeira(chao, 3); if (g) setD(g); return }
+    if (!d) {
+      if (falha) return
+      try { const g = conduzirFeira(chao, 3); if (g) setD(g) } catch (e) { setFalha(e instanceof Error ? e : new Error(String(e))) }
+      return
+    }
     if (quantas < 4) setQuantas(quantas + 1)
     if (++passo.current % 24 !== 0 || !frutRef.current) return
     const dx = st.camera.position.x - F.x, dz = st.camera.position.z - F.z
     const perto = dx * dx + dz * dz < 200 * 200
     if (frutRef.current.visible !== perto) frutRef.current.visible = perto
   })
+  // o erro da montagem sai no render, como saía quando ela era um useMemo (no useFrame ele escapava do React)
+  if (falha) throw falha
   return (
     <>
       {d && <group position={[F.x, yC, F.z]} rotation={[0, FEIRA_RUMO, 0]}>

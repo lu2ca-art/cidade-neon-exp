@@ -278,18 +278,26 @@ export function* montarFeira(chao: (x: number, z: number) => number): Generator<
 }
 
 // o condutor: uma montagem por vez, guardada no módulo (pelo `chao`: o mesmo terreno, a mesma feira)
-const GUARDA: { chao: ((x: number, z: number) => number) | null; gen: Generator<void, GeoFeira> | null; pronta: GeoFeira | null } = { chao: null, gen: null, pronta: null }
+const GUARDA: { chao: ((x: number, z: number) => number) | null; gen: Generator<void, GeoFeira> | null; pronta: GeoFeira | null; falha: Error | null } = { chao: null, gen: null, pronta: null, falha: null }
 /** a feira pronta deste terreno, ou null */
 export const feiraPronta = (chao: (x: number, z: number) => number) => (GUARDA.chao === chao ? GUARDA.pronta : null)
-/** anda a montagem por até `ms` milissegundos (sempre pelo menos um pedaço); devolve a feira quando fica pronta */
+/** anda a montagem por até `ms` milissegundos (sempre pelo menos um pedaço); devolve a feira quando fica
+ * pronta. Se a montagem der erro, ela para (não recomeça a cada quadro) e o erro é LANÇADO aqui de novo,
+ * a cada chamada: quem chama no useFrame guarda e lança no render (onde o React pega) */
 export function conduzirFeira(chao: (x: number, z: number) => number, ms = 3): GeoFeira | null {
-  if (GUARDA.chao !== chao) { GUARDA.chao = chao; GUARDA.pronta = null; GUARDA.gen = montarFeira(chao) }
+  if (GUARDA.chao !== chao) { GUARDA.chao = chao; GUARDA.pronta = null; GUARDA.falha = null; GUARDA.gen = montarFeira(chao) }
+  if (GUARDA.falha) throw GUARDA.falha
   if (GUARDA.pronta) return GUARDA.pronta
   const gen = GUARDA.gen ??= montarFeira(chao)
   const t0 = performance.now()
-  do {
-    const r = gen.next()
-    if (r.done) { GUARDA.pronta = r.value; GUARDA.gen = null; return r.value }
-  } while (performance.now() - t0 < ms)
+  try {
+    do {
+      const r = gen.next()
+      if (r.done) { GUARDA.pronta = r.value; GUARDA.gen = null; return r.value }
+    } while (performance.now() - t0 < ms)
+  } catch (e) {
+    GUARDA.falha = e instanceof Error ? e : new Error(String(e)); GUARDA.gen = null
+    throw GUARDA.falha
+  }
   return null
 }
