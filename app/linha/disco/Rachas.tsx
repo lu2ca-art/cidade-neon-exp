@@ -100,25 +100,28 @@ function RachasVivos({ M, jogo, estado, ativo }: {
     const luz = new THREE.InstancedMesh(m.luzes, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), N)
     const neon = new THREE.InstancedMesh(m.neon, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), N)
     const cor = new THREE.Color()
-    for (let i = 0; i < N; i++) { pint.setColorAt(i, cor.set(CORREDORES[i].cor)); neon.setColorAt(i, cor.set(CORREDORES[i].neon)) }
+    const cores: THREE.Color[] = [] // (lidas uma vez: ler "#rrggbb" por carro, por quadro, criava lixo)
+    for (let i = 0; i < N; i++) { pint.setColorAt(i, cor.set(CORREDORES[i].cor)); cores.push(new THREE.Color(CORREDORES[i].neon)); neon.setColorAt(i, cores[i]) }
     const g = new THREE.Group()
     for (const im of [pint, esc, luz, neon]) { im.frustumCulled = false; g.add(im) }
     neon.renderOrder = 2
-    return { g, pint, esc, luz, neon, todas: [pint, esc, luz, neon] }
+    return { g, pint, esc, luz, neon, cores, todas: [pint, esc, luz, neon] }
   }, [N])
   useEffect(() => () => { for (const im of grupo.todas) { im.geometry.dispose(); (im.material as THREE.Material).dispose() } }, [grupo])
   useEffect(() => { void compilarSemTravar(gl, grupo.g, camera, scene) }, [gl, camera, scene, grupo])
 
   const carros = useRef<Rodando[]>([])
-  const tmp = useMemo(() => ({ a: novaAmostra(), p: new THREE.Vector3(), o: new THREE.Object3D(), c: new THREE.Color(), esperaPor: new Map<number, number>(), t: -1, primeiro: false }), [])
+  const tmp = useMemo(() => ({ a: novaAmostra(), p: new THREE.Vector3(), k: { x: 0, z: 0 }, o: new THREE.Object3D(), c: new THREE.Color(), esperaPor: new Map<number, number>(), t: -1, primeiro: false }), [])
   const sem = useRef(44)
   const rnd = () => ((sem.current = (sem.current * 16807) % 2147483647) / 2147483647)
 
   // a Kombi no mundo (na pista ou voando)
   const kombiXZ = (j: JogoMin) => {
-    if (j.voo && j.wx !== undefined && j.wz !== undefined) return { x: j.wx, z: j.wz }
+    const k = tmp.k // (o mesmo objeto sempre: o jogo não anda no meio de um quadro)
+    if (j.voo && j.wx !== undefined && j.wz !== undefined) { k.x = j.wx; k.z = j.wz; return k }
     const p = noMundo(M.vias[j.via], j.u, j.x, 0, tmp.a, tmp.p)
-    return { x: p.x, z: p.z }
+    k.x = p.x; k.z = p.z
+    return k
   }
   // nasce numa pista acesa por perto (de preferência na da Kombi, mais pra frente)
   const nascer = (c: Rodando, j: JogoMin, i: number) => {
@@ -176,7 +179,6 @@ function RachasVivos({ M, jogo, estado, ativo }: {
       if (grupo.g.visible) grupo.g.visible = false
       return
     }
-    grupo.g.visible = true
     const k = kombiXZ(j)
     const naPista = !j.voo && !j.hyper
     const racha = E.fase === "contagem" || E.fase === "valendo"
@@ -230,6 +232,7 @@ function RachasVivos({ M, jogo, estado, ativo }: {
 
     // ── eles rodando ──
     const cam = st.camera.position
+    let algum = false
     for (let i = 0; i < N; i++) {
       const c = carros.current[i]
       const correndo = racha && E.quem === i
@@ -262,14 +265,18 @@ function RachasVivos({ M, jogo, estado, ativo }: {
         tmp.o.position.copy(p)
         tmp.o.rotation.set(0, Math.atan2(tmp.a.tx, tmp.a.tz), 0)
         sc = (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2 > C.desenhaAte * C.desenhaAte ? 0 : 1
+        if (sc) algum = true
       }
       tmp.o.scale.setScalar(sc)
       tmp.o.updateMatrix()
       for (const im of grupo.todas) im.setMatrixAt(i, tmp.o.matrix)
       // o neon do que está oferecendo pulsa (você sabe com quem é)
       const forte = E.fase === "oferta" && E.quem === i ? 1.4 + Math.sin(j.tempo * 14) * 0.6 : correndo ? 1.5 : 1
-      grupo.neon.setColorAt(i, tmp.c.set(CORREDORES[i].neon).multiplyScalar(forte))
+      grupo.neon.setColorAt(i, tmp.c.copy(grupo.cores[i]).multiplyScalar(forte))
     }
+    // (26/12) nenhum a menos de desenhaAte: as 4 malhas (todas em tamanho zero) nem vão pra placa
+    if (grupo.g.visible !== algum) grupo.g.visible = algum
+    if (!algum) return
     for (const im of grupo.todas) im.instanceMatrix.needsUpdate = true
     if (grupo.neon.instanceColor) grupo.neon.instanceColor.needsUpdate = true
   })
