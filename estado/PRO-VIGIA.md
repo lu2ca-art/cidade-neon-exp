@@ -1,7 +1,7 @@
-# PRO-VIGIA · atualizado em 2026-12-27T14:08:20.828Z
+# PRO-VIGIA · atualizado em 2026-12-27T14:18:25.730Z
 
-TRABALHANDO em `2026-12-27-0500-rodada-da-noite` desde 27/12 09:57 (70 min).
-1 na fila: 2026-12-27-0500-rodada-da-noite (contando esta). carga 1,88 · 24Gi livres.
+TRABALHANDO em `2026-12-27-0500-rodada-da-noite` desde 27/12 09:57 (80 min).
+1 na fila: 2026-12-27-0500-rodada-da-noite (contando esta). carga 1,74 · 24Gi livres.
 
 O andamento (as últimas linhas):
 10:38 3x: Tony instável (3/3 passa sozinho); campo, gps, túneis falham 3/3 iguais. sondando campo e gps
