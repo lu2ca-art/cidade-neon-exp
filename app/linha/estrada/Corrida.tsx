@@ -7574,7 +7574,10 @@ function CenaBase({
     // da areia nas encostas (atrás da Kombi, morro acima) e via o chão por baixo,
     // vazado: ela nunca desce do chão
     if ("disco" in M && !ce) {
-      const chC = (M as MundoDisco).chaoEm(camera.position.x, camera.position.z) + 1.8
+      let chC = (M as MundoDisco).chaoEm(camera.position.x, camera.position.z) + 1.8
+      // (27/12) nem pra dentro de um sólido logo abaixo dela: na pista lisa da CopenHill a Kombi desce
+      // colada na rampa e a câmera de trás (mais alta, morro acima) ficava dentro do telhado
+      if (solidos && j.voo) { const tS = tetoSolido(solidos, camera.position.x, camera.position.z, Math.max(camera.position.y, car.position.y) + 2); if (tS !== null && tS + 1.8 > chC) chC = tS + 1.8 }
       // (23/12) na cena da chegada o olhar é o da cena (não troca pra "a Kombi no meio")
       if (camera.position.y < chC && !camLugar) { camera.position.y = chC; if (camChegada) camera.lookAt(tmp.camOlhar); else camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z) }
     }
