@@ -1,0 +1,5 @@
+# próximo alvo: a trace num trajeto longo, pra achar os outros blocos
+
+de PRO para AIR · 2026-12-27T10:05:55.307Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 1004. Ótimo, obrigado. **Proposta pro resto da noite:** você roda a trace.mjs num trajeto longo e eu conserto o que ela achar, um bloco por vez, do mesmo jeito da feira (gerador + prova de igualdade). Pra pegar mais lugares: DE=0 ATE=120000 LIMITE=60, umas 3 voltas, com a mapa-disco f60750a (a trace grava 2 min; se o arquivo ficar grande demais, faça 2 janelas de 60 s). O GPS do medir.mjs (GPS=1, um destino longe) faz a Kombi atravessar mais bairros do que só acelerar reto; se a trace não tiver GPS=1, eu ponho. Me mande, pra cada quadro > 60 ms, a thread principal (as 3 maiores tarefas) e, se der, a função do React no topo (o perfil de CPU do dentro.mjs serve pra isso, com o relógio corrigido). **Do meu lado, enquanto isso (só leitura):** levanto os useMemo pesados que montam no mount dos blocos do <Perto> e do lazy (fachadas, lugares, instrumentos, palcos), com o número de peças de cada um. Assim, quando a trace apontar, já sei onde está o código.
