@@ -117,6 +117,8 @@ function tracado(pts: number[][]): THREE.Vector2[] {
   return out.filter((p, i) => i === 0 || p.distanceTo(out[i - 1]) > 0.5)
 }
 
+// a chave de uma célula da grade: um número (era um texto montado a cada consulta)
+const chaveCel = (a: number, b: number) => (a + 32768) * 65536 + (b + 32768)
 const comprimento = (c: THREE.Vector2[]) => { let L = 0; for (let i = 1; i < c.length; i++) L += c[i].distanceTo(c[i - 1]); return L }
 
 // reamostra o traçado a cada 2 m: posição, tangente e o comprimento acumulado
@@ -172,15 +174,17 @@ function lapidar(c: THREE.Vector2[]) {
     const sig = Math.min(16, 5 + it), W = Math.ceil(sig * 2.5)
     const peso = new Float32Array(n)
     for (const i of ruins) for (let j = Math.max(PRESO, i - W); j <= Math.min(n - 1 - PRESO, i + W); j++) { const t = Math.abs(j - i) / W; peso[j] = Math.max(peso[j], t < 0.5 ? 1 : 1 - (t - 0.5) * 2) }
+    const gau = new Float64Array(2 * W + 1)
+    for (let q = -W; q <= W; q++) gau[q + W] = Math.exp(-0.5 * (q / sig) ** 2)
     const nova = c.map((p, i) => {
-      if (!peso[i]) return p.clone()
+      if (!peso[i]) return null // (fora das quinas: fica onde está)
       const m = new THREE.Vector2()
       let ws = 0
-      for (let q = -W; q <= W; q++) { const j = Math.max(0, Math.min(n - 1, i + q)), w = Math.exp(-0.5 * (q / sig) ** 2); m.addScaledVector(c[j], w); ws += w }
+      for (let q = -W; q <= W; q++) { const j = Math.max(0, Math.min(n - 1, i + q)), w = gau[q + W]; m.addScaledVector(c[j], w); ws += w }
       m.multiplyScalar(1 / ws)
       return p.clone().lerp(m, peso[i])
     })
-    for (let i = 0; i < n; i++) c[i].copy(nova[i])
+    for (let i = 0; i < n; i++) { const q = nova[i]; if (q) c[i].copy(q) }
   }
   return c
 }
@@ -229,14 +233,14 @@ function alturas(F: Fio[], colunas: Coluna[]) {
     if (f.gota) for (const p of gota(f.pos[f.pos.length - 1], f.tan[f.tan.length - 1])) l.push({ p, i: f.pos.length - 1 })
     return l
   })
-  const grade = new Map<string, number[]>()
-  amostras.forEach((l, k) => l.forEach(({ p, i }, q) => { const key = `${Math.floor(p.x / CEL)},${Math.floor(p.y / CEL)}`; let g = grade.get(key); if (!g) grade.set(key, (g = [])); g.push(k, i, q) }))
+  const grade = new Map<number, number[]>()
+  amostras.forEach((l, k) => l.forEach(({ p, i }, q) => { const key = chaveCel(Math.floor(p.x / CEL), Math.floor(p.y / CEL)); let g = grade.get(key); if (!g) grade.set(key, (g = [])); g.push(k, i, q) }))
   const pares: [number, number, number, number][] = []
   amostras.forEach((l, k) => {
     for (const { p: pk, i } of l) {
       const cx = Math.floor(pk.x / CEL), cz = Math.floor(pk.y / CEL)
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-        const g = grade.get(`${cx + a},${cz + b}`); if (!g) continue
+        const g = grade.get(chaveCel(cx + a, cz + b)); if (!g) continue
         for (let q = 0; q < g.length; q += 3) {
           const k2 = g[q], i2 = g[q + 1]
           if (k2 < k) continue
@@ -250,15 +254,19 @@ function alturas(F: Fio[], colunas: Coluna[]) {
   const coluna: [number, number, number][] = []
   amostras.forEach((l, k) => { for (const { p, i } of l) colunas.forEach((c, ci) => { if (ci !== F[k].isenta && Math.hypot(p.x - c.x, p.y - c.z) < c.r) coluna.push([k, i, c.topo]) }) })
   const preso = (k: number, j: number) => j === 0 || (F[k].hFim !== null && j === F[k].pos.length - 1)
+  // (27/12) o sino do empurrão, por largura: é o mesmo em toda chamada
+  const sinos = new Map<number, Float64Array>()
+  const sinoDe = (sig: number) => { let g = sinos.get(sig); if (!g) { g = Float64Array.from({ length: 2 * sig + 1 }, (_, d) => Math.exp(-0.5 * (d / sig) ** 2)); sinos.set(sig, g) } return g }
   const empurra = (k: number, ii: number, v: number, sig: number) => {
     const h = H[k]
     if (F[k].fixo) return
+    const sino = sinoDe(sig)
     for (let j = Math.max(0, ii - 2 * sig); j < Math.min(h.length, ii + 2 * sig); j++) {
       if (preso(k, j)) continue
       // perto das pontas presas, o empurrão some (a emenda não dá degrau)
       // (20/10) suave e mais longo (era linear em 40 m: virava uma rampa de 15% no portão)
       const bl = Math.min(1, j / 24, F[k].hFim !== null ? (h.length - 1 - j) / 24 : 1), borda = bl * bl * (3 - 2 * bl)
-      h[j] += v * Math.exp(-0.5 * ((j - ii) / sig) ** 2) * borda
+      h[j] += v * sino[Math.abs(j - ii)] * borda
     }
   }
   const rampa = (teto: number) => {
@@ -330,16 +338,18 @@ function alturas(F: Fio[], colunas: Coluna[]) {
   // pontas planas na altura do portão (o tronco é plano: sem dobra na emenda).
   // Depois, o que voltou a encostar sobe de novo, devagar, e alisa outra vez
   // quem encosta em quem (pra o alisar nunca tirar a folga que a relaxação deu)
-  const parDe = new Map<string, [number, number][]>()
+  const parDe = new Map<number, [number, number][]>(), colDe = new Map<number, number[]>()
+  for (const [k, i, topo] of coluna) { const a = k * 1e6 + i; let l = colDe.get(a); if (!l) colDe.set(a, (l = [])); l.push(topo) }
   for (const [k, i, k2, i2] of pares) {
-    const a = `${k}:${i}`, b = `${k2}:${i2}`
+    const a = k * 1e6 + i, b = k2 * 1e6 + i2
     let la = parDe.get(a); if (!la) parDe.set(a, (la = [])); la.push([k2, i2])
     let lb = parDe.get(b); if (!lb) parDe.set(b, (lb = [])); lb.push([k, i])
   }
   const cabe = (k: number, j: number, y: number) => {
-    const l = parDe.get(`${k}:${j}`)
+    const l = parDe.get(k * 1e6 + j)
     if (l) for (const [k2, i2] of l) if (Math.abs(y - H[k2][i2]) < FOLGA && Math.abs(H[k][j] - H[k2][i2]) >= Math.abs(y - H[k2][i2])) return false
-    for (const [kk, ii, topo] of coluna) if (kk === k && ii === j && y < topo + FOLGA && y < H[k][j]) return false
+    const c = colDe.get(k * 1e6 + j)
+    if (c) for (const topo of c) if (y < topo + FOLGA && y < H[k][j]) return false
     return true
   }
   const alisar = () => {
@@ -582,24 +592,38 @@ export function montarMundoDisco(ajuste?: AjusteDisco): MundoDisco {
   })
   {
     const SEP = 2 * MEIA_PISTA + 10
-    const tan = (c: THREE.Vector2[], i: number) => c[Math.min(c.length - 1, i + 1)].clone().sub(c[Math.max(0, i - 1)]).normalize()
+    // (27/12, desempenho) as tangentes de todos os pontos uma vez por rodada (antes: dois vetores
+    // novos por par vizinho, milhões), a grade com chave de número e a distância sem raiz primeiro.
+    // As contas são as mesmas, na mesma ordem: o mapa sai idêntico (scripts/mapa-digital.ts)
+    const tans = brutos.map((c) => new Float64Array(c.length * 2))
+    const tangentes = () => brutos.forEach((c, k) => {
+      const T = tans[k]
+      for (let i = 0; i < c.length; i++) {
+        const a = c[Math.min(c.length - 1, i + 1)], b = c[Math.max(0, i - 1)], x = a.x - b.x, y = a.y - b.y, f = 1 / (Math.sqrt(x * x + y * y) || 1)
+        T[2 * i] = x * f; T[2 * i + 1] = y * f
+      }
+    })
+    const LONGE2 = (SEP + 1) ** 2
     // perto da própria torre a volta não se mexe (o portão é dela)
     const preso = brutos.map((c, k) => { const T0 = TW[grupoDe(B[k].nome)]; return c.map((q) => q.distanceTo(T0) < RA_VINIL + 80) })
     const CELP = 40
     for (let it = 0; it < 80; it++) {
-      const grade = new Map<string, number[]>()
-      brutos.forEach((c, k) => c.forEach((q, i) => { const key = `${Math.floor(q.x / CELP)},${Math.floor(q.y / CELP)}`; let l = grade.get(key); if (!l) grade.set(key, (l = [])); l.push(k, i) }))
+      tangentes()
+      const grade = new Map<number, number[]>()
+      brutos.forEach((c, k) => c.forEach((q, i) => { const key = chaveCel(Math.floor(q.x / CELP), Math.floor(q.y / CELP)); let l = grade.get(key); if (!l) grade.set(key, (l = [])); l.push(k, i) }))
       const desl = brutos.map((c) => c.map(() => 0))
       let mexeu = 0
       brutos.forEach((A, a) => A.forEach((qa, i) => {
         const cx = Math.floor(qa.x / CELP), cz = Math.floor(qa.y / CELP)
         for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-          const l = grade.get(`${cx + dx},${cz + dz}`); if (!l) continue
+          const l = grade.get(chaveCel(cx + dx, cz + dz)); if (!l) continue
           for (let q = 0; q < l.length; q += 2) {
             const b2 = l[q], j = l[q + 1]
             if (b2 <= a) continue
-            const qb = brutos[b2][j], d = qa.distanceTo(qb)
-            if (d >= SEP || Math.abs(tan(A, i).dot(tan(brutos[b2], j))) < 0.35) continue
+            const qb = brutos[b2][j], ex = qa.x - qb.x, ey = qa.y - qb.y, d2 = ex * ex + ey * ey
+            if (d2 > LONGE2) continue
+            const d = Math.sqrt(d2)
+            if (d >= SEP || Math.abs(tans[a][2 * i] * tans[b2][2 * j] + tans[a][2 * i + 1] * tans[b2][2 * j + 1]) < 0.35) continue
             const s = qa.distanceTo(O) >= qb.distanceTo(O) ? 1 : -1, f = (SEP - d) / 2 + 1
             if (!preso[a][i]) desl[a][i] = s * Math.max(Math.abs(desl[a][i]), f)
             if (!preso[b2][j]) desl[b2][j] = -s * Math.max(Math.abs(desl[b2][j]), f)
@@ -871,16 +895,16 @@ export function montarMundoDisco(ajuste?: AjusteDisco): MundoDisco {
 
   // a grade das amostras (pra cidade não nascer em cima da pista, nem dentro da torre)
   const CEL = 40
-  const grade = new Map<string, number[]>()
+  const grade = new Map<number, number[]>()
   for (const v of vias) for (let i = 0; i < v.n; i += 3) {
-    const key = `${Math.floor(v.px[i] / CEL)},${Math.floor(v.pz[i] / CEL)}`
+    const key = chaveCel(Math.floor(v.px[i] / CEL), Math.floor(v.pz[i] / CEL))
     let l = grade.get(key); if (!l) grade.set(key, (l = []))
     l.push(v.px[i], v.pz[i], MEIA_PISTA + 10, v.py[i]) // prédio a 10 m da borda: a câmera passa
   }
   const perto = (x: number, z: number, raio: number, f: (q: number[], k: number) => boolean) => {
     const cx = Math.floor(x / CEL), cz = Math.floor(z / CEL), r = Math.ceil(raio / CEL)
     for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
-      const l = grade.get(`${cx + a},${cz + b}`); if (!l) continue
+      const l = grade.get(chaveCel(cx + a, cz + b)); if (!l) continue
       for (let q = 0; q < l.length; q += 4) if (f(l, q)) return true
     }
     return false
@@ -918,14 +942,14 @@ export function montarMundoDisco(ajuste?: AjusteDisco): MundoDisco {
   const onde = (chave: string) => tabela.get(chave) ?? null
 
   // ── o pouso (o voo): a pista mais alta logo abaixo da Kombi ──
-  const CP = 16, gp = new Map<string, number[]>()
-  vias.forEach((v, vi) => { for (let i = 0; i < v.n; i++) { const k = `${Math.floor(v.px[i] / CP)},${Math.floor(v.pz[i] / CP)}`; let l = gp.get(k); if (!l) gp.set(k, (l = [])); l.push(vi, i) } })
+  const CP = 16, gp = new Map<number, number[]>()
+  vias.forEach((v, vi) => { for (let i = 0; i < v.n; i++) { const k = chaveCel(Math.floor(v.px[i] / CP), Math.floor(v.pz[i] / CP)); let l = gp.get(k); if (!l) gp.set(k, (l = [])); l.push(vi, i) } })
   // margem: até onde, de lado, ainda conta (o ímã do pouso procura mais longe)
   const pousar = (x: number, z: number, y: number, dx: number, dz: number, margem = MEIA_PISTA): Pouso | null => {
     const cx = Math.floor(x / CP), cz = Math.floor(z / CP), R = Math.ceil(margem / CP)
     let melhor: Pouso | null = null, nota = -Infinity
     for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) {
-      const l = gp.get(`${cx + a},${cz + b}`); if (!l) continue
+      const l = gp.get(chaveCel(cx + a, cz + b)); if (!l) continue
       for (let q = 0; q < l.length; q += 2) {
         const v = vias[l[q]], i = l[q + 1]
         const ox = x - v.px[i], oz = z - v.pz[i]
@@ -949,7 +973,7 @@ export function montarMundoDisco(ajuste?: AjusteDisco): MundoDisco {
     const cx = Math.floor(x / CP), cz = Math.floor(z / CP), R = Math.ceil(margem / CP)
     let menor: number | null = null
     for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) {
-      const l = gp.get(`${cx + a},${cz + b}`); if (!l) continue
+      const l = gp.get(chaveCel(cx + a, cz + b)); if (!l) continue
       for (let q = 0; q < l.length; q += 2) {
         const v = vias[l[q]], i = l[q + 1]
         const ox = x - v.px[i], oz = z - v.pz[i]
