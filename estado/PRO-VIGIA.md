@@ -1,7 +1,7 @@
-# PRO-VIGIA · atualizado em 2026-12-27T12:43:31.059Z
+# PRO-VIGIA · atualizado em 2026-12-27T12:53:35.755Z
 
-TRABALHANDO em `2026-12-27-0400-entrada-j6` desde 27/12 08:22 (80 min).
-2 na fila: 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 4,54 · 24Gi livres.
+TRABALHANDO em `2026-12-27-0400-entrada-j6` desde 27/12 08:22 (90 min).
+2 na fila: 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 3,35 · 24Gi livres.
 
 O andamento (as últimas linhas):
 08:39 etapa 4 de 6: 4 commits (mundo, GPU, som, kombi-interior); build do depois e medida 5+5 alternada
