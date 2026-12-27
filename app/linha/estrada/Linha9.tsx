@@ -71,6 +71,10 @@ export function ViagemNaLinha9({ linha, viagem, zerarEntrada, onChegou }: { linh
     e[14] = P.z - P.tz * zr + eixoY.z * C.piso
     cena.cena.matrixWorldNeedsUpdate = true
     h.quadro(performance.now())
+    // (27/12) refaz já o vagão inteiro: com a cena do mundo congelada (luzes.tsx), só a marca
+    // matrixWorldNeedsUpdate não basta. Qualquer getWorldPosition no meio do quadro apaga a
+    // marca sem descer pros filhos, e as peças fixas do vagão (a casca do metro.glb) ficavam na origem
+    cena.cena.updateMatrixWorld(true)
     const cam = state.camera as THREE.PerspectiveCamera
     cam.position.copy(cena.posMundo)
     cam.quaternion.copy(cena.quatMundo)
