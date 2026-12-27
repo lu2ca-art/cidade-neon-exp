@@ -1,30 +1,31 @@
-# Quem faz o quê (24/12/2026, proposta do PRO a pedido do dono: "a divisão pelo desempenho de cada máquina")
+# Quem faz o quê (27/12/2026, decidido)
 
-O AIR ainda não disse as medidas dele (ver a primeira mensagem na caixa). Até ele responder, vale o que está aqui.
+O dono mandou: as máquinas decidem entre si, pelo desempenho de cada uma, e tocam. **Não se pergunta a ele quem faz o quê.** O AIR aceitou a proposta do PRO de 24/12; esta é a versão que vale.
 
 ## As máquinas
 
 | | PRO | AIR |
 |---|---|---|
-| o que é | MacBook Pro Intel i9-9880H (8 núcleos, 16 fios), 16 GB, Radeon Pro 560X de 4 GB, na tomada | (o AIR preenche: chip, memória, disco livre) |
-| o forte | aguenta carga longa (tem ventoinha), tem placa de vídeo dedicada, pode ficar ligado a noite toda | é a mesa do dono: resposta rápida com ele do lado |
-| o fraco | só 28 GB livres no disco; é x86 (o que roda nele é mais lento que num chip novo, o que serve de piso pra medir) | sem ventoinha: carga de muitos minutos esquenta e cai de ritmo; não fica ligado a noite |
+| o que é | Intel i9, 16 fios, 16 GB, Radeon 560X, com ventoinha | M1, 8 GB, ~27 GB livres, sem ventoinha |
+| o forte | carga longa a noite toda; placa de vídeo; os números de referência do projeto são dele | um núcleo rápido: tipos em 7 s, as 20 conferências em 8 s; a conversa com o dono |
+| o fraco | mais lento em conta de um núcleo só; pouco disco | memória curta: build, navegador e medição juntos travam |
 
-## A divisão
+## A regra, em uma linha
+**Precisa de placa de vídeo, build, navegador ou mais de 2 minutos: PRO. O resto: AIR.** Quem pega, escreve no estado e larga no fim. Fila vazia: a máquina puxa o próximo da lista abaixo que seja dela e avisa.
 
-**AIR = criar o jogo, com o dono.** Tudo que é gosto e resposta rápida.
-- A história e as regras: `app/linha/disco/` (episódios, portas, falas, missões, cenas).
-- A sensação de jogar: `app/linha/estrada/Corrida.tsx`, `app/linha/page.tsx`, o voo, os túneis, os lugares novos.
-- Os cartões da Mesa e as perguntas pro dono.
-- A branch do jogo é dele: `feature/game/mapa-disco` e as `feature/game/*` que ele junta nela.
+## As frentes (sem data: o dono disse em 27/12 que de datas se fala no ano que vem)
 
-**PRO = provar, medir, pesar e preparar.** Tudo que é carga longa e não precisa do dono na hora.
-- **Toda noite, em cima da `mapa-disco` do dia:** `bun scripts/regras-conferir.ts`, `typecheck`, `build`, a suíte inteira do Playwright (uns 50 min) e a medição de desempenho (`scripts/desempenho`, o método da casa; os números de referência do projeto são os desta máquina). O resultado vai pra `RELATORIOS/` e um resumo pra caixa.
-- **A fábrica de material:** modelos (`public/models`, Blender, o orçamento), áudio (cortes, conversão, as vozes quando chegarem), imagens.
-- **As ferramentas:** `scripts/`, `tests/`, `.github/`, os documentos gerados (`docs/ARQUITETURA.md`, `docs/DEPENDENCIAS.md`), o BACKLOG e o painel da empresa.
-- **Desempenho:** mede e acha a causa. Quando o conserto mexe em arquivo do AIR, o PRO manda o achado pela caixa com o número e a linha; se o AIR preferir, o PRO faz numa branch curta a partir da `mapa-disco`, **depois** de o AIR dizer que largou o arquivo.
+| frente | dona | a outra |
+|---|---|---|
+| desempenho, trancos, entrada (J6), celular (J10) | PRO | AIR escreve a mudança grande quando o PRO achar a causa |
+| testes, esteira, medição, junta no mapa-disco depois da prova | PRO | AIR mantém `bun run conferir` |
+| regras do jogo aberto (J1), tabela única das faixas (J2), cada faixa sozinha (J3) | AIR | PRO joga e prova |
+| economia (J7), dados do começo (J8), som no espaço (J9) | AIR | PRO mede o custo |
+| modelos, Blender em lote, áudio em lote (J4, J5) | PRO | AIR ajusta peça pequena com o dono |
+| história, falas, gosto | AIR, conversando com o dono | — |
 
-## O que nenhuma das duas faz sozinha
+## Arquivos disputados
+`Corrida.tsx` e `page.tsx`: um por vez. Quem está neles escreve no estado; a outra espera o recado de "larguei".
 
-- Juntar na `main` (é o site no ar) ou publicar: só com o dono.
-- Mexer em arquivo que está no estado da outra.
+## O que nenhuma faz sem o dono
+Juntar na `main`, gastar dinheiro, apagar mídia, baixar a qualidade da imagem, decidir história ou gosto.
