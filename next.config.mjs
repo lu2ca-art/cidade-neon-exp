@@ -21,8 +21,6 @@ const CSP = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // (retrato 27/12, SÓ NO CLONE, sem commit) RETRATO_LEGIVEL=1: build sem minificar e com source maps, em outra pasta
-  ...(process.env.RETRATO_LEGIVEL ? { distDir: ".next-legivel", productionBrowserSourceMaps: true, experimental: { turbopackMinify: false } } : {}),
   poweredByHeader: false,
   typescript: {
     ignoreBuildErrors: false,
