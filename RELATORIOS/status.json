@@ -1,6 +1,6 @@
 {
- "gerado": "2026-12-24T06:54:52.401Z",
- "ultimoCommit": "87ae021·2026-12-21T21:16:59-03:00·docs: medição de desempenho de 21/12 (ponto de partida da fase 3D)",
+ "gerado": "2026-12-27T09:42:20.482Z",
+ "ultimoCommit": "5f4910f·2026-12-27T06:42:12-03:00·relatório da noite de 27/12 (PRO, com o AIR e o vigia) e o BACKLOG: o calor do PRO e o facho da missão do Tony pro dono",
  "rows": [
   {
    "id": "J1-narrativa",
@@ -373,70 +373,70 @@
    "prova": null
   },
   {
-   "id": "x29-áudio",
+   "id": "x29-gameplay",
    "item": "",
-   "titulo": "Até 08/01, pro lançamento de 29/01: as versões cantadas de Swav, Rollercoaster e Ojalá",
-   "area": "áudio",
+   "titulo": "Ventilar o PRO (ação física): com calor a CPU cai pra 29–39% e as medições da noite ficam lentas e instáveis",
+   "area": "gameplay",
    "estado": "aguardando o dono",
    "ordem": 29,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x30-diretor",
+   "id": "x30-level",
    "item": "",
-   "titulo": "Até 08/01: os versos da CHUVA",
-   "area": "diretor",
+   "titulo": "Missão do Tony: o facho rosa do destino apaga quando se chega? (hoje a tela fica toda rosa enquanto a fala espera)",
+   "area": "level",
    "estado": "aguardando o dono",
    "ordem": 30,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x31-arte-3d",
+   "id": "x31-áudio",
    "item": "",
-   "titulo": "Até 08/01: os personagens (referência de cada um) e quem grava cada voz",
-   "area": "arte-3d",
+   "titulo": "Até 08/01, pro lançamento de 29/01: as versões cantadas de Swav, Rollercoaster e Ojalá",
+   "area": "áudio",
    "estado": "aguardando o dono",
    "ordem": 31,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x32-ui",
+   "id": "x32-diretor",
    "item": "",
-   "titulo": "O jogo aberto: a chegada curta (a D-Bee entrega o holo) e o final só pra quem passou pelas 9 faixas continuam?",
-   "area": "ui",
+   "titulo": "Até 08/01: os versos da CHUVA",
+   "area": "diretor",
    "estado": "aguardando o dono",
    "ordem": 32,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x33-diretor",
+   "id": "x33-arte-3d",
    "item": "",
-   "titulo": "Os pares de vídeo: a experiência real de cada uma das outras 8 faixas",
-   "area": "diretor",
+   "titulo": "Até 08/01: os personagens (referência de cada um) e quem grava cada voz",
+   "area": "arte-3d",
    "estado": "aguardando o dono",
    "ordem": 33,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x34-narrativa",
+   "id": "x34-ui",
    "item": "",
-   "titulo": "A missão do beat: logo depois da Nectar ou na linha do Alohan (Sabe Ontem?)?",
-   "area": "narrativa",
+   "titulo": "O jogo aberto: a chegada curta (a D-Bee entrega o holo) e o final só pra quem passou pelas 9 faixas continuam?",
+   "area": "ui",
    "estado": "aguardando o dono",
    "ordem": 34,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x35-narrativa",
+   "id": "x35-diretor",
    "item": "",
-   "titulo": "As vozes: as 10 decisões do plano",
-   "area": "narrativa",
+   "titulo": "Os pares de vídeo: a experiência real de cada uma das outras 8 faixas",
+   "area": "diretor",
    "estado": "aguardando o dono",
    "ordem": 35,
    "commit": null,
@@ -445,7 +445,7 @@
   {
    "id": "x36-narrativa",
    "item": "",
-   "titulo": "Um dia inteiro só pras falas e o roteiro: marcar o dia",
+   "titulo": "A missão do beat: logo depois da Nectar ou na linha do Alohan (Sabe Ontem?)?",
    "area": "narrativa",
    "estado": "aguardando o dono",
    "ordem": 36,
@@ -453,40 +453,40 @@
    "prova": null
   },
   {
-   "id": "x37-diretor",
+   "id": "x37-narrativa",
    "item": "",
-   "titulo": "O disparador automático da empresa: ligar?",
-   "area": "diretor",
+   "titulo": "As vozes: as 10 decisões do plano",
+   "area": "narrativa",
    "estado": "aguardando o dono",
    "ordem": 37,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x38-ui",
+   "id": "x38-narrativa",
    "item": "",
-   "titulo": "O holo: as perguntas de gosto",
-   "area": "ui",
+   "titulo": "Um dia inteiro só pras falas e o roteiro: marcar o dia",
+   "area": "narrativa",
    "estado": "aguardando o dono",
    "ordem": 38,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x39-ui",
+   "id": "x39-diretor",
    "item": "",
-   "titulo": "O mapa-mini cobre o miolo do anel de missões (só a borda é tocável): de propósito?",
-   "area": "ui",
+   "titulo": "O disparador automático da empresa: ligar?",
+   "area": "diretor",
    "estado": "aguardando o dono",
    "ordem": 39,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x40-level",
+   "id": "x40-ui",
    "item": "",
-   "titulo": "As perguntas antigas do plano da noite de 20/10",
-   "area": "level",
+   "titulo": "O holo: as perguntas de gosto",
+   "area": "ui",
    "estado": "aguardando o dono",
    "ordem": 40,
    "commit": null,
@@ -495,7 +495,7 @@
   {
    "id": "x41-ui",
    "item": "",
-   "titulo": "O widget dinâmico (o notch) no celular abre o menu; na web não tem esse botão: a web deveria ter também, ou o celular não deveria abrir?",
+   "titulo": "O mapa-mini cobre o miolo do anel de missões (só a borda é tocável): de propósito?",
    "area": "ui",
    "estado": "aguardando o dono",
    "ordem": 41,
@@ -503,34 +503,74 @@
    "prova": null
   },
   {
-   "id": "x42-diretor",
+   "id": "x42-level",
    "item": "",
-   "titulo": "Os 5 kits da oficina: o nome e as tecnologias de cada um",
-   "area": "diretor",
+   "titulo": "As perguntas antigas do plano da noite de 20/10",
+   "area": "level",
    "estado": "aguardando o dono",
    "ordem": 42,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x43-áudio",
+   "id": "x43-ui",
    "item": "",
-   "titulo": "As prévias de 44 s das 9 faixas do vol. 1",
-   "area": "áudio",
+   "titulo": "O widget dinâmico (o notch) no celular abre o menu; na web não tem esse botão: a web deveria ter também, ou o celular não deveria abrir?",
+   "area": "ui",
    "estado": "aguardando o dono",
    "ordem": 43,
    "commit": null,
    "prova": null
   },
   {
-   "id": "x44-áudio",
+   "id": "x44-diretor",
    "item": "",
-   "titulo": "Swav: a data de lançamento (13/11) passou, mas não tem a versão cantada nem os links",
-   "area": "áudio",
+   "titulo": "Os 5 kits da oficina: o nome e as tecnologias de cada um",
+   "area": "diretor",
    "estado": "aguardando o dono",
    "ordem": 44,
    "commit": null,
    "prova": null
+  },
+  {
+   "id": "x45-áudio",
+   "item": "",
+   "titulo": "As prévias de 44 s das 9 faixas do vol. 1",
+   "area": "áudio",
+   "estado": "aguardando o dono",
+   "ordem": 45,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x46-áudio",
+   "item": "",
+   "titulo": "Swav: a data de lançamento (13/11) passou, mas não tem a versão cantada nem os links",
+   "area": "áudio",
+   "estado": "aguardando o dono",
+   "ordem": 46,
+   "commit": null,
+   "prova": null
+  },
+  {
+   "id": "x47-ui",
+   "item": "",
+   "titulo": "A otimização da noite de 27/12 na mapa-disco (9e46e3c): abrir −23% (4,75 → 3,64 MB), 3D ~2 s antes, pior quadro ~550 → ~85 ms, CopenHill sem",
+   "area": "ui",
+   "estado": "feito",
+   "ordem": 47,
+   "commit": "9e46e3c",
+   "prova": "performance (prova: LU2CA fila/feito/2026-12-27-0230; RELATORIOS/2026-12-27-pro-noite.md)"
+  },
+  {
+   "id": "x48-ui",
+   "item": "",
+   "titulo": "O tranco de ~1 s ao chegar na feira (shader compilando e 1º desenho no meio da corrida): a abertura esquenta desenhando",
+   "area": "ui",
+   "estado": "feito",
+   "ordem": 48,
+   "commit": null,
+   "prova": "performance (M1, sonda trancos.mjs; RELATORIOS/2026-12-27-pro-noite.md)"
   },
   {
    "id": "5-ui",
@@ -538,17 +578,17 @@
    "titulo": "O holo",
    "area": "ui",
    "estado": "feito",
-   "ordem": 45,
+   "ordem": 49,
    "commit": "584106b",
    "prova": "ui · no computador, os ícones no alto e o N3XO logo abaixo; pegou a missão: a checklist aparece onde estava a feira e, 5 s depois (ou num toque), vira um ponto de luz que voa pro número do anel; tocar no anel abre a checklist junto ao mapa (prints 390x844 e 1280x800 em RELATORIOS/prints/2026-10-22; fumaça do mapa-disco passando)."
   },
   {
-   "id": "x46-gameplay",
+   "id": "x50-gameplay",
    "item": "",
    "titulo": "Bug QA 010: a feira cobria \"sair da kombi\"",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 46,
+   "ordem": 50,
    "commit": "1689cdd",
    "prova": "gameplay · no celular a feira desce pra baixo do botão; os dois tocáveis em 400x844 e 390x844 (prints antes/depois; fumaça do mapa-disco passando)."
   },
@@ -558,7 +598,7 @@
    "titulo": "Um jogo pra cada instrumento",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 47,
+   "ordem": 51,
    "commit": "9ad113c",
    "prova": "gameplay · antes do show, a escolha; cantar = o afinador (a voz desafina fora do meio); baixo = a corda virtual; guitarra, teclado e bateria = a pista do Guitar Driver (GPU real: as 5 opções, cantar 63 notas, baixo 39, bateria 57)."
   },
@@ -568,7 +608,7 @@
    "titulo": "O Guitar Driver 2: as notas",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 48,
+   "ordem": 52,
    "commit": "4217d9f",
    "prova": "gameplay + áudio · as 9 faixas separadas no SSD; public/gd2 com voz, guitarra, baixo, teclado e bateria; bateria 84–100% e voz 100% em cima do ataque real; o maior buraco caiu de 3,3 s pra 1,7 s (RELATORIOS/2026-10-21-gameplay.md)."
   },
@@ -578,7 +618,7 @@
    "titulo": "O Guitar Driver 2: as notas",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 48,
+   "ordem": 52,
    "commit": "4217d9f",
    "prova": "gameplay + áudio · as 9 faixas separadas no SSD; public/gd2 com voz, guitarra, baixo, teclado e bateria; bateria 84–100% e voz 100% em cima do ataque real; o maior buraco caiu de 3,3 s pra 1,7 s (RELATORIOS/2026-10-21-gameplay.md)."
   },
@@ -588,7 +628,7 @@
    "titulo": "O dashboard vivo da empresa",
    "area": "diretor",
    "estado": "feito",
-   "ordem": 49,
+   "ordem": 53,
    "commit": null,
    "prova": "diretor · o painel lê este BACKLOG (status.json) e mostra o que precisa do dono, cada área e todos os itens."
   },
@@ -598,7 +638,7 @@
    "titulo": "O show é o Guitar Driver",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 50,
+   "ordem": 54,
    "commit": "4217d9f",
    "prova": "gameplay · o fim da missão abre o Guitar Driver no palco do lugar, 22 s, com a plateia da popularidade (print com GPU real: a balada da Sexta, 30 pessoas, as 4 cores; o show fecha em 22 s)."
   },
@@ -608,7 +648,7 @@
    "titulo": "O mapa que ensina",
    "area": "ui",
    "estado": "feito",
-   "ordem": 51,
+   "ordem": 55,
    "commit": "7ae7929",
    "prova": "ui · a pista disponível pulsa; tocar na oferta da feira acende a pista dela e apaga o resto 50% (print com GPU real)."
   },
@@ -618,7 +658,7 @@
    "titulo": "As linhas do drift",
    "area": "arte-3d",
    "estado": "feito",
-   "ordem": 52,
+   "ordem": 56,
    "commit": "a31248b",
    "prova": "arte-3d · a marca contínua no caminho de cada roda; de patins, os dois pés. A feira foi pra direita no computador (não cobre o holo)."
   },
@@ -628,7 +668,7 @@
    "titulo": "Estudo: como o Guitar Hero fazia as notas",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 53,
+   "ordem": 57,
    "commit": "c519648",
    "prova": "gameplay · docs/guitar-driver-estudo.md, com o método do Guitar Driver 2 e as fontes."
   },
@@ -638,27 +678,27 @@
    "titulo": "O plano das vozes",
    "area": "narrativa",
    "estado": "feito",
-   "ordem": 54,
+   "ordem": 58,
    "commit": null,
    "prova": "narrativa · as 14 fichas de voz, os três canais (áudio, ligação, rádio), a direção de arte e cinema, o pipeline no VoiceStudio (o modelo padrão dele é não comercial: trocar)."
   },
   {
-   "id": "x55-level",
+   "id": "x59-level",
    "item": "",
    "titulo": "As torres, os lançamentos, os 22 s",
    "area": "level",
    "estado": "feito",
-   "ordem": 55,
+   "ordem": 59,
    "commit": "cfd8f57",
    "prova": "level · 102 ordens de jogo simuladas, nunca duas abertas na mesma torre; o FR3Q_ libera pelas lojas; o show em 22 s."
   },
   {
-   "id": "x56-ui",
+   "id": "x60-ui",
    "item": "",
    "titulo": "O foco no mapa",
    "area": "ui",
    "estado": "feito",
-   "ordem": 56,
+   "ordem": 60,
    "commit": "4bd2c88",
    "prova": "ui · com uma pista marcada, o resto apaga 50%."
   },
@@ -668,7 +708,7 @@
    "titulo": "A marcação do mapa",
    "area": "ui",
    "estado": "feito",
-   "ordem": 57,
+   "ordem": 61,
    "commit": "bb545f6",
    "prova": "ui · a rota brilha na cor de cada pista, sem o rosa."
   },
@@ -678,7 +718,7 @@
    "titulo": "A física",
    "area": "gameplay",
    "estado": "feito",
-   "ordem": 58,
+   "ordem": 62,
    "commit": "a51410b",
    "prova": "gameplay · gravidade 24 → 9,8 m/s²; o propulsor sai a 0,4 m/s (antes 3,4); o muro devolve a Kombi (41 → 43 m/s, antes 41 → 28)."
   },
@@ -688,7 +728,7 @@
    "titulo": "A música é o tema da missão",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 59,
+   "ordem": 63,
    "commit": "798a1c7",
    "prova": "áudio · sem missão, só os discos; na linha, a voz uma vez; depois, o instrumental."
   },
@@ -698,7 +738,7 @@
    "titulo": "Uma missão = uma música",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 60,
+   "ordem": 64,
    "commit": "e2d813e",
    "prova": "áudio · o destaque ouvir/comprar por 14 s no fim; desempenho igual."
   },
@@ -708,27 +748,27 @@
    "titulo": "Missões como feira",
    "area": "ui",
    "estado": "feito",
-   "ordem": 61,
+   "ordem": 65,
    "commit": "badb52e",
    "prova": "ui · pegar → checklist; 6 s parado → a Kombi vai sozinha; largar → volta pra feira."
   },
   {
-   "id": "x62-áudio",
+   "id": "x66-áudio",
    "item": "",
    "titulo": "As prévias do vol.1 com 22 s",
    "area": "áudio",
    "estado": "feito",
-   "ordem": 62,
+   "ordem": 66,
    "commit": "2ddb77f",
    "prova": "áudio · as 9 com 22,000 s."
   },
   {
-   "id": "x63-diretor",
+   "id": "x67-diretor",
    "item": "",
    "titulo": "A empresa-ia instalada",
    "area": "diretor",
    "estado": "feito",
-   "ordem": 63,
+   "ordem": 67,
    "commit": "c86f00f",
    "prova": "diretor · agentes, /triagem, BACKLOG, RELATORIOS, as regras no CLAUDE.md."
   }
