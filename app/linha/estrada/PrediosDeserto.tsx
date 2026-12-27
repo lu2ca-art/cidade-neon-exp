@@ -10,6 +10,7 @@ import { useEffect, useMemo } from "react"
 import * as THREE from "three"
 
 import { Estatico, descartarMescladas, mesclarPorMaterial } from "./estatico"
+import { MAPA_SO_CRATERA } from "./mapaCratera"
 import { prediosNoDeserto } from "./prediosNoDeserto"
 import { PREDIOS_SUBURBIO_ESCALA } from "./prediosSuburbioDados"
 
@@ -43,4 +44,5 @@ export function PrediosDeserto({ M }: { M: MundoMin }) {
   return <Estatico><primitive object={modelo} /></Estatico>
 }
 
-useGLTF.preload(URL)
+// (27/12) com o mapa só da cratera isto não é desenhado: não baixa 1,3 MB à toa
+if (!MAPA_SO_CRATERA) useGLTF.preload(URL)

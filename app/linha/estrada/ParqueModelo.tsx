@@ -112,4 +112,4 @@ export function RodaModelo({ R }: { R: number }) {
   )
 }
 
-useGLTF.preload(URL_PARQUE)
+// (27/12) quem pede o parque.glb antes da hora é o Parque.tsx, só com o parque ligado

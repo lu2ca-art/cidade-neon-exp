@@ -14,6 +14,7 @@ import * as THREE from "three"
 
 import { CREDITO_SUBURBIO } from "./creditos"
 import { Estatico, descartarMescladas, mesclarPorMaterial } from "./estatico"
+import { MAPA_SO_CRATERA } from "./mapaCratera"
 export { CREDITO_SUBURBIO }
 const URL = "/models/suburbio.glb"
 
@@ -52,4 +53,5 @@ export function Suburbio({ cx, cz, raioChao }: { cx: number; cz: number; raioCha
 // duas vezes saiu do arquivo na noite de 05/11 (o glb novo só tem CASAS, ATLAS e
 // ATLAS_PROPS, sem transmissão): a troca pro vidro barato (vidroBarato) foi tirada.
 
-useGLTF.preload(URL)
+// (27/12) com o mapa só da cratera isto não é desenhado: não baixa 1,3 MB à toa
+if (!MAPA_SO_CRATERA) useGLTF.preload(URL)
