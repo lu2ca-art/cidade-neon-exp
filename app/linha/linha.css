@@ -2367,6 +2367,10 @@ button.l-mapa-mini { position: absolute; z-index: 6; right: 10px; top: calc(66px
 .l-hyper.is-hyper i { background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.8) 0deg 0.5deg, transparent 0.5deg 2deg, rgba(255, 63, 176, 0.6) 2deg 2.3deg, transparent 2.3deg 4deg, rgba(47, 232, 255, 0.6) 4deg 4.3deg, transparent 4.3deg 6deg); }
 .l-hyper.is-hyper::after { content: ""; position: absolute; left: 50%; top: 46%; width: 30vmin; height: 30vmin; margin: -15vmin 0 0 -15vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.85), rgba(200, 240, 255, 0.25) 45%, transparent 70%); filter: blur(4px); }
 
+/* (27/12, desempenho) o vidro embaçado atrás dos painéis é refeito a cada quadro (o jogo atrás
+   se mexe). Fora da qualidade alta, os painéis que ficam na tela dirigindo vão sem ele */
+.l-viagem.is-vidro-leve :is(.l-holo-som, .l-holo-apps, .l-ilha-holo, .l-propulsao-bt, .l-pedal, .l-hud-radio, .l-hud-missao, .l-minimapa, .l-oculos, .l-elev-btn, .l-drone-botoes button) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 /* (disco) sem frase explicando no PROCURADO */
 .l-viagem.is-disco .l-ilha-proc small { display: none; }
 .l-holo-som.is-menu { z-index: 9; }

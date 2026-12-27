@@ -2836,9 +2836,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         // (24/12) com a melhoria do voo livre (zonas.ts, VOO_KOMBI) a barra fica sempre cheia; sem ela, gasta
         if (hudEnergia.current) hudEnergia.current.style.transform = `${eixo}(${j.energia ?? 1})`
         // a sirene sobe da borda de baixo: quanto mais perto, mais forte
-        if (sirene.current) sirene.current.style.opacity = j.cacaGap === undefined ? "0" : String(Math.max(0, Math.min(0.9, 1 - j.cacaGap / 180)))
+        clarao(sirene.current, j.cacaGap === undefined ? 0 : Math.max(0, Math.min(0.9, 1 - j.cacaGap / 180)))
         if (hudCacaBarra.current) hudCacaBarra.current.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - (j.cacaGap ?? 250) / 250))})`
-        if (flashEl.current) flashEl.current.style.opacity = String(Math.min(0.85, j.flash))
+        clarao(flashEl.current, Math.min(0.85, j.flash))
         // dial girando: da frequência de onde veio até a de pra onde vai
         if (hudFreq.current && V.tipo === "saida") {
           const p = j.u / V.L
@@ -3158,7 +3158,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   }, [portal])
 
   return (
-    <div className={`l-viagem ${voaNao ? "is-sem-voo" : ""} ${discoM && holoCelular ? "is-holo-celular" : ""} ${discoM && !holoOk ? "is-sem-holo" : ""} ${entrando ? "is-entrando" : ""} ${andandoAlgo ? "is-montanha" : ""} ${celular ? "is-celular" : ""} ${pausado ? "is-pausada" : ""} ${caido ? "is-caida" : ""} ${cinema || corte ? "is-cinema" : ""} ${corte ? "is-corte" : ""} ${cinza ? "is-cinza" : ""} ${noiteRepete ? "is-repete" : ""} ${foraDoAr ? "is-apagao" : ""} ${discoM ? `is-disco ${oculos ? "is-holo" : "is-holo-off"}` : ""}`}>
+    <div className={`l-viagem ${voaNao ? "is-sem-voo" : ""} ${qualHolo !== "alto" ? "is-vidro-leve" : ""} ${discoM && holoCelular ? "is-holo-celular" : ""} ${discoM && !holoOk ? "is-sem-holo" : ""} ${entrando ? "is-entrando" : ""} ${andandoAlgo ? "is-montanha" : ""} ${celular ? "is-celular" : ""} ${pausado ? "is-pausada" : ""} ${caido ? "is-caida" : ""} ${cinema || corte ? "is-cinema" : ""} ${corte ? "is-corte" : ""} ${cinza ? "is-cinza" : ""} ${noiteRepete ? "is-repete" : ""} ${foraDoAr ? "is-apagao" : ""} ${discoM ? `is-disco ${oculos ? "is-holo" : "is-holo-off"}` : ""}`}>
       {/* (T37) a cena de lado da chegada: as faixas de cinema */}
       {corte && <div className="l-corte" aria-hidden="true"><i /><i /></div>}
       {fonte && (
@@ -3203,7 +3203,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {/* (21/12) a chuva tóxica: o véu sujo, o som abafado e o aviso da torre (chuva/ChuvaTela) */}
       {discoM && !abertura && <ChuvaTela />}
       {abertura && abFase.fase === "ape" && <small className="l-abertura-dica">segura a tela ou ↑ pra andar até a porta</small>}
-      <div ref={flashEl} className="l-flash" />
+      <div ref={flashEl} className="l-flash" style={{ display: "none" }} />
       <div ref={fadeCam} className="l-fade-cam" />
       {/* (23/12, o dono: "na primeira pessoa aparece o aviso pra ligar o som") */}
       {dentro && <LembreteSom />}
@@ -3273,7 +3273,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           {[0, 1, 2].map((k) => <i key={k} className={k < (cacando ? 3 : estrelas) ? "is-on" : ""}>★</i>)}
         </div>
       )}
-      <div ref={sirene} className="l-sirene" />
+      <div ref={sirene} className="l-sirene" style={{ display: "none" }} />
       {telChave > 0 && <div key={telChave} className="l-corte-teleporte" />}
       {/* (09/11) a estação do metrô: entrar começa a viagem; trancada, o cadeado e o que libera */}
       {linha9 && linhaDisco && !viagem9 && !pausado && !entrando && estacoes9.map((i) => (
@@ -3654,7 +3654,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       {discoM && semKombi && <VeiculosHud estado={veiculosRef} onPegar={(id) => onPerseguicao?.("escolheu", id)} escondido={drone || !!cinema || !!cenaLugar} />}
       <div className="l-combo" aria-hidden />
       {/* (disco) o hyperlapse: duas camadas de linhas de velocidade correndo pra fora */}
-      {discoM && <div className="l-hyper" aria-hidden="true" style={{ opacity: 0 }}><i /><i /></div>}
+      {discoM && <div className="l-hyper" aria-hidden="true" style={{ opacity: 0, display: "none" }}><i /><i /></div>}
       {dica2 && !cinema && (
         <div className="l-dica2" role="status">
           <b>novo</b>
@@ -7671,9 +7671,8 @@ function CenaBase({
         const k = VELO.k
         hyperFase.current += dt * (0.6 + k * k * 6)
         const op = Math.min(1, k * 1.1) * calma
-        if (op < 0.01) { if (hl.style.opacity !== "0") hl.style.opacity = "0" }
-        else {
-          hl.style.opacity = op.toFixed(3)
+        clarao(hl, op < 0.01 ? 0 : op)
+        if (op >= 0.01) {
           const [a, b] = hl.children as unknown as HTMLElement[]
           const f1 = hyperFase.current % 1, f2 = (hyperFase.current + 0.5) % 1
           a.style.transform = `scale(${(1 + f1 * 1.6).toFixed(3)}) rotate(${(hyperFase.current * 3).toFixed(1)}deg)`
@@ -8334,6 +8333,26 @@ function soltarFaiscas(f: { n: number; pos: Float32Array; vel: Float32Array; vid
     f.vel[o + 2] = r.z * lado * (2 + Math.random() * 3) + (Math.random() - 0.5) * 3
     f.vida[i] = 0.5 + Math.random() * 0.4
   }
+}
+
+// (27/12, desempenho) as luzes de tela inteira por cima do jogo (o clarão, a sirene, os riscos
+// do hyperlapse) misturam com o que está atrás (mix-blend-mode): mesmo com opacidade 0 elas
+// obrigavam o navegador a compor a tela mais uma vez todo quadro, e os riscos guardavam duas
+// imagens de 160% da tela. Apagadas há mais de 2 s, saem da página (display: none)
+const CLARAO = new WeakMap<HTMLElement, { op: number; apagou: number; fora: boolean }>()
+function clarao(el: HTMLElement | null, op: number) {
+  if (!el) return
+  let e = CLARAO.get(el)
+  if (!e) CLARAO.set(el, (e = { op: 0, apagou: 0, fora: true }))
+  if (op > 0) {
+    if (e.fora) { e.fora = false; el.style.display = "" }
+    e.apagou = 0
+  } else if (!e.fora) {
+    const agora = performance.now()
+    if (!e.apagou) e.apagou = agora
+    else if (agora - e.apagou > 2000) { e.fora = true; el.style.display = "none" }
+  }
+  if (op !== e.op) { e.op = op; el.style.opacity = op.toFixed(3) }
 }
 
 // o painel escreve a cada 4 quadros: só mexe na página quando o texto muda
