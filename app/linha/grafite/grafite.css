@@ -9,13 +9,6 @@
 .gf-dica b { display: block; font: 900 22px "Arial Black", system-ui, sans-serif; letter-spacing: .02em; color: #ffd23f; text-shadow: 0 0 14px rgba(255,210,63,.5); }
 .gf-dica span { font-size: 14px; color: rgba(242,238,250,.8); }
 .gf-dica .gf-de-novo { pointer-events: auto; margin-top: 10px; padding: 10px 18px; border: 0; border-radius: 10px; background: #ff3fb0; color: #14121c; font: 800 14px var(--font-geist-sans), system-ui, sans-serif; cursor: pointer; }
-.gf-colecao { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; background: linear-gradient(transparent, rgba(5,4,10,.85) 40%); }
-.gf-item { flex: 1; max-width: 120px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(255,255,255,.04); color: inherit; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font: inherit; }
-.gf-item[aria-pressed="true"] { border-color: #ffd23f; background: rgba(255,210,63,.1); }
-.gf-item canvas { position: static; width: 64px; height: 64px; }
-.gf-item small { font-size: 11px; line-height: 1.2; color: rgba(242,238,250,.75); text-align: center; }
-.gf-item i { font-style: normal; font-size: 10px; letter-spacing: .1em; color: #22e6ff; }
-.gf-reset { position: absolute; right: 12px; top: calc(46px + env(safe-area-inset-top)); background: none; border: 0; color: rgba(242,238,250,.45); font-size: 11px; cursor: pointer; padding: 4px; }
 
 /* (T64) no mundo: por cima das trincheiras (.tr-raiz.is-jogo é 72) */
 .gf-raiz.is-mundo { z-index: 80; }

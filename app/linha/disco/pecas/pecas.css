@@ -8,7 +8,6 @@
 .l-peca-dica { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: rgba(255, 255, 255, 0.72); }
 .l-peca-placar { margin: 0; font: 11px var(--mono, ui-monospace); letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.6); }
 .l-peca-placar b { color: var(--cor); font-size: 14px; }
-.l-peca-aviso { margin: 0; font: 700 12px var(--mono, ui-monospace); color: var(--cor); animation: l-sobe 0.3s both; }
 .l-peca-fim { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .l-peca-fim > p { flex-basis: 100%; margin: 0; font: 14px/1.4 system-ui, sans-serif; color: rgba(255, 255, 255, 0.88); }
 .l-peca-fim button, .l-peca button.is-seguir, .l-peca button.is-volta { padding: 11px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--cor) 50%, transparent); background: color-mix(in srgb, var(--cor) 12%, rgba(8, 6, 16, 0.9)); color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; }

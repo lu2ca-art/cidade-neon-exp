@@ -14,11 +14,6 @@
 .tr-intro p { margin: 0; font-size: 14px; line-height: 1.5; color: rgba(242, 238, 250, 0.85); }
 .tr-intro .tr-teclas { margin-top: 10px; font: 700 11px var(--font-geist-mono), ui-monospace, monospace; color: rgba(242, 238, 250, 0.6); }
 .tr-toque { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
-.tr-lado { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
-.tr-btn { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(10, 6, 16, 0.55); color: #f2eefa; font: 800 20px system-ui, sans-serif; touch-action: none; }
-.tr-btn:active { background: rgba(47, 232, 255, 0.3); }
-.tr-btn.is-peq { width: 52px; height: 52px; font-size: 12px; }
-.tr-btn.is-grande { width: 80px; height: 80px; font-size: 26px; background: rgba(255, 63, 176, 0.35); }
 @media (pointer: coarse) { .tr-toque { display: flex; } }
 /* (21/12) o toque da Kombi nos túneis: a tela inteira em duas metades (um lado vira, os dois freiam) */
 .tr-toque { top: 0; padding: 0; align-items: stretch; pointer-events: auto; touch-action: none; }
@@ -31,8 +26,6 @@
 .tr-flow.is-on { color: rgba(217, 200, 255, 0.8); }
 
 /* T13: a corrida */
-.tr-jato { display: block; width: 64px; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(47, 232, 255, 0.18); overflow: hidden; }
-.tr-jato span { display: block; height: 100%; background: #2fe8ff; transform-origin: left; }
 .tr-lugar { margin-top: 8px; font: 900 22px/1 "Arial Black", system-ui, sans-serif; color: #fff; text-shadow: 0 0 12px rgba(255, 63, 176, 0.7); }
 .tr-relogio { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; max-width: calc(100% - 200px); }
 .tr-tempo { font: 900 30px/1 "Arial Black", system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(155, 140, 255, 0.8); }
@@ -52,9 +45,6 @@
 .tr-card.is-moto strong { color: #ff4d4d; }
 .tr-card.is-trancada { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
 .tr-card.is-trancada strong { color: rgba(242, 238, 250, 0.6); }
-/* T14: o nariz da moto (no ar: verde = vai cair alinhado) */
-.tr-nariz { display: block; width: 56px; height: 18px; margin-top: 6px; position: relative; }
-.tr-nariz span { position: absolute; left: 8px; right: 8px; top: 8px; height: 3px; border-radius: 2px; background: rgba(242, 238, 250, 0.5); transform-origin: 50% 50%; }
 .tr-card.is-bmx strong { color: #ff7a3c; } .tr-card.is-patins strong { color: #ff3fb0; } .tr-card.is-skate strong { color: #7dffb0; }
 .tr-card:hover, .tr-card:focus-visible { border-color: #fff; outline: none; }
 .tr-passeio { font: 700 11px var(--font-geist-mono), ui-monospace, monospace !important; color: rgba(242, 238, 250, 0.6) !important; }

@@ -53,7 +53,7 @@
   .en-senha-campo input, .en-senha-campo button { min-height: 44px; }
   .en-senha-campo button { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .en-radio-lcd b span, .en-senha.is-errou .en-senha-campo input { animation: none; padding-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .en-senha.is-errou .en-senha-campo input { animation: none; padding-left: 0; } }
 
 /* (27/11) a legenda da gaveta de discos (os discos são 3D, na gaveta embaixo do toca-discos) */
 .en-gaveta { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(14, 10, 6, 0.9); border: 1px solid rgba(255, 200, 87, 0.45); backdrop-filter: blur(12px); color: #f4ead7; font-family: var(--sans); }

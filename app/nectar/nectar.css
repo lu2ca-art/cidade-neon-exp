@@ -128,7 +128,6 @@
 
 /* quarto */
 .f-quarto { width: 100%; flex: 1; min-height: 0; color: var(--txt); overflow: visible; }
-.f-lua { fill: #fff7d6; filter: drop-shadow(0 0 8px #fff7d6); }
 .f-traco { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 2; }
 .f-obj { cursor: pointer; color: rgba(232, 239, 255, 0.7); transition: color 0.25s, opacity 0.3s; }
 .f-obj.is-foco { color: var(--aura); filter: drop-shadow(0 0 6px var(--aura)); }

@@ -56,8 +56,6 @@
 .gd-pular { position: absolute; right: 14px; bottom: calc(12% + 10px); padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.5) !important; font: 700 12px var(--mono) !important; color: #fff !important; }
 
 /* HUD do show */
-@keyframes gd-alerta { 50% { opacity: 0.3; } }
-@keyframes gd-pulsa { 50% { box-shadow: 0 0 26px #b38cff; transform: scale(1.05); } }
 
 /* resultado */
 .gd-resultado { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: calc(40px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom)); background: radial-gradient(ellipse 100% 50% at 50% 0%, color-mix(in srgb, var(--cor) 30%, transparent), transparent 70%), var(--bg); animation: gd-sobe 0.6s both; }
