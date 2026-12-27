@@ -86,8 +86,6 @@ export const PISTAS: Pista[] = [
 
 /** velocidade da pista (m/s): 2 × BPM em km/h */
 export const velocidade = (p: Pista) => (2 * p.bpm) / 3.6
-/** comprimento de uma volta (m): meia música na velocidade da pista */
-export const volta = (p: Pista) => velocidade(p) * (p.duracao / 2)
 /** o que toca agora: a voz depois do lançamento, senão o instrumental */
 export const faixaDaPista = (p: Pista, agora = Date.now()) =>
   p.voz && (!p.lancamento || new Date(p.lancamento).getTime() <= agora) ? p.voz : p.inst

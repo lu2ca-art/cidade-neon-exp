@@ -64,8 +64,6 @@ export const podeMetro = (h: HistoriaDisco | null) => !!h && CONFIG_PERSEGUICAO.
 
 // ainda tem o jetpack? (tomaram quando o metrô começou)
 export const temJetpack = (h: HistoriaDisco | null) => faseMetro(h) === null
-// o violão ficou no trem? (o save.violao é quem manda; isto é a história dizendo)
-export const violaoNoTrem = (h: HistoriaDisco | null) => metroFeitoNaHistoria(h)
 
 // entra no metrô: tomam o jetpack (evento "jetpackTomado")
 export function entrarNoMetro(h: HistoriaDisco): PassoMetro {

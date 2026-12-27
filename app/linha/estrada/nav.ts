@@ -191,8 +191,6 @@ export function pistaPerto(M: Mundo, chave: string, x: number, z: number, apagad
 
 export interface PoseNav { via: number; u: number; x: number; v: number; voo?: boolean; livreOk?: boolean; wx?: number; wz?: number; rumo?: number }
 
-const fmtMin = (s: number) => (s < 50 ? "< 1 min" : `${Math.max(1, Math.round(s / 60))} min`)
-export const fmtTempo = (s: number) => (s < 0 ? "" : fmtMin(s))
 export const fmtMetros = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`)
 
 // refaz tudo (o Gps chama a cada NAV_CFG.refazMs). `ang`: o ângulo do destino (graus, + direita) pra linha reta

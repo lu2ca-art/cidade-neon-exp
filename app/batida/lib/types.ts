@@ -6,7 +6,6 @@
 
 export const MAX_SLOTS = 4
 export const MAX_TRACKS = 5
-export const MAX_VOICE_BARS = 16
 
 // "piano" é o id interno do SYNTH (renomeado sem quebrar música salva)
 export type InstrumentId = "bateria" | "baixo" | "guitarra" | "piano" | "pad" | "voz"
@@ -27,21 +26,6 @@ export const INSTRUMENT_COLOR: Record<InstrumentId, string> = {
   piano: "#A78BFA",
   pad: "#FF3FB0",
   voz: "#4ADE80",
-}
-
-// acento do modo PRO (esteira + grid de voicing) — reaproveita o azul/ciano
-// do baixo, que já é a referência visual de "edição precisa" no app
-export const PRO_ACCENT = INSTRUMENT_COLOR.baixo
-
-// grade de passos por instrumento sequenciado — bateria em colcheias (8),
-// baixo/guitarra/piano em semicolcheias (16), ambos cabendo em exatamente
-// 1 compasso (4/4), então tudo permanece sincronizado em loop
-export const STEPS_PER_INSTRUMENT: Record<Exclude<InstrumentId, "voz">, number> = {
-  bateria: 8,
-  baixo: 16,
-  guitarra: 16,
-  piano: 16,
-  pad: 16,
 }
 
 // os 4 kits novos seguem a paleta dos gases nobres da cidade (+ a chuva)
@@ -143,34 +127,8 @@ export function emptySong(id: string): Song {
   }
 }
 
-export function newTrackId(): string {
-  return `t-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
-
-export function defaultFx(): TrackFx {
-  return { volume: 0.85, reverb: 0, delay: 0, muted: false }
-}
-
-export function tracksOfInstrument(song: Song, instrument: InstrumentId): Track[] {
-  return song.tracks.filter((t) => t.instrument === instrument)
-}
-
 export function songHasRoomForTrack(song: Song): boolean {
   return song.tracks.length < MAX_TRACKS
-}
-
-// graus da escala (I..VII) que o baixo já usou em algum padrão — isso é o
-// que "desbloqueia" os acordes disponíveis pra guitarra/piano
-export function unlockedDegrees(song: Song): Set<number> {
-  const degrees = new Set<number>()
-  for (const t of song.tracks) {
-    if (t.instrument === "baixo" && t.data.kind === "bass") {
-      t.data.cells.forEach((row, degree) => {
-        if (row.some(Boolean)) degrees.add(degree)
-      })
-    }
-  }
-  return degrees
 }
 
 // músicas salvas (ou mandadas pra biblioteca) antes do CHOPS sair: a faixa

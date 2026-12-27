@@ -6,7 +6,7 @@
 import { TONS } from "./tons"
 import { Trilha, aplicarFadeMinhoca, curvaDistorcao, curvaMinhoca, type CtxLike, type DepsTrilha, type NosFade } from "./disco/trilha"
 import { track, type MusicSource } from "@/lib/analytics"
-import { CROSSFADE, VOL_SEM_INST, albumComprado, comecaPelaCompleta, definirFaixaRua, marcarCompletaOuvida, type FaixaContinua } from "./disco/musicaContinua"
+import { CROSSFADE, VOL_SEM_INST, albumComprado, definirFaixaRua, marcarCompletaOuvida, type FaixaContinua } from "./disco/musicaContinua"
 
 // (T40b) A MESA DE MIXAGEM (lib/mesa.ts): o AudioContext único do jogo, os 4
 // canais (música, ambiente, efeitos, vozes), o volume geral, o mudo, a

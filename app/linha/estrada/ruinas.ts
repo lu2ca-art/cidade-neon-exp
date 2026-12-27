@@ -62,6 +62,3 @@ export function ruinasNoMundo(M: MundoMin): { postas: PecaPosta[]; colisores: nu
   cache.set(M, r)
   return r
 }
-
-// quantos triângulos as ruínas põem na tela (todas montadas)
-export const triRuinas = (postas: PecaPosta[]) => postas.reduce((t, p) => t + PECAS_RUINAS[p.peca].tri, 0)

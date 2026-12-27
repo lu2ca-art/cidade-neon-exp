@@ -12,7 +12,6 @@ import { useMemo } from "react"
 import * as THREE from "three"
 
 export const GRUPOS_SALA = ["solido", "luz", "neon", "vidro"] as const
-type Grupo = (typeof GRUPOS_SALA)[number]
 export type MatsSala = { solido: THREE.MeshStandardMaterial; luz: THREE.MeshBasicMaterial; neon: THREE.MeshBasicMaterial; vidro: THREE.MeshBasicMaterial }
 // a fábrica única: um jogo de materiais por opacidade do vidro (criado uma vez só)
 const FABRICA = new Map<number, MatsSala>()

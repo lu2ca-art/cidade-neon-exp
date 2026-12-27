@@ -17,8 +17,6 @@ import { track } from "@/lib/analytics"
 import { AppTopo, Volta, appDesligado } from "./os"
 import { PreSave, Plataformas } from "./plataformas"
 
-export const ROTEIRO_IDS: EstacaoId[] = ["chuva", "copo", "dopamina", "sexta", "ontem", "nectar"]
-
 /* ─── ENTRADA ───────────────────────────────────────────── */
 export function Entrada({ save, onEntrar }: { save: Save; onEntrar: () => void }) {
   const volta = save.completos.includes("abertura")

@@ -19,9 +19,9 @@
 //
 // Desempenho: nada por quadro. A zona só chama quando muda; o resto roda na troca de música.
 
-import { PISTAS, faixaDaPista, type PistaId } from "../estrada/pistas"
+import { PISTAS, type PistaId } from "../estrada/pistas"
 import type { EstacaoId } from "../data"
-import { ARQUIVO, FREQUENCIAS, VINIS, type FreqId } from "../radio"
+import { VINIS, type FreqId } from "../radio"
 import { chiadoCurto, fonteSom, player } from "../som"
 import type { HistoriaDisco } from "./historia"
 import { MISSOES13, disponiveis, feita13, normalizarMissao, type MissaoId } from "./portas"

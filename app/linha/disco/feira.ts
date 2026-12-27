@@ -53,7 +53,6 @@ export const precoUnidade = (it: ItemFeira, cortes: number) => it.preco * (1 - d
 /** o saco inteiro (arredondado no fim, pra conta fechar inteira em água) */
 export const precoSaco = (it: ItemFeira, cortes: number) => Math.round(it.preco * it.quantidade * (1 - descontoDe(cortes)))
 export const contaDe = (c: Cortes) => FEIRA.itens.reduce((a, it) => a + precoSaco(it, c[it.id]), 0)
-export const contaMinima = () => FEIRA.itens.reduce((a, it) => a + precoSaco(it, FEIRA.cortesMax), 0)
 export const podeFechar = (c: Cortes) => contaDe(c) <= FEIRA.bolso
 export const noMaximo = (c: Cortes, id: ItemFeiraId) => c[id] >= FEIRA.cortesMax
 export const fmtPreco = (n: number) => n.toFixed(2).replace(".", ",")

@@ -17,22 +17,8 @@ export function scaleSteps(mode: MusicMode): number[] {
 
 // tríade diatônica em cada grau (maj/min/dim), calculada empilhando terças
 // dentro da escala — não fixamos qualidade "chutada", ela sai da escala real
-const TRIAD_QUALITY_SEMITONES: Record<string, number[]> = {
-  // [terça, quinta] em semitons relativos à tônica do acorde
-  maj: [4, 7],
-  min: [3, 7],
-  dim: [3, 6],
-}
 
 export type ChordQuality = "maj" | "min" | "dim"
-
-// acorde "armado" nas telas Smart Guitar / Smart Piano — o que o braço/
-// teclado desenha e o que os toques no trilho de passos colocam na música
-export interface ArmedChord {
-  rootPc: number
-  quality: ChordQuality
-  chordName: string
-}
 
 export interface DegreeInfo {
   degree: number // 0-6 (I..VII)
@@ -113,11 +99,4 @@ export function chordStepMidiNotes(
   if (entry === null || entry === undefined) return null
   if (typeof entry === "number") return degreeTriadMidi(rootNote, mode, entry, octave)
   return entry.midi
-}
-
-// nome legível de uma nota MIDI (ex: "C4", "D#3") — usado nos chips da
-// esteira e nos rótulos do grid de voicing do modo PRO
-export function midiToNoteName(midi: number): string {
-  const pc = ((midi % 12) + 12) % 12
-  return `${NOTE_NAMES[pc]}${Math.floor(midi / 12) - 1}`
 }

@@ -20,8 +20,6 @@ import type { FaixaContinua } from "./musicaContinua"
 import { episodioDaMissao } from "./episodios"
 
 export type VersaoPista = "previa" | "inst" | "suburbio"
-export const ORDEM_VERSAO: VersaoPista[] = ["previa", "inst", "suburbio"]
-export const NOME_VERSAO: Record<VersaoPista, string> = { previa: "prévia", inst: "instrumental", suburbio: "versão subúrbio" }
 
 export const PISTAS_LIBERADAS = {
   // [gosto] a pista toca mesmo sem missão pegada (a prévia, o que já liberou). false =

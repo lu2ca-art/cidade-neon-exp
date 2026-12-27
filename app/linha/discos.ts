@@ -55,8 +55,6 @@ export const ACERVO: DiscoLoja = {
   faixas: (vinis as { titulo: string; autor: string; src: string }[]).map((v) => ({ titulo: v.titulo, autor: v.autor, src: v.src, dur: 0 })),
 }
 
-export const TODOS = [ACERVO, ...DISCOS]
-export function discoPorId(id: string) { return TODOS.find((d) => d.id === id) ?? null }
 // os discos que tocam na Kombi: o acervo (sempre) + os comprados
 export function discosDaKombi(comprados: string[]) { return [ACERVO, ...DISCOS.filter((d) => comprados.includes(d.id))] }
 export function duracao(s: number) { return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "" }

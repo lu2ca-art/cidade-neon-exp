@@ -2,14 +2,7 @@
 // velho (?mapa=velho). Fica marcado na aba; ?mapa=velho desfaz.
 // Arquivo leve de propósito: a página usa sem carregar a Corrida.
 //
-// (20/10) a prévia desta branch abre no disco sem precisar do ?mapa=disco (o
-// login da Vercel derrubava o parâmetro do link e ele caía no mapa velho).
 // (19/11) agora a produção (lu2ca.art) também abre no disco.
-const BRANCH_DISCO = "feature/game/mapa-disco"
-export function previaDoDisco() {
-  if (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF === BRANCH_DISCO) return true
-  return process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && location.hostname.startsWith("v0-ip-hone-call-simulati")
-}
 export function qualMapa(): "velho" | "novo" | "disco" {
   if (typeof window === "undefined") return "disco"
   try {

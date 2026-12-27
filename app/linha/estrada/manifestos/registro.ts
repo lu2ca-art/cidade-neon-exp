@@ -35,5 +35,3 @@ export const MANIFESTOS: Record<PistaId, Manifesto> = {
   // o trilho de luz ao lado da pista, com morros da altura da energia da faixa; carrinhos; frio na barriga nas descidas; propulsor no topo = braço pra cima
   rollercoaster: { id: "rollercoaster", ideia: "a montanha-russa: os altos e baixos", Componente: Rollercoaster },
 }
-
-export const manifestoDe = (id: PistaId | null | undefined) => (id ? MANIFESTOS[id] ?? null : null)

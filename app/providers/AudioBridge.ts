@@ -5,72 +5,6 @@
 
 import type { Tier } from "@/lib/radio-tiers"
 
-export type BridgeCommand =
-  | { type: "PLAY"; index: number }
-  | { type: "PAUSE" }
-  | { type: "RESUME" }
-  | { type: "TOGGLE" }
-  | { type: "SEEK"; seconds: number }
-  | { type: "NEXT" }
-  | { type: "PREV" }
-  | { type: "REQUEST_STATE" }
-
-export type BridgeState = {
-  type: "AUDIO_STATE"
-  trackIdx: number
-  playing: boolean
-  elapsed: number
-}
-
-export function sendToParent(cmd: BridgeCommand) {
-  if (typeof window === "undefined") return
-  if (window.self === window.top) return // já é o pai
-  window.parent.postMessage(cmd, "*")
-}
-
-export function sendStateToIframe(
-  iframe: HTMLIFrameElement | null,
-  state: Omit<BridgeState, "type">,
-) {
-  if (!iframe?.contentWindow) return
-  const msg: BridgeState = { type: "AUDIO_STATE", ...state }
-  iframe.contentWindow.postMessage(msg, "*")
-}
-
-// ── Notificações do celular ecoadas na barra do rádio (quando o celular
-// roda dentro do iframe do /drive) ──
-export type PhoneNotification = {
-  type: "PHONE_NOTIFICATION"
-  id: string
-  app: string
-  icon: string
-  color: string
-  title: string
-  body: string
-  // true pra notificações de "entrar na missão" (NEXO orientando abrir o app
-  // da missão ativa) — únicas que ganham botão de aceitar direto na ilha de
-  // notificação do painel (sem precisar abrir o celular) e não somem sozinhas
-  // depois de alguns segundos, só quando a missão é resolvida
-  isMission?: boolean
-}
-
-export function sendNotificationToParent(n: Omit<PhoneNotification, "type">) {
-  if (typeof window === "undefined") return
-  if (window.self === window.top) return // não está dentro de um iframe
-  const msg: PhoneNotification = { type: "PHONE_NOTIFICATION", ...n }
-  window.parent.postMessage(msg, "*")
-}
-
-// Clique na barra do rádio (pai) -> executa a mesma ação da notificação
-// dentro do celular (iframe), igual a tocar nela lá dentro
-export type NotificationClick = { type: "NOTIFICATION_CLICK"; id: string }
-
-export function sendNotificationClickToIframe(iframe: HTMLIFrameElement | null, id: string) {
-  if (!iframe?.contentWindow) return
-  const msg: NotificationClick = { type: "NOTIFICATION_CLICK", id }
-  iframe.contentWindow.postMessage(msg, "*")
-}
-
 // Silencia o rádio do carro (painel de /drive) enquanto um teste com áudio
 // próprio está aberto dentro do celular (GUITAR DRIVER, B4TIDA, //LOOP) — a
 // sintonia continua tocando normalmente em qualquer outro app do celular
@@ -121,13 +55,4 @@ export type CarRadioState = {
   elapsedMs: number
   durationMs: number
   playing: boolean
-}
-
-export function sendCarRadioState(
-  iframe: HTMLIFrameElement | null,
-  state: Omit<CarRadioState, "type">,
-) {
-  if (!iframe?.contentWindow) return
-  const msg: CarRadioState = { type: "CAR_RADIO_STATE", ...state }
-  iframe.contentWindow.postMessage(msg, "*")
 }

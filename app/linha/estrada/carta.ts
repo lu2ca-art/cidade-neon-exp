@@ -43,7 +43,6 @@ function corDoChao(x: number, y: number): [number, number, number] {
 }
 
 let CARTA: HTMLCanvasElement | null = null
-export function cartaPronta() { return CARTA }
 
 // pinta a carta (≈ meio segundo no celular): chamar uma vez, fora do primeiro quadro
 export function pintarCarta(): HTMLCanvasElement {

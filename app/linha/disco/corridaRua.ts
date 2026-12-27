@@ -146,7 +146,6 @@ export function acompanharRua(k0: number, x: number, z: number): number {
   return kb
 }
 export const distNaVolta = (k: number) => CUM_RUA[((k % N) + N) % N]
-export const N_RUA = N
 
 // ── os portões: a largada/chegada e um no meio de cada trecho que conta ──
 // (os trechos pelo índice do canto de onde saem; obrigam o caminho: sem eles

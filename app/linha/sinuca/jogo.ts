@@ -56,7 +56,6 @@ export class Jogo {
   private msg = ""
   private ativosAntes: number[] = []
   private caindo: Caindo[] = []
-  private ultimaCaida = 0
   private acc = 0
   private ultimo = 0
   private raf = 0

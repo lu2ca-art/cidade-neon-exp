@@ -2,7 +2,7 @@
 // da faixa (tom lido do áudio, mesma tabela da Linha 222), com bateria,
 // baixo e um pad fazendo a progressão. Só timbres — nenhum trecho da faixa.
 
-import { defaultFx, emptySong, newTrackId, type DrumRow, type DrumTimbre, type MusicMode, type Song } from "./types"
+import type { DrumRow, DrumTimbre, MusicMode } from "./types"
 
 interface Clima {
   id: string
@@ -43,32 +43,3 @@ export const CLIMAS: Clima[] = [
     graus: [0, 5, 3, 4],
   },
 ]
-
-export function musicaNoClima(c: Clima): Song {
-  const song = emptySong(`song-${Date.now()}`)
-  const cells = {} as Record<DrumRow, boolean[]>
-  for (const row of ["kick", "snare", "hat", "perc"] as DrumRow[]) {
-    cells[row] = Array.from({ length: 8 }, (_, i) => c.ritmo[row].includes(i))
-  }
-  // 2 compassos de semicolcheias: um grau a cada 8 passos
-  const steps: (number | null)[] = Array(32).fill(null)
-  const baixo = Array.from({ length: 7 }, () => Array(32).fill(false) as boolean[])
-  c.graus.forEach((g, k) => {
-    steps[k * 8] = g
-    baixo[g][k * 8] = true
-    baixo[g][k * 8 + 6] = true
-  })
-  return {
-    ...song,
-    name: `no clima de ${c.nome.toLowerCase()}`,
-    bpm: c.bpm,
-    rootNote: c.tom[0],
-    mode: c.tom[1],
-    keySetBy: "baixo",
-    tracks: [
-      { id: newTrackId(), instrument: "bateria", fx: defaultFx(), data: { kind: "drum", timbre: c.bateria, bars: 1, cells } },
-      { id: newTrackId(), instrument: "baixo", fx: defaultFx(), data: { kind: "bass", timbre: 1, bars: 2, cells: baixo } },
-      { id: newTrackId(), instrument: "pad", fx: { ...defaultFx(), volume: 0.7, reverb: 0.2 }, data: { kind: "chord", timbre: c.pad, bars: 2, steps } },
-    ],
-  }
-}

@@ -10,7 +10,7 @@ import {
 } from "./corrida"
 import { DRIFT, batida, memDrift, passoDrift, type MemDrift } from "./drift"
 import { AVENIDAS, CURVA, LEITO, MEIA, SALAO_DESCIDA, SALAO_LARGADA, SALOES, TORRES, VOLTA, batenaTorre, ondeEsta } from "./mapa"
-import { A0, A2, BANDA, HALFPIPE, PH, PLOOP, TRUQUES, acimaDaBeira, chaoEm, dentro, embrulha, TUBO, passoTruque, perimetroDe, secao, tetoEm, type Ponto, type Truque } from "./halfpipe"
+import { A0, A2, BANDA, HALFPIPE, PH, PLOOP, TRUQUES, acimaDaBeira, chaoEm, embrulha, TUBO, passoTruque, perimetroDe, secao, tetoEm, type Ponto, type Truque } from "./halfpipe"
 import { tranco } from "./moto"
 import { CONTROLE, lerToque, pedal, type MemToque } from "../estrada/controle"
 
@@ -262,7 +262,6 @@ function entrarHyper(s: Estado, travado: boolean, agora: number) {
 
 // ── O HALF-PIPE (23/12, halfpipe.ts) ──
 const SEC: Ponto = { l: 0, y: 0, tl: 1, ty: 0 }
-const rot = (s: Estado, a: number) => { const c = Math.cos(a), n = Math.sin(a), t = s.ht * c - s.hv * n; s.hv = s.ht * n + s.hv * c; s.ht = t }
 
 /** (23/12, o tubo) no rio, o quadro é a linha do meio: (ex, ez) nela e n = a normal fixa
  * dela (t = (−nz, nx) é o rumo do rio); hp é o perímetro com sinal (0 = o fundo) */
@@ -683,4 +682,3 @@ export function passoCorrida(c: Corrida, s: Estado, dt: number, veiculo: Veiculo
   if (veiculo === "moto" && c.fase === "correndo" && !s.hyper) tranco(s, c.rivais, c.tempo + CONTAGEM)
   if (c.fase === "correndo") c.lugar = 1 + c.rivais.filter((r) => r.fim != null || r.d > prog).length
 }
-

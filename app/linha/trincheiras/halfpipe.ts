@@ -95,8 +95,6 @@ export function tetoEm(al: number, alto = TETO, comCurva = true) {
   if (!comCurva || al <= MEIA - RT) return alto
   return TETO - RT + Math.sqrt(Math.max(0, RT * RT - (al - (MEIA - RT)) ** 2))
 }
-/** (l, y) está dentro do tubo? */
-export const dentro = (l: number, y: number) => { const al = Math.abs(l); return al < MEIA && y > chaoEm(al) && y < tetoEm(al) }
 /** acima da beira (a parede em pé, a curva de cima ou o vidro): sem grudar, solta */
 export const acimaDaBeira = (p: number) => { const a = Math.abs(embrulha(p)); return a > A1 + 1e-6 }
 

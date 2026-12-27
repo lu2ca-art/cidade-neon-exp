@@ -8,7 +8,7 @@
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import {
-  AVENIDAS, CURVA, COR_TORRE, inicioTubo, LEITO, MEIA, MUROS, NOME_AVENIDA, NOME_SALAO, PORTA, SALOES, portaDoSalao, TETO, TORRE_R, TRECHOS_RIO, TREM,
+  AVENIDAS, CURVA, COR_TORRE, inicioTubo, LEITO, MEIA, MUROS, NOME_AVENIDA, NOME_SALAO, SALOES, portaDoSalao, TETO, TORRE_R, TRECHOS_RIO, TREM,
   type Avenida, type Caixa, type P2, type Salao,
 } from "./mapa"
 import { GRAFITES } from "../grafite/grafites"
@@ -172,11 +172,6 @@ function paredeSalao(s: Salao) {
 }
 
 function semUV(g: THREE.BufferGeometry) { g.deleteAttribute("uv"); return g }
-function soPosCor(g: THREE.BufferGeometry) {
-  const x = g.index ? g.toNonIndexed() : g
-  for (const k of Object.keys(x.attributes)) if (k !== "position" && k !== "color") x.deleteAttribute(k)
-  return x
-}
 function pintar(g: THREE.BufferGeometry, cor: THREE.Color) {
   const n = g.attributes.position.count, col = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) { col[i * 3] = cor.r; col[i * 3 + 1] = cor.g; col[i * 3 + 2] = cor.b }
@@ -446,7 +441,6 @@ const novas = (): Camadas => ({ concreto: [], neon: [], vidro: [], atlas: [], ra
 // (o shader faz o pulso; no hyperlapse vira um facho, HyperTunel)
 export const PLANTAS = { cada: 0.45, porPasso: 2, alturaMin: 0.18, alturaMax: 0.75, faixa: 1.2 } as const
 const PL_PE = C("#06281f"), PL_PONTA = [C("#5dffc8"), C("#7dffb0"), C("#4de0ff"), C("#b78cff")]
-const alturaCurva = (e: number) => (e <= 0 ? 0 : CURVA - Math.sqrt(Math.max(0, CURVA * CURVA - e * e)))
 function plantasDaBorda(pts: P2[], nrm: P2[], k0: number, k1: number, lado: number, seed: number, L: Camadas) {
   // (23/12, o tubo) na borda da faixa do chão (A_CHAO), do lado "lado": a = o ângulo no tubo
   const A = (e: number) => lado * (A_CHAO + e / CURVA)

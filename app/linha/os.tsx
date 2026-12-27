@@ -12,9 +12,9 @@
 
 import { Trancado } from "./Trancado"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ESTACOES, NIVEIS, dataCurta, estacao as getEstacao, lancada, missao, type EstacaoId, type ProvaId } from "./data"
+import { ESTACOES, NIVEIS, dataCurta, estacao as getEstacao, lancada, type EstacaoId, type ProvaId } from "./data"
 import { ECOS, ROTEIROS, VOZES, jogoVelho, type ChatId } from "./roteiros"
-import { sequencia, type Save } from "./estado"
+import type { Save } from "./estado"
 import { FREQUENCIAS, freqsLiberadas } from "./radio"
 import { Objeto } from "./objetos"
 import { Prova } from "./provas"

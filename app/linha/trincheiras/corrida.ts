@@ -47,9 +47,6 @@ export const FISICA: Record<Veiculo, Fisica> = {
 // interminável de propósito; com drift vem o hyperlapse e as voltas voam.
 // rastroMax: o fantasma grava até isto de amostras (10 por s = 20 min)
 export const CORRIDA = { voltas: 100, rastroMax: 12000 }
-export const V_TETO = 38 // ninguém passa disso (138 km/h)
-export const V_GRIND = 36
-export const V_EMBALO = 34 // o embalo do skate leva até aqui (122 km/h)
 
 // (21/12) a direção é a da Kombi pra todos; as manobras saíram (fase 2)
 const TECLAS_KOMBI = "acelera sozinho · ←/→ (ou um lado da tela) vira · ↓ (ou os dois lados) freia e dá ré · vire de um lado e de outro: DRIFT"

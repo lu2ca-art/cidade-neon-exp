@@ -3,7 +3,6 @@
 
 import * as THREE from "three"
 import { pistaSom } from "../../som"
-import { PASSO } from "../pista"
 import type { Via } from "../mundo"
 import { QUALIDADE } from "../qualidade"
 
@@ -26,10 +25,6 @@ export function tempoDaFaixa(id: string): Readonly<{ t: number; dur: number }> |
   TEMPO_FAIXA.t = el.currentTime || 0
   return TEMPO_FAIXA
 }
-
-/** a amostra da via mais perto do u */
-export const amostra = (v: Via, u: number) =>
-  v.fechada ? ((Math.round(u / PASSO) % v.n) + v.n) % v.n : Math.max(0, Math.min(v.n - 1, Math.round(u / PASSO)))
 
 /** um ponto ao lado da via (lat > 0 = à direita de quem anda na via), `alt` acima do asfalto */
 export function aoLado(v: Via, i: number, lat: number, alt: number, out: THREE.Vector3) {

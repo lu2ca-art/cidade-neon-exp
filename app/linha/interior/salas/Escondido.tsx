@@ -21,7 +21,6 @@ import { SalaGlb } from "../modelo"
 import { Camera, type Plano, type SalaProps } from "../motor"
 
 const CIANO = "#2fe8ff"
-const VERDE = "#5dffa0"
 const GOTAS = 10
 const URL_ESCONDIDO = "/models/escondido.glb"
 

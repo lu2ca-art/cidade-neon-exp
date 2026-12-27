@@ -103,7 +103,7 @@ export function montarGeoPista(M: Mundo, circuitos: Via[]) {
     }
     // (espiral) onde a borda de fora se abre pra uma alça: sem guard rail nem borda
     const abertoFora = (p: Pista, i: number) => ((p as Via & SinaisEspiral).abreFora ?? []).some(([a, b]) => U(i) >= a && U(i) <= b)
-    const CIANO = hexRgb("#2fe8ff"), ROSA = hexRgb("#ff3fb0"), BRANCO: [number, number, number] = [1, 1, 1]
+    const CIANO = hexRgb("#2fe8ff"), ROSA = hexRgb("#ff3fb0")
     const trilhoE = (p: Pista, i: number) => {
       const v = p as Via
       const u = U(i)

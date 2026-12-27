@@ -95,12 +95,5 @@ export function somTaco(f: number) {
   tom(c, out, t, 260, 0.12 * k, 0.07)
 }
 
-// um tiquinho ao mirar (o taco encostando no giz), bem baixo
-export function somClique() {
-  const c = audioCtx(), out = saidaSom()
-  if (!c || !out) return
-  chiado(c, out, c.currentTime + 0.003, "bandpass", 3500, 3, 0.04, 0.015)
-}
-
 // acorda o áudio no primeiro toque (política de autoplay)
 export function acordarSom() { const c = audioCtx(); if (c) bufRuido(c) }

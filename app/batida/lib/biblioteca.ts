@@ -11,23 +11,6 @@ export interface Criacao {
   musica: Song
 }
 
-function blobParaDataUrl(b: Blob): Promise<string> {
-  return new Promise((res, rej) => {
-    const r = new FileReader()
-    r.onload = () => res(String(r.result))
-    r.onerror = () => rej(r.error)
-    r.readAsDataURL(b)
-  })
-}
-
-async function serializar(song: Song) {
-  const tracks = await Promise.all(song.tracks.map(async (t) => {
-    if (t.data.kind !== "voice") return t
-    return { ...t, data: { ...t.data, blob: await blobParaDataUrl(t.data.blob) } }
-  }))
-  return { ...song, tracks }
-}
-
 export async function desserializar(song: Song): Promise<Song> {
   song = limparSong(song)
   const tracks = await Promise.all(song.tracks.map(async (t): Promise<Track> => {
@@ -36,21 +19,6 @@ export async function desserializar(song: Song): Promise<Song> {
     return { ...t, data: { ...t.data, blob } }
   }))
   return { ...song, tracks }
-}
-
-export async function enviar(song: Song, autor: string, titulo: string): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
-  try {
-    const r = await fetch("/api/batida", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ autor, titulo, musica: await serializar(song) }),
-    })
-    const j = await r.json()
-    if (!r.ok) return { ok: false, erro: j.erro ?? "não deu pra enviar" }
-    return { ok: true, id: j.id }
-  } catch {
-    return { ok: false, erro: "sem conexão" }
-  }
 }
 
 export async function destaques(): Promise<Criacao[]> {

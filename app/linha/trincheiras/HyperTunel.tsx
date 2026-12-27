@@ -245,5 +245,3 @@ export function HyperTunel({ distancia, velocidade }: { distancia: () => number;
   const camada = useMemo(() => { const l = new THREE.Layers(); l.set(SONHO); l.enable(0); return l }, [])
   return <mesh ref={malha} geometry={geo} material={mat} frustumCulled={false} visible={false} renderOrder={40} layers={camada} />
 }
-
-export const HT_PERFIL = { S_MAX, S_QUINA, S_CURVA, S_LAMPADA }
