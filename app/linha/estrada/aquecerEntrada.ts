@@ -14,6 +14,7 @@ import { ruinasNoMundo } from "./ruinas"
 import { reservarGeoChao } from "./chao"
 import { reservarGeoPista } from "./pistaQuadras"
 import type { Via } from "./mundo"
+import { mesaCtx } from "@/lib/mesa"
 
 type Folga = (f: () => void) => void
 const folga: Folga = (f) => {
@@ -34,6 +35,8 @@ export function aquecerEntrada(segue: () => boolean) {
       gl?.getExtension("WEBGL_lose_context")?.loseContext()
     },
     () => { M() },
+    // o som: criar a mesa (o AudioContext) parada; o clique só solta (page.tsx, entrar → audioCtx)
+    () => { mesaCtx(false) },
     () => { linha9De(M()) },
     () => { reservarGeoChao() },
     () => { ruinasNoMundo(M()) },

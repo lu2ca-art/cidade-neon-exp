@@ -63,7 +63,9 @@ const vol: Partial<Record<Canal, GainNode>> = {}
 const prio: Partial<Record<Canal, GainNode>> = {}
 let estaMudoAgora = false
 
-export function mesaCtx(): AudioContext | null {
+// soltar=false (J6, 27/12): só cria (parada); a tela inicial cria numa folga, porque criar o
+// AudioContext custa caro (no PRO, ~0,5 s), e o clique do "continuar" só solta
+export function mesaCtx(soltar = true): AudioContext | null {
   if (typeof window === "undefined") return null
   if (!ctx) {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
@@ -100,7 +102,7 @@ export function mesaCtx(): AudioContext | null {
       prio[k] = p
     }
   }
-  if (ctx.state === "suspended") ctx.resume().catch(() => {})
+  if (soltar && ctx.state === "suspended") ctx.resume().catch(() => {})
   return ctx
 }
 
