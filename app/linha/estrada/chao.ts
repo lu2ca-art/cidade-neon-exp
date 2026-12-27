@@ -344,7 +344,16 @@ function pintarChao(geo: THREE.BufferGeometry, vala = true) {
 
 // o desenho do chão: a areia (mais clara na crista, mais escura no vale) e o
 // lixão (cinza-ferrugem, manchado)
+// (J6, 27/12) a reserva: a tela inicial monta o chão na ociosidade (aquecerEntrada.ts) e o
+// Corrida, ao montar, leva essa mesma geometria (uma vez só; depois volta a montar do zero)
+let RESERVA_CHAO: THREE.BufferGeometry | null = null
+export function reservarGeoChao() { if (!RESERVA_CHAO) RESERVA_CHAO = montarGeoChao() }
 export function geoChao() {
+  const r = RESERVA_CHAO
+  if (r) { RESERVA_CHAO = null; return r }
+  return montarGeoChao()
+}
+function montarGeoChao() {
   const g = grade(), n = SEG + 1
   const geo = new THREE.PlaneGeometry(TAM, TAM, SEG, SEG)
   geo.rotateX(-Math.PI / 2)

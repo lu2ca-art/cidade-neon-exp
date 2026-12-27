@@ -26,6 +26,13 @@ export function InicioDisco({ save, onEntrar }: { save: Save; onEntrar: () => vo
   // (a página só monta no cliente, depois de ler o save)
   const [qual, setQual] = useState<string | null>(() => (QUALIDADE.medido ? NOME_NIVEL[QUALIDADE.nivel] : null))
   const pop = Math.round(save.popularidade ?? 0)
+  // (J6, 27/12) enquanto esta tela espera, o mundo vai sendo montado nas folgas (aquecerEntrada.ts);
+  // o import é tardio pra não pesar a página. Saiu da tela (o clique), para no próximo pedaço
+  useEffect(() => {
+    let aqui = true
+    import("../estrada/aquecerEntrada").then((m) => { if (aqui) m.aquecerEntrada(() => aqui) }).catch(() => {})
+    return () => { aqui = false }
+  }, [])
   return (
     <section className="l-inicio-disco">
       <div className="l-inicio-ceu" aria-hidden="true" />

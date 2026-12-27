@@ -72,7 +72,19 @@ export const circuitosDe = (M: Mundo) => (M.vias as Via[]).filter((v) => v.tipo 
  * e as saias), cada uma uma malha pro mundo todo, como sempre foram montadas.
  * Quem desenha parte elas em quadras com `partirFitas`.
  */
+// (J6, 27/12) a reserva: a tela inicial monta as fitas na ociosidade (aquecerEntrada.ts) e o
+// Corrida, ao montar, leva as mesmas (uma vez só, e só se for o mesmo mundo e as mesmas vias)
+let RESERVA_PISTA: { M: Mundo; circuitos: Via[]; c: ReturnType<typeof montarGeoPistaJa> } | null = null
+export function reservarGeoPista(M: Mundo, circuitos: Via[]) {
+  if (!RESERVA_PISTA) RESERVA_PISTA = { M, circuitos, c: montarGeoPistaJa(M, circuitos) }
+}
 export function montarGeoPista(M: Mundo, circuitos: Via[]) {
+  const r = RESERVA_PISTA
+  RESERVA_PISTA = null
+  if (r && r.M === M && r.circuitos.length === circuitos.length && r.circuitos.every((v, i) => v === circuitos[i])) return r.c
+  return montarGeoPistaJa(M, circuitos)
+}
+function montarGeoPistaJa(M: Mundo, circuitos: Via[]) {
     // (disco) a volta é o mesmo asfalto da ida: desenha uma vez só
     const vias = (M.vias as Via[]).filter((v) => !((v as Via & { disco?: boolean }).disco && v.rede && !v.rede.ida))
     const U = (i: number) => i * PASSO
