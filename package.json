@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
+    "conferir": "bun scripts/conferir.ts",
     "deps:doc": "node scripts/gerar-dependencias.mjs",
     "deps:check": "node scripts/gerar-dependencias.mjs --check",
     "mapa": "node scripts/gerar-mapa.mjs",

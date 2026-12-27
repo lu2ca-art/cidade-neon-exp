@@ -41,8 +41,24 @@ jobs:
       - name: Modelos 3D dentro do orçamento
         run: node scripts/verificar-modelos.mjs
 
+      - name: Física, mapa e colisão (sem tela)
+        run: bun run conferir
+
       - name: Lint
         run: bun run lint
+
+  # os mesmos testes de sempre, repartidos em 4 grupos lado a lado (eram 13 min em fila)
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
 
       - name: Build
         run: bun run build
@@ -52,12 +68,12 @@ jobs:
 
       - name: Teste de fumaça
         # sem os testes que dirigem a cena 3D (precisam de placa de vídeo: rodam no Mac, com --use-angle=metal)
-        run: bunx playwright test tests/fumaca.spec.ts tests/partes.spec.ts tests/portas.spec.ts tests/caderno.spec.ts tests/oficina.spec.ts tests/rotatoria.spec.ts tests/mesa.spec.ts tests/tuneis.spec.ts
+        run: bunx playwright test tests/fumaca.spec.ts tests/partes.spec.ts tests/portas.spec.ts tests/caderno.spec.ts tests/oficina.spec.ts tests/rotatoria.spec.ts tests/mesa.spec.ts tests/tuneis.spec.ts --shard=${{ matrix.grupo }}/4
 
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-resultado
+          name: playwright-resultado-${{ matrix.grupo }}
           path: test-results/
           retention-days: 7
 

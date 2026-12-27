@@ -1,6 +1,6 @@
 // confere o half-pipe dos túneis (23/12, halfpipe.ts + fisica.ts), sem desenhar:
 // bun scripts/halfpipe-conferir.ts (sai com código 1 se algo falhar)
-import { A1, BANDA, HALFPIPE, PH, PLOOP, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
+import { A1, BANDA, HALFPIPE, PH, PLOOP, TUBO, perimetroDe, secao } from "../app/linha/trincheiras/halfpipe"
 import { estadoInicial, passo, type Entrada, type Estado } from "../app/linha/trincheiras/fisica"
 import { FISICA } from "../app/linha/trincheiras/corrida"
 import { AVENIDAS, LEITO, MEIA, RAIO_MIN, SALOES, TETO, VOLTA, ondeEsta, raioMinimo } from "../app/linha/trincheiras/mapa"
@@ -114,19 +114,23 @@ const TOQUE: Entrada = { ...ENT, pulo: true }
   ok(!ar && hpMax > A1, `rápido sem toque: anda pela superfície do tubo sem cair (até ${hpMax.toFixed(1)} m de perímetro)`)
 }
 // 7. (23/12, o dono: "o teto está invertendo a direção") no hyperlapse o mesmo cilindro:
-// segurando um lado dá a volta pelo teto sem cair (segue no hyperlapse); o toque pula e pousa
+// segurando um lado dá a volta pelo teto sem sair do hyperlapse. (24/12, o dono: "o player
+// flutua livremente como se não houvesse chão") ele não pousa mais: voa a TUBO.flutua m da
+// parede (por isso o teto dele é TETO - flutua), e o toque é uma manobra que o leva pro meio
 {
   const s = piloto(60, 0)
   s.hyper = true; s.hyperD = 1000; s.hyperLado = 0; s.vx = 0; s.vz = DRIFT.vHyper
   const dir: Entrada = { ...ENT, dir: true }
-  let yMax = 0, ar = false
-  for (let i = 0; i < 120 * 8; i++) { passo(s, dir, dt, V, false, i * dt); yMax = Math.max(yMax, s.y - 0); if (s.ar) ar = true }
-  ok(yMax > TETO - 1 && !ar && s.hyper, `hyperlapse segurando →: a volta pelo teto (y máx ${yMax.toFixed(1)}), sem cair, ainda no hyperlapse`)
+  let yMax = 0, pousou = false, arMax = 0
+  for (let i = 0; i < 120 * 8; i++) { passo(s, dir, dt, V, false, i * dt); yMax = Math.max(yMax, s.y); arMax = Math.max(arMax, s.arY); if (!s.ar) pousou = true }
+  const flutua = TUBO.flutua + TUBO.boia
+  ok(yMax > TETO - flutua - 1 && !pousou && arMax <= TUBO.flutuaMax && s.hyper, `hyperlapse segurando →: a volta pelo teto flutuando (y máx ${yMax.toFixed(1)}, a até ${arMax.toFixed(1)} m da parede), sem pousar, ainda no hyperlapse`)
+  const antes = s.arY
   passo(s, TOQUE, dt, V, false, 0)
-  const pulou = s.ar
-  let pousou = false
-  for (let i = 0; i < 120 * 3 && !pousou; i++) { passo(s, ENT, dt, V, false, i * dt); if (!s.ar) pousou = true }
-  ok(pulou && pousou && s.hyper, "hyperlapse: o toque pula e pousa, ainda no hyperlapse")
+  const manobra = s.truque !== null
+  let subiu = 0
+  for (let i = 0; i < 120 * 4; i++) { passo(s, ENT, dt, V, false, i * dt); subiu = Math.max(subiu, s.arY - antes); if (!s.ar) pousou = true }
+  ok(manobra && subiu > 0.5 && !pousou && Math.abs(s.arY - TUBO.flutua) < TUBO.boia + 0.5 && s.hyper, `hyperlapse: o toque é uma manobra e leva pro meio (+${subiu.toFixed(1)} m), depois volta a flutuar, ainda no hyperlapse`)
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\ntudo certo")

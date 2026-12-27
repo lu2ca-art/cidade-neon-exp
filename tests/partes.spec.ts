@@ -33,6 +33,8 @@ const PARTES: [string, string | null][] = [
   ["torre", "carreira"], ["torre.ponta", "carreira"],
   // (T59) a Kombi por dentro: a cidade livre na 1ª pessoa
   ["kombi.dentro", "livre"],
+  // (26/12) as 18 obras do Raztro no deserto em volta da cratera
+  ["mundo.raztro", "carreira"],
 ]
 
 for (const [parte, fase] of PARTES) {

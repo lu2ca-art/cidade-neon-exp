@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 120_000,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
+  // no CI a lista é repartida em grupos (--shard), teste a teste e não arquivo a arquivo
+  fullyParallel: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
     baseURL: `http://localhost:${porta}`,
