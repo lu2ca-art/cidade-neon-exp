@@ -185,7 +185,7 @@ import { BORDA_SUBURBIO, FALA_ZONA, PRECO_SUBIDA_AGUA, TETO_SEM_AGUA, TRANCA_MOT
 import { SALAS_VISITA, donaDaFaixa, facaMissao } from "../disco/vitrine"
 import { MISSOES, areaDaMissao, areaDoPasso, type Alvo } from "../missoes"
 import { fita, texAsfalto, texBrilho, texJanelas, texTexto, texTurbo } from "./geo"
-import { EmQuadras, GradeXZ, QUADRA_DISCO, copiarFita, cortarPelaNevoa, fitaEmQuadras, montarGeoPista, pilaresDoMundo, postesDoMundo, quadraDo, tingirApagadas } from "./pistaQuadras"
+import { EmQuadras, GradeXZ, QUADRA_DISCO, copiarFita, cortarPelaNevoa, montarPistaQuadras, pilaresDoMundo, postesDoMundo, quadraDo, tingirApagadas } from "./pistaQuadras"
 import { DISTRITOS, hexRgb, type Distrito } from "./distritos"
 import { FRASE_GERAL, Outdoors, type Outdoor } from "./Outdoors"
 import { CONTROLE, cameraDeRe, lerToque, type MemToque } from "./controle"
@@ -4381,17 +4381,7 @@ function CenaBase({
   // (leveza, cidade grande) as fitas de sempre (pistaQuadras.ts), juntas por
   // material e ordenadas por quadra: uma draw call por material, e só as quadras
   // perto da câmera vão pra placa (atualizarPerto, no useFrame da névoa)
-  const geo = useMemo(() => guardado("geo", M, "", () => {
-    const c = montarGeoPista(M, circuitos), Q = quadraDo(M)
-    return {
-      chao: fitaEmQuadras([c.chao], Q),
-      faixas: fitaEmQuadras(c.faixas, Q),
-      // as bordas e os guard rails: o mesmo neon (DoubleSide; deitada no asfalto, a borda não muda)
-      neon: fitaEmQuadras([...c.bordas, c.railE, c.railD], Q),
-      linhas: fitaEmQuadras(c.linhasGarfo, Q),
-      saias: fitaEmQuadras([c.saiaE, c.saiaD], Q),
-    }
-  }), [M, circuitos])
+  const geo = useMemo(() => guardado("geo", M, "", () => montarPistaQuadras(M, circuitos)), [M, circuitos])
   // os materiais da pista: um de cada, pra todas as quadras
   const matPista = useMemo(() => {
     const chao = new THREE.MeshStandardMaterial({ map: tex.asfalto, roughness: 0.38, metalness: 0.3, color: "#d6d9ff", side: THREE.DoubleSide })

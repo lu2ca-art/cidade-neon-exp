@@ -6,11 +6,11 @@
 import { useMemo } from "react"
 import * as THREE from "three"
 import { MUNDO_RAZTRO } from "../disco/mundoRaztro"
-import { montarMundoRaztro } from "./mundoRaztroGeo"
+import { mundoRaztroPronto } from "./mundoRaztroGeo"
 
 // montado uma vez por visita (a Corrida remonta; as contas não)
-let PRONTO: { cidades: ReturnType<typeof montarMundoRaztro>; mat: THREE.Material } | null = null
-const pronto = () => (PRONTO ??= { cidades: montarMundoRaztro(), mat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }) })
+let PRONTO: { cidades: ReturnType<typeof mundoRaztroPronto>; mat: THREE.Material } | null = null
+const pronto = () => (PRONTO ??= { cidades: mundoRaztroPronto(), mat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }) })
 
 export function MundoRaztro() {
   const d = useMemo(() => (MUNDO_RAZTRO ? pronto() : null), [])

@@ -375,3 +375,7 @@ export function montarCidade(cidade: CidadeRaztro) {
 
 /** todas as cidades (uma malha cada) */
 export const montarMundoRaztro = () => CIDADES_RAZTRO.map((c) => ({ id: c.id, geo: montarCidade(c.id) }))
+
+/** as mesmas, montadas uma vez por visita (a tela inicial adianta, a Corrida remonta; as contas não) */
+let PRONTAS: ReturnType<typeof montarMundoRaztro> | null = null
+export const mundoRaztroPronto = () => (PRONTAS ??= montarMundoRaztro())

@@ -240,7 +240,8 @@ export class EmQuadras {
   /** Reordena um array por item (`passo` valores por item) na ordem das quadras. */
   ordenar<T extends Arr>(a: T, passo: number): T {
     const b = new (a.constructor as new (n: number) => T)(a.length)
-    for (let i = 0; i < this.n; i++) b.set(a.subarray(i * passo, (i + 1) * passo), this.ordem[i] * passo)
+    // (27/12) número a número: um `subarray` por item criava milhares de objetos (130 ms na entrada)
+    for (let i = 0, o = 0; i < this.n; i++) { let d = this.ordem[i] * passo; for (let j = 0; j < passo; j++) b[d++] = a[o++] }
     return b
   }
 
@@ -341,6 +342,31 @@ export function fitaEmQuadras(fontes: THREE.BufferGeometry[], Q: number): { g: T
   g.setIndex(ind)
   g.computeBoundingSphere()
   return { g, em, indice }
+}
+
+/** As fitas da pista já em quadras, uma por material: o que a Corrida desenha. */
+export type PistaQuadras = ReturnType<typeof montarPistaQuadrasJa>
+function montarPistaQuadrasJa(M: Mundo, circuitos: Via[]) {
+  const c = montarGeoPista(M, circuitos), Q = quadraDo(M)
+  return {
+    chao: fitaEmQuadras([c.chao], Q),
+    faixas: fitaEmQuadras(c.faixas, Q),
+    // as bordas e os guard rails: o mesmo neon (DoubleSide; deitada no asfalto, a borda não muda)
+    neon: fitaEmQuadras([...c.bordas, c.railE, c.railD], Q),
+    linhas: fitaEmQuadras(c.linhasGarfo, Q),
+    saias: fitaEmQuadras([c.saiaE, c.saiaD], Q),
+  }
+}
+// (27/12) a reserva, como a das fitas: a tela inicial corta nas folgas, a Corrida leva (uma vez só)
+let RESERVA_QUADRAS: { M: Mundo; circuitos: Via[]; c: PistaQuadras } | null = null
+export function reservarPistaQuadras(M: Mundo, circuitos: Via[]) {
+  if (!RESERVA_QUADRAS) RESERVA_QUADRAS = { M, circuitos, c: montarPistaQuadrasJa(M, circuitos) }
+}
+export function montarPistaQuadras(M: Mundo, circuitos: Via[]): PistaQuadras {
+  const r = RESERVA_QUADRAS
+  RESERVA_QUADRAS = null
+  if (r && r.M === M && r.circuitos.length === circuitos.length && r.circuitos.every((v, i) => v === circuitos[i])) return r.c
+  return montarPistaQuadrasJa(M, circuitos)
 }
 
 /** Refaz o índice da fita com só as quadras escolhidas (sobe só o pedaço usado). */

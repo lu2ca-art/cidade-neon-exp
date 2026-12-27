@@ -12,8 +12,9 @@ import { montarMundoDisco } from "./mundoDisco"
 import { linha9De } from "./trilho9"
 import { ruinasNoMundo } from "./ruinas"
 import { reservarGeoChao } from "./chao"
-import { reservarGeoPista } from "./pistaQuadras"
-import type { Via } from "./mundo"
+import { circuitosDe, reservarGeoPista, reservarPistaQuadras } from "./pistaQuadras"
+import { mundoRaztroPronto } from "./mundoRaztroGeo"
+import { MUNDO_RAZTRO } from "../disco/mundoRaztro"
 import { mesaCtx } from "@/lib/mesa"
 
 type Folga = (f: () => void) => void
@@ -24,8 +25,10 @@ const folga: Folga = (f) => {
 }
 
 /** Monta, um pedaço por folga, o que o Corrida vai pedir ao montar. `segue()` falso para no próximo pedaço. */
+let ja = false // uma vez por visita: na volta à tela inicial, o Corrida já guardou tudo e a reserva sobraria na memória
 export function aquecerEntrada(segue: () => boolean) {
-  if (qualMapa() !== "disco") return
+  if (ja || qualMapa() !== "disco") return
+  ja = true
   const M = montarMundoDisco
   const pedacos: (() => void)[] = [
     // a GPU: o 1º contexto WebGL da página é o caro (no PRO, ~0,7 s esperando a GPU subir); os
@@ -41,7 +44,10 @@ export function aquecerEntrada(segue: () => boolean) {
     () => { reservarGeoChao() },
     () => { ruinasNoMundo(M()) },
     // as mesmas vias que o Corrida separa (circuitos); se mudar lá, a reserva não serve e ele monta do zero
-    () => { const m = M(); reservarGeoPista(m, (m.vias as Via[]).filter((v) => v.tipo === "circuito" || (v.tipo === "rua" && v.rede?.ida))) },
+    () => { const m = M(); reservarGeoPista(m, circuitosDe(m)) },
+    // as fitas cortadas em quadras (usa a reserva de cima) e as obras do Raztro
+    () => { const m = M(); reservarPistaQuadras(m, circuitosDe(m)) },
+    () => { if (MUNDO_RAZTRO) mundoRaztroPronto() },
   ]
   const proximo = () => {
     const p = pedacos.shift()
