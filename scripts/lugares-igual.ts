@@ -53,8 +53,8 @@ for (const tipo of new Set(Object.values(TIPO))) {
   }
   nodes[tipo] = raiz
 }
-const poses: PoseGeo[] = Object.keys(TIPO).map((id, i) => ({ l: { id, segredo: false, lado: i % 2 ? 1 : -1, cor: ["#ff00aa", "#22ccff", "#ffd400"][i % 3] }, p: { rumo: r() * 6, centro: { x: r() * 2000 - 1000, z: r() * 2000 - 1000 }, chao: r() * 40 - 5 } } as PoseGeo))
-poses.push({ l: { id: "beco", segredo: true, lado: 1, cor: "#ffffff" }, p: { rumo: 0, centro: { x: 0, z: 0 }, chao: 0 } } as PoseGeo, { l: { id: "posto", segredo: false, lado: 1, cor: "#ffffff" }, p: { rumo: 0, centro: { x: 5, z: 5 }, chao: 1 } } as PoseGeo)
+const poses: PoseGeo[] = Object.keys(TIPO).map((id, i) => ({ l: { id, segredo: false, lado: i % 2 ? 1 : -1, cor: ["#ff00aa", "#22ccff", "#ffd400"][i % 3] }, p: { rumo: r() * 6, centro: { x: r() * 2000 - 1000, z: r() * 2000 - 1000 }, chao: r() * 40 - 5 } } as unknown as PoseGeo))
+poses.push({ l: { id: "beco", segredo: true, lado: 1, cor: "#ffffff" }, p: { rumo: 0, centro: { x: 0, z: 0 }, chao: 0 } } as unknown as PoseGeo, { l: { id: "posto", segredo: false, lado: 1, cor: "#ffffff" }, p: { rumo: 0, centro: { x: 5, z: 5 }, chao: 1 } } as unknown as PoseGeo)
 
 void import(arq).then(({ antiga }: { antiga: (n: typeof nodes, p: PoseGeo[]) => Record<string, THREE.BufferGeometry | null> }) => {
   const velha = antiga(nodes, poses)
