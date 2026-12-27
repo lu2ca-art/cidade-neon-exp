@@ -7,7 +7,7 @@
 
 import { useGLTF } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import * as THREE from "three"
 import { LUGARES, VAGA, type Lugar, type LugarId } from "../lugares"
@@ -17,6 +17,7 @@ import { texTexto } from "./geo"
 import { LuzPonto } from "./luzes"
 import { ModeloSeguro } from "./Seguro"
 import { Estatico, VIVO, partilharTodos } from "./estatico"
+import { TIPO, emFloat, montarLugares, type GeoLugares, type Tipo } from "./lugaresGeo"
 
 const FRENTE = MEIA + 9 // a fachada fica a isso do eixo da pista
 const FUNDO = 10 // profundidade do prédio
@@ -393,12 +394,8 @@ function Vaga({ p, cor, materialRef }: { p: PoseLugar; cor: string; materialRef:
 // da Fachada (os gatilhos e as colisões vêm da pose, que não muda). Os sem tipo
 // (o posto) e o beco seguem como eram. Se o .glb não carregar, tudo volta às caixas.
 export const URL_CIDADE = "/models/lugares-cidade.glb"
-type Tipo = "palco" | "estacao" | "terraco" | "casa-drew" | "balada" | "casa-ella"
 type Let = [number, number, number, number] // o letreiro no modelo: x, altura, frente, largura (m)
-const TIPO: Partial<Record<LugarId, Tipo>> = {
-  "palco-swav": "palco", "palco-rollercoaster": "palco", "palco-copo": "palco", "palco-nectar": "palco",
-  plataforma: "estacao", topo: "terraco", "casa-drewboy": "casa-drew", balada: "balada", "casa-shows": "balada", escondido: "casa-ella",
-}
+// (27/12) os tipos e a montagem da geometria moram em lugaresGeo.ts (montada aos poucos)
 // (os do lugares_cidade.py, impressos como LET; a frente é a partir do meio da planta)
 const LET_TIPO: Record<Tipo, Let> = {
   palco: [0, 10.55, 4.33, 7], estacao: [0, 4.75, 4.71, 7], terraco: [0, 7.9, 3.79, 9],
@@ -424,72 +421,27 @@ export function matsCidade() {
   return MATS_CIDADE
 }
 
-// copia a malha do glb (quantizada pelo meshopt) em Float32 e leva pro mundo
-function emFloat(g: THREE.BufferGeometry, m: THREE.Matrix4, cor?: THREE.Color, mistura = 1) {
-  const pos = g.attributes.position, nor = g.attributes.normal, col = g.attributes.color
-  const n = pos.count
-  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) {
-    P[i * 3] = pos.getX(i); P[i * 3 + 1] = pos.getY(i); P[i * 3 + 2] = pos.getZ(i)
-    if (nor) { N[i * 3] = nor.getX(i); N[i * 3 + 1] = nor.getY(i); N[i * 3 + 2] = nor.getZ(i) }
-    const r = col ? col.getX(i) : 1, gg = col ? col.getY(i) : 1, b = col ? col.getZ(i) : 1
-    if (cor) {
-      C[i * 3] = r + (cor.r - r) * mistura; C[i * 3 + 1] = gg + (cor.g - gg) * mistura; C[i * 3 + 2] = b + (cor.b - b) * mistura
-    } else { C[i * 3] = r; C[i * 3 + 1] = gg; C[i * 3 + 2] = b }
-  }
-  const o = new THREE.BufferGeometry()
-  o.setAttribute("position", new THREE.BufferAttribute(P, 3))
-  o.setAttribute("normal", new THREE.BufferAttribute(N, 3))
-  o.setAttribute("color", new THREE.BufferAttribute(C, 3))
-  o.setIndex(g.index ? Array.from(g.index.array as ArrayLike<number>) : Array.from({ length: n }, (_, i) => i))
-  o.applyMatrix4(m)
-  if (!nor) o.computeVertexNormals()
-  return o
-}
-
 type Pose = { l: Lugar; p: PoseLugar }
 
 function LugaresGlb({ poses, alvo, emCena, revelado }: { poses: Pose[]; alvo: LugarId | null; emCena: LugarId | null; revelado: LugarId | null }) {
   const { nodes } = useGLTF(URL_CIDADE) as unknown as { nodes: Record<string, THREE.Object3D> }
-  const d = useMemo(() => {
-    const solido: THREE.BufferGeometry[] = [], brilho: THREE.BufferGeometry[] = [], vidro: THREE.BufferGeometry[] = [], planta: THREE.BufferGeometry[] = []
-    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), estica = new THREE.Matrix4()
-    for (const { l, p } of poses) {
-      const tipo = l.segredo ? undefined : TIPO[l.id]
-      if (!tipo) continue
-      const no = nodes[tipo]
-      if (!no) throw new Error(`lugares-cidade.glb sem o nó ${tipo}`)
-      const base = new THREE.Matrix4().makeRotationY(p.rumo + (l.lado > 0 ? Math.PI / 2 : -Math.PI / 2)).setPosition(p.centro.x, p.chao, p.centro.z)
-      estica.makeScale(1, Math.max(0.5, p.chao + 12), 1) // o pé: da pista até a água (-12)
-      const cor = new THREE.Color(l.cor)
-      no.updateWorldMatrix(true, true)
-      inv.copy(no.matrixWorld).invert()
-      no.traverse((o) => {
-        const m = o as THREE.Mesh
-        if (!m.isMesh) return
-        const g = m.name.slice(m.name.lastIndexOf("_") + 1)
-        rel.multiplyMatrices(inv, m.matrixWorld)
-        const mm = base.clone()
-        if (g === "pe" || g === "pen") mm.multiply(estica)
-        mm.multiply(rel)
-        if (g === "solido" || g === "pe") solido.push(emFloat(m.geometry, mm))
-        else if (g === "neon" || g === "pen") brilho.push(emFloat(m.geometry, mm, cor))
-        else if (g === "vidro") vidro.push(emFloat(m.geometry, mm, cor, 0.45))
-        else if (g === "planta") planta.push(emFloat(m.geometry, mm))
-        else brilho.push(emFloat(m.geometry, mm))
-      })
-    }
-    const juntar = (gs: THREE.BufferGeometry[]) => {
-      if (!gs.length) return null
-      const r = mergeGeometries(gs, false)
-      for (const g of gs) g.dispose()
-      if (!r) throw new Error("lugares-cidade.glb: não deu pra juntar")
-      return r
-    }
-    return { solido: juntar(solido), brilho: juntar(brilho), vidro: juntar(vidro), planta: juntar(planta) }
-  }, [nodes, poses])
+  // (27/12, desempenho) montada aos poucos (lugaresGeo.ts), ~3 ms por quadro: de uma vez, eram ~50 ms
+  // de thread principal no meio da corrida (M1). Até ficar pronta, os modelos não desenham (o bloco
+  // monta longe); a calçada, a vaga e o letreiro (LugaresCorpo) já aparecem
+  const [pronto, setPronto] = useState<{ nodes: typeof nodes; poses: Pose[]; geo: GeoLugares } | null>(null)
+  const obra = useRef<{ nodes: typeof nodes; poses: Pose[]; gen: Generator<void, GeoLugares> } | null>(null)
+  useFrame(() => {
+    if (pronto && pronto.nodes === nodes && pronto.poses === poses) return
+    if (!obra.current || obra.current.nodes !== nodes || obra.current.poses !== poses) obra.current = { nodes, poses, gen: montarLugares(nodes, poses) }
+    const t0 = performance.now()
+    do {
+      const r = obra.current.gen.next()
+      if (r.done) { setPronto({ nodes, poses, geo: r.value }); obra.current = null; return }
+    } while (performance.now() - t0 < 3)
+  })
+  const d: GeoLugares = pronto && pronto.nodes === nodes && pronto.poses === poses ? pronto.geo : { solido: null, brilho: null, vidro: null, planta: null }
   // as mescladas são nossas (copiadas em Float32): soltar ao desmontar; o cache do drei fica
-  useEffect(() => () => { d.solido?.dispose(); d.brilho?.dispose(); d.vidro?.dispose(); d.planta?.dispose() }, [d])
+  useEffect(() => () => { const g = pronto?.geo; g?.solido?.dispose(); g?.brilho?.dispose(); g?.vidro?.dispose(); g?.planta?.dispose() }, [pronto])
   const mats = matsCidade()
   return (
     <group matrixAutoUpdate={false}>
