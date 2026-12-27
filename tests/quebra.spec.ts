@@ -13,7 +13,26 @@ test.describe.configure({ mode: "serial" })
 
 const LIVRE: HistoriaDisco = { fase: "carreira", holo: true, feitas13: ["dbee", "oficina"] }
 
-test("é rara e só quebra quando pode: carreira, sem missão no meio", () => {
+// (8c29f4d, 23/12, decisão do dono: "tem que parar de sair da Kombi sozinho") a quebra
+// sorteada foi desligada (CONFIG_QUEBRA.ligada = false): hoje a Kombi nunca quebra sozinha;
+// as quebras das missões (forçadas, `quebrar`) continuam. As regras de quando ela quebraria
+// continuam no código e são testadas com a chave ligada só dentro do teste (`comQuebraLigada`).
+function comQuebraLigada(f: () => void) {
+  const antes = CONFIG_QUEBRA.ligada
+  CONFIG_QUEBRA.ligada = true
+  try { f() } finally { CONFIG_QUEBRA.ligada = antes }
+}
+
+test("desligada (23/12): a Kombi nunca quebra sozinha, mas a quebra da missão continua", () => {
+  expect(CONFIG_QUEBRA.ligada).toBe(false)
+  expect(podeQuebrar(LIVRE)).toBe(false)
+  expect(sortearQuebra(LIVRE, 0).quebrou).toBe(false)
+  expect(sortearQuebra(LIVRE, 0).h).toEqual(LIVRE)
+  // a quebra forçada (as missões, ?parte=quebra) não depende da chave
+  expect(quebrada(quebrar(LIVRE))).toBe(true)
+})
+
+test("é rara e só quebra quando pode: carreira, sem missão no meio", () => comQuebraLigada(() => {
   expect(CONFIG_QUEBRA.chance).toBeLessThanOrEqual(0.2)
   expect(podeQuebrar(LIVRE)).toBe(true)
   // sorteio baixo quebra; alto não
@@ -27,9 +46,9 @@ test("é rara e só quebra quando pode: carreira, sem missão no meio", () => {
   expect(podeQuebrar({ ...missao, feitas13: [...(LIVRE.feitas13 ?? []), "drew"] })).toBe(true)
   // fora da carreira (prólogo, livre) nunca
   for (const fase of ["casa", "bar", "oficina", "subir", "livre"] as const) expect(podeQuebrar({ ...LIVRE, fase })).toBe(false)
-})
+}))
 
-test("nunca 2 vezes seguidas: depois do conserto vem a folga", () => {
+test("nunca 2 vezes seguidas: depois do conserto vem a folga", () => comQuebraLigada(() => {
   let h = quebrar(LIVRE)
   expect(quebrada(h)).toBe(true)
   expect(h.quebra?.vezes).toBe(1)
@@ -47,7 +66,7 @@ test("nunca 2 vezes seguidas: depois do conserto vem a folga", () => {
   expect(sortearQuebra(h, 0).quebrou).toBe(true)
   // a contagem das vezes sobrevive ao conserto
   expect(quebrar(consertar(quebrar(LIVRE))).quebra?.vezes).toBe(2)
-})
+}))
 
 test("o conserto é pago em água e nunca trava (fiado)", () => {
   expect(pagamentoConserto(60)).toEqual({ de: 60, para: 60 - CONFIG_QUEBRA.precoAgua, pago: CONFIG_QUEBRA.precoAgua, falta: 0 })

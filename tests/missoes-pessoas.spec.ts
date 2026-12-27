@@ -120,7 +120,11 @@ test("T25 · Tony Gordo: cozinhar o que veio da feira → os canteiros", async (
   const cz = page.locator(".l-peca.is-cozinhar")
   await expect(cz).toBeVisible({ timeout: 15_000 })
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k)
+  // (27/12, instável só com a suíte inteira) o Enter confere a escolha do último desenho da tela: com a máquina
+  // ocupada ele chegava antes do 3º ingrediente aparecer e era ignorado (o fogo nunca abria). Espera os 3 e o fogo.
+  await expect(cz.locator(".l-cozinhar-mundo button.is-esc")).toHaveCount(3)
   await page.keyboard.press("Enter")
+  await expect(cz.locator(".l-cozinhar-barra")).toBeVisible()
   // (segura o espaço e solta; se o prato não vier, segura mais: com a máquina ocupada 2,2 s fixos nem sempre bastam)
   for (const ms of [2200, 4000, 6000]) {
     await page.keyboard.down("Space"); await page.waitForTimeout(ms); await page.keyboard.up("Space")

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import { mkdirSync } from "node:fs"
+import { MAPA_SO_CRATERA } from "../app/linha/estrada/mapaCratera"
 
 // (T43, J2:28) O campo de força dos prédios: a Kombi bate num prédio (de frente
 // e de lado, segurando o volante contra a parede) e segue sem travar: nunca
@@ -108,6 +109,10 @@ function conferir(nome: string, a: Amostra[]) {
 }
 
 test("o campo de força: bate num prédio e segue sem travar", async ({ page }) => {
+  // (a239236, 23/12, o dono: "vamos tirar tudo que é prédio e ruínas e subúrbio") com o mapa só da cratera
+  // a cidade não monta prédio nenhum: __colisores chega vazio (0 prédios; medido 27/12) e não há em que
+  // bater. A batida nos lugares, píeres e canos é outra colisão (d6b5bfa, 23/12). Volta sozinho se a chave voltar.
+  test.skip(MAPA_SO_CRATERA, "sem prédio no mapa só da cratera (MAPA_SO_CRATERA, 23/12)")
   test.setTimeout(300_000)
   mkdirSync(PASTA, { recursive: true })
   const erros: string[] = []

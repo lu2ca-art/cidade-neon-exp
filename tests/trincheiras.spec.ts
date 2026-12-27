@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { SALAO_DESCIDA } from "../app/linha/trincheiras/mapa"
 
 // T11: as trincheiras abrem, o patinador anda (no teclado e no piloto
 // automático) e nada quebra
@@ -15,7 +16,10 @@ test("/teste/trincheiras abre e anda de patins sem erro", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "AS TRINCHEIRAS", exact: true })).toBeVisible()
   await page.waitForFunction(() => "__estado" in window, null, { timeout: 60_000 })
   const antes = await estado(page)
-  expect(antes.onde).toContain("A DESCIDA") // (0e8e7cd, 05/11, túneis grandes) o teste começa em A DESCIDA, não mais na TORRE 1
+  // (0e8e7cd, 05/11, túneis grandes) o passeio começa em A DESCIDA, não mais na TORRE 1.
+  // (dd22c27, 23/12, um tubo só) o tubo do rio passa pelo meio de cada salão e, no raio dele, quem dá o nome é o
+  // rio: no meio da DESCIDA o painel diz o rio que atravessa (hoje "RIO SECO B"). Confere o lugar, não o nome.
+  expect(Math.hypot(antes.x - SALAO_DESCIDA.c.x, antes.z - SALAO_DESCIDA.c.z), "começa no meio da DESCIDA").toBeLessThan(2)
   // acelera reto, vira um pouco e pula
   // (sem placa de vídeo o quadro é lento e a física anda devagar: espera pelo estado, não pelo relógio)
   await page.keyboard.down("ArrowUp")
