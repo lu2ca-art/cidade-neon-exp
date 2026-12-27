@@ -1,7 +1,7 @@
-# PRO-VIGIA · atualizado em 2026-12-27T12:03:13.238Z
+# PRO-VIGIA · atualizado em 2026-12-27T12:13:17.615Z
 
-TRABALHANDO em `2026-12-27-0400-entrada-j6` desde 27/12 08:22 (40 min).
-2 na fila: 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 2,12 · 24Gi livres.
+TRABALHANDO em `2026-12-27-0400-entrada-j6` desde 27/12 08:22 (50 min).
+2 na fila: 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 1,74 · 24Gi livres.
 
 O andamento (as últimas linhas):
 08:31 etapa 3 de 6: 1º conserto: montar o mundo na tela inicial (ociosidade), sem tocar no Corrida
