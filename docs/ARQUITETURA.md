@@ -2,27 +2,26 @@
 
 Gerado por `node scripts/gerar-mapa.mjs` (`bun run mapa`). Não editar à mão. Cobre `app/`, `components/`, `lib/` e `hooks/`, só imports estáticos e dinâmicos com string.
 
-480 arquivos, 99625 linhas, 6 ciclos de importação, 2 arquivos que ninguém importa.
+526 arquivos, 106864 linhas, 6 ciclos de importação, 3 arquivos que ninguém importa.
 
 ## Áreas
 `usa` = outras áreas que esta importa. Sala que usa outra sala é acoplamento: mexer numa quebra a outra.
 
 | área | arquivos | linhas | usa |
 |---|---|---|---|
-| app/linha | 339 | 73673 | app/batida, app/casa-de-shows, app/fliperama, app/galeria, app/ginasio, app/neon-tiles, app/parque, app/teste, components, lib |
-| app/batida | 26 | 4698 | app/linha, app/providers |
-| app/neon-tiles | 10 | 3899 | app/linha, app/providers, lib |
-| app/teste | 16 | 1680 | app/linha |
+| app/linha | 386 | 82157 | app/batida, app/casa-de-shows, app/fliperama, app/galeria, app/ginasio, app/neon-tiles, app/parque, app/teste, components, lib |
+| app/batida | 26 | 4466 | app/linha, app/providers |
+| app/neon-tiles | 10 | 3868 | app/linha, app/providers, lib |
+| app/teste | 16 | 1874 | app/linha |
 | app/nectar | 7 | 1301 | app/linha, app/providers, lib |
 | app/fliperama | 10 | 1199 | app/linha, app/neon-tiles, lib |
-| app/JRJblGyz9mEDxMLP | 2 | 1144 | — |
-| app/providers | 3 | 1133 | lib |
+| app/providers | 3 | 1055 | lib |
 | components | 5 | 996 | lib |
 | app/parque | 6 | 988 | app/linha, app/neon-tiles, lib |
-| lib | 9 | 932 | — |
+| lib | 10 | 982 | — |
 | app/cidade | 6 | 931 | app/linha |
 | app/ginasio | 6 | 907 | app/linha, app/neon-tiles, lib |
-| app/galeria | 6 | 899 | app/linha, app/neon-tiles |
+| app/galeria | 6 | 895 | app/linha, app/neon-tiles |
 | app/n3xo | 3 | 892 | app/providers |
 | app/entrada | 3 | 815 | app/linha, components, lib |
 | app/kombi-editor | 1 | 698 | — |
@@ -41,45 +40,45 @@ Gerado por `node scripts/gerar-mapa.mjs` (`bun run mapa`). Não editar à mão. 
 ## Módulos mais importados (mexer aqui afeta muita coisa)
 | arquivo | importado por |
 |---|---|
-| app/linha/disco/historia.ts | 68 |
-| app/linha/som.ts | 65 |
-| app/linha/disco/portas.ts | 38 |
-| app/linha/estrada/pistas.ts | 36 |
+| app/linha/disco/historia.ts | 87 |
+| app/linha/som.ts | 66 |
+| app/linha/disco/portas.ts | 42 |
+| app/linha/estrada/pistas.ts | 37 |
 | app/linha/estrada/Seguro.tsx | 33 |
 | app/linha/data.ts | 32 |
-| app/linha/estrada/mundo.ts | 26 |
-| app/linha/estrada/pista.ts | 26 |
-| app/linha/lugares.ts | 23 |
+| app/linha/estrada/mundo.ts | 29 |
+| app/linha/lugares.ts | 26 |
+| app/linha/estrada/mundoDisco.ts | 25 |
+| app/linha/estrada/pista.ts | 25 |
 | app/linha/interior/comum.tsx | 22 |
-| app/linha/estrada/mundoDisco.ts | 21 |
-| app/linha/disco/episodios.ts | 20 |
+| app/linha/disco/episodios.ts | 21 |
 | app/linha/estado.ts | 20 |
 | app/linha/radio.ts | 20 |
 | app/linha/som-carro.ts | 19 |
 | app/linha/disco/instrumentos.ts | 18 |
+| lib/mesa.ts | 17 |
 | app/linha/Trancado.tsx | 16 |
+| app/linha/trincheiras/mapa.ts | 16 |
 | lib/analytics.ts | 16 |
-| app/linha/interior/bus.ts | 15 |
-| app/linha/interior/motor.tsx | 14 |
 
 ## Maiores arquivos (candidatos a dividir)
 | arquivo | linhas |
 |---|---|
-| app/linha/estrada/Corrida.tsx | 7651 |
-| app/linha/page.tsx | 3273 |
+| app/linha/estrada/Corrida.tsx | 8314 |
+| app/linha/page.tsx | 3386 |
 | app/linha/som.ts | 1534 |
+| app/teste/mesa.ts | 1265 |
 | app/neon-tiles/cena.ts | 1151 |
-| app/JRJblGyz9mEDxMLP/content.ts | 1128 |
-| app/linha/estrada/Holo.tsx | 1122 |
-| app/teste/mesa.ts | 1071 |
-| app/linha/estrada/mundoDisco.ts | 1040 |
+| app/linha/estrada/Holo.tsx | 1123 |
+| app/linha/estrada/mundoDisco.ts | 1055 |
 | app/linha/chat.tsx | 948 |
 | app/linha/interior/salas/GaleriaElla.tsx | 899 |
-| app/batida/lib/synths.ts | 737 |
+| app/linha/disco/LugaresChao.tsx | 776 |
+| app/linha/trincheiras/Trincheiras.tsx | 775 |
+| app/linha/trincheiras/geo.ts | 707 |
 | app/batida/estudio/Estudio.tsx | 706 |
 | app/kombi-editor/page.tsx | 698 |
-| app/linha/disco/LugaresChao.tsx | 692 |
-| app/linha/interior/salas/Elevador.tsx | 662 |
+| app/batida/lib/synths.ts | 691 |
 
 ## Ciclos de importação
 - app/linha/cenas.ts ⇄ app/linha/disco/abertos.ts ⇄ app/linha/disco/episodios.ts ⇄ app/linha/disco/historia.ts ⇄ app/linha/disco/instrumentos.ts ⇄ app/linha/disco/metro.ts ⇄ app/linha/disco/musicaContinua.ts ⇄ app/linha/disco/pecas/sons.ts ⇄ app/linha/disco/perseguicao.ts ⇄ app/linha/disco/portas.ts ⇄ app/linha/disco/radioAntiga.ts ⇄ app/linha/disco/sons.ts ⇄ app/linha/disco/sugestoesDbee.ts ⇄ app/linha/disco/tamborSom.ts ⇄ app/linha/disco/trilha.ts ⇄ app/linha/disco/tutorialConf.ts ⇄ app/linha/discos.ts ⇄ app/linha/economia-rascunho.ts ⇄ app/linha/economia.ts ⇄ app/linha/estado.ts ⇄ app/linha/estrada/atos.ts ⇄ app/linha/estrada/pistas.ts ⇄ app/linha/ligacoes.ts ⇄ app/linha/metro/Metro.tsx ⇄ app/linha/metro/som.ts ⇄ app/linha/missoes.ts ⇄ app/linha/os.tsx ⇄ app/linha/provas.tsx ⇄ app/linha/recursos.tsx ⇄ app/linha/roteiros.ts ⇄ app/linha/som.ts ⇄ app/linha/tons.ts
@@ -93,4 +92,5 @@ Gerado por `node scripts/gerar-mapa.mjs` (`bun run mapa`). Não editar à mão. 
 Confira antes de apagar: pode ser carregado por caminho dinâmico.
 
 - app/linha/disco/missoes.ts (154 linhas)
+- app/linha/estrada/Oculos.tsx (171 linhas)
 - lib/audio-analysis.ts (189 linhas)
