@@ -5,7 +5,7 @@
 // luz e brilho já calculados. Só a bola que girou é repintada, então parada
 // a mesa custa quase nada.
 
-import { L, W, R, SEGS, CACAPAS, TABELA, CANTO, MEIO, CABECEIRA, PE, type Bola } from "./fisica"
+import { L, W, SEGS, CACAPAS, TABELA, CANTO, MEIO, CABECEIRA, PE, type Bola } from "./fisica"
 
 export const CORES: Record<number, string> = {
   1: "#ffc61a", 2: "#2a6bff", 3: "#ff2d3a", 4: "#8a3df0", 5: "#ff7a1a", 6: "#18b45a", 7: "#b0203a", 8: "#121016",

@@ -65,11 +65,6 @@ export const DISTRITOS: Distrito[] = [
   },
 ]
 
-export function distritoEm(fracao: number): Distrito {
-  const f = ((fracao % 1) + 1) % 1
-  return DISTRITOS.find((d) => f >= d.de && f < d.ate) ?? DISTRITOS[0]
-}
-
 export function hexRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16)
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]

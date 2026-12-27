@@ -114,10 +114,6 @@ LUGARES["casa-dbee"] = {
   gente: [],
 }
 
-export function lugar(id: LugarId) {
-  return LUGARES[id]
-}
-
 // a vaga: um trecho da beira da pista, do lado do lugar
 export const VAGA = 18 // m de comprimento
 

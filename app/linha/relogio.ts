@@ -24,7 +24,6 @@ export function turnoDe(h: number): Turno {
 
 // a história (as missões) chama a partir do entardecer e vai até as 4h
 export const horaDaHistoria = (h: number) => h >= 18 || h < 4
-export const ehNoite = (h: number) => h >= 19 || h < 4
 export const ehDia = (h: number) => h >= 8 && h < 18
 
 // o horário de cada lugar

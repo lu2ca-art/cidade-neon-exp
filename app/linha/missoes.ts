@@ -141,10 +141,6 @@ export const MISSOES: Partial<Record<EstacaoId, MissaoDef>> = {
   },
 }
 
-export function missaoDe(id: EstacaoId) {
-  return MISSOES[id]
-}
-
 // sem corrente (03/10): ninguém passa a vez pra ninguém. Às vezes um cita
 // o outro dentro da própria conversa, nunca como regra
 export const GANCHO: Partial<Record<EstacaoId, string>> = {}

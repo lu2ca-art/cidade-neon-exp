@@ -50,8 +50,6 @@ export type MomentoFinal = "captura" | "incubadoras" | "controle" | "palco" | "a
 // (16/11, o dono) o jogo acaba no show: saíram da sequência o gesto, o "andar" até as torres,
 // os focos e o Núcleo fritando ("andar" e "nucleo" ficam no tipo só pelo código antigo)
 export const MOMENTOS: MomentoFinal[] = ["captura", "incubadoras", "controle", "palco", "agua", "chuva", "floresta"]
-/** os momentos de antes do show (a captura e o prédio do Núcleo) */
-export const ANTES_DO_SHOW: MomentoFinal[] = ["captura", "incubadoras", "controle"]
 export const ehMomentoFinal = (x: string | null | undefined): x is MomentoFinal => !!x && (MOMENTOS as string[]).includes(x)
 
 // RASCUNHO: o único texto do final na tela (o dono troca)

@@ -53,16 +53,10 @@ export const INSTRUMENTOS_ANCESTRAIS: Record<InstrumentoId, Instrumento> = {
   handpan: { id: "handpan", artigo: "o", nome: "handpan", origem: "o aço martelado que soa como um sino na mão", missao: "nizzy", timbre: "metal", notas: [147, 220, 262, 294, 330, 392, 440], cor: "#ff2436" },
   kalimba: { id: "kalimba", artigo: "a", nome: "kalimba", origem: "as lamelas de metal na caixa de madeira, tocadas com o polegar", missao: "tony", timbre: "lamela", notas: [523, 587, 659, 784, 880, 1047], cor: "#ff3fb0" },
 }
-export const IDS_INSTRUMENTOS = Object.keys(INSTRUMENTOS_ANCESTRAIS) as InstrumentoId[]
 export const ehInstrumento = (id: string): id is InstrumentoId => id in INSTRUMENTOS_ANCESTRAIS
 
 /** a linha da recompensa: "+ o udu" (T49, 06/11; vai no notch quando a porta abre) */
 export const linhaRecompensa = (id: InstrumentoId) => `+ ${INSTRUMENTOS_ANCESTRAIS[id].artigo} ${INSTRUMENTOS_ANCESTRAIS[id].nome}`
-
-/** o instrumento que a missão dá (null: a dos túneis e a 13ª não dão) */
-export function instrumentoDaMissao(id: MissaoId): Instrumento | null {
-  return Object.values(INSTRUMENTOS_ANCESTRAIS).find((x) => x.missao === id) ?? null
-}
 
 // as peças de som que um timbre usa (o jogo toca ao vivo; o sample da batida
 // desenha as mesmas num OfflineAudioContext: disco/instrumentoAmostra.ts)

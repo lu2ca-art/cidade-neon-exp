@@ -79,7 +79,6 @@ export const MARCOS: Record<MarcoId, { nome: string; feito: (h: HistoriaDisco) =
 
 // ── leitura da tabela ──
 export const numeroDe = (ep: Episodio) => EPISODIOS.indexOf(ep) + 1
-export const episodioPorId = (id: string | null | undefined) => EPISODIOS.find((e) => e.id === id) ?? null
 export const episodioDaMusica = (musica: string) => EPISODIOS.find((e) => e.musica === musica) ?? null
 export const episodioDaMissao = (id: MissaoId) => EPISODIOS.find((e) => e.pecas.some((p) => p.t === "missao" && p.id === id)) ?? null
 export const nomeDaMusica = (ep: Episodio) => PISTAS.find((x) => x.id === ep.musica)?.faixa ?? ep.musica

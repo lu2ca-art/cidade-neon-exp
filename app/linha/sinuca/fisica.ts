@@ -249,13 +249,6 @@ export function passo(m: Mesa, H = PASSO): boolean {
   return true
 }
 
-// roda até tudo parar (ou o limite). Pra simulação: devolve quantos passos
-export function rodar(m: Mesa, max = 60 / H): number {
-  let n = 0
-  while (n < max && passo(m)) n++
-  return n
-}
-
 // a bola cabe aqui? (bola na mão)
 export function cabe(m: Mesa, x: number, y: number, ignorar = 0): boolean {
   if (Math.abs(x) > L / 2 - R || Math.abs(y) > W / 2 - R) return false

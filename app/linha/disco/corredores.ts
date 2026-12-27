@@ -105,5 +105,3 @@ export function registrarRacha(s: Save, r: ResultadoRacha): Save {
     rachas: { ...placar, [r.corredor]: r.venceu ? { ...antes, v: antes.v + 1 } : { ...antes, d: antes.d + 1 } },
   }
 }
-
-export const corredorPorId = (id: string) => CORREDORES.find((c) => c.id === id) ?? null

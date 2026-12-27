@@ -361,5 +361,4 @@ export function batenaTorre(x: number, z: number, folga = 0.6): { x: number; z: 
 // os nomes (RASCUNHO: o dono escolhe)
 export const NOME_SALAO = SALOES.map((s) => s.nome)
 export const NOME_AVENIDA = AVENIDAS.map((a) => a.nome)
-export const COR_AVENIDA = AVENIDAS.map((a) => a.cor)
 export const COR_TORRE = "#9b8cff" // a cor dos TÚNEIS no mapa do subúrbio (T02)

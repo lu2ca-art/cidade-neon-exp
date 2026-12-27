@@ -63,7 +63,6 @@ const R_SOBE = 180
 const R_MIN_CENTRAL = 170
 const NUCLEO = 52 // o prédio da torre
 const RA_CABECA = 240 // (T61b) a torre principal ocupa a cabeça do desenho (era 195; as alças vão até aqui)
-const RA_VIZINHA = 195 // o limite antigo da central, que a torre da ponta colada nela (a 304 m) ainda respeita: ela fica do mesmo tamanho, mais alta (42 m) que as alças da central (30 m)
 const Y_ANEL = 30 // a altura da rotatória da central (todas as linhas chegam nela no mesmo andar)
 const Y_ANEL_PONTA = 42 // a das torres das pontas (mais alta: perto da central, o portão de uma torre não encosta no da outra)
 const RAMO = 50 // m: do eixo do anel até onde a alça vira tronco (e o arco que o ramo come)
@@ -71,8 +70,6 @@ const VAO_ANEL = 22 // m de anel livre, no mínimo, entre a chegada de uma linha
 const VAO_CENTRAL = 30 // (T61b) o mesmo na central (mais folga: o anel é maior)
 export const V_TORRE = 26 // m/s na torre (~95 km/h): a rotatória é de passear
 // as torres das pontas (LU2CA 19/10): cada uma junta 3 linhas pelo fim
-const R_PONTA = 66
-const RA_PONTA = 118 // até onde a torre da ponta ocupa (as linhas chegam nessa borda)
 const RAMO_PONTA = 36
 // (19/11, o vinil) a torre da ponta recebe 6 alças (as 2 pontas de cada volta)
 const R_VINIL = 100
@@ -195,7 +192,6 @@ function gota(c: THREE.Vector2, f: THREE.Vector2, R = R_BALAO, D = D_BALAO) {
   for (let q = 12; q >= 0; q--) { const k = q / 12, e = (1 - Math.cos(Math.PI * k)) / 2; pts.push(em(D * k, -R * e)) }
   return pts
 }
-const L_GOTA = comprimento(gota(new THREE.Vector2(), new THREE.Vector2(0, 1)))
 
 // um "fio" é tudo que tem altura a decidir: as pistas (ondas próprias) e as
 // alças das torres (presas nas duas pontas: a espiral e o começo/fim da pista)
@@ -510,7 +506,7 @@ export const ALONGA: Record<string, number> = { Nectar: 2.446, "Sexta-Feira": 1.
 export type AjusteDisco = { escala?: number[]; alonga?: Record<string, number> }
 // do fim de cada ponta até onde o alongamento entra por inteiro (a parte dentro
 // da torre e o portão ficam como no desenho)
-const PRESO_CENTRAL = RA_CABECA + 40, PRESO_PONTA = RA_PONTA + 40, RAMPA_ALONGA = 260
+const RAMPA_ALONGA = 260
 function crescer(c: THREE.Vector2[], s: number, a: number, presoIni: number, presoFim: number) {
   const p = c.map((q) => q.clone().multiplyScalar(s))
   if (a === 1 || p.length < 3) return p

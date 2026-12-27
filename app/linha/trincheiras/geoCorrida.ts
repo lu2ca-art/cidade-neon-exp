@@ -10,7 +10,6 @@ import { AVENIDAS, CURVA, LEITO, SALOES, SUBIDA_MAX, TETO, type P2 } from "./map
 // a altura de verdade da parede curva a "e" metros do leito (sem o limite)
 const alturaParede = (e: number) => (e <= 0 ? 0 : CURVA - Math.sqrt(Math.max(0, CURVA * CURVA - e * e)))
 export const TRILHO_E = SUBIDA_MAX - 0.05
-export const TRILHO_Y = alturaParede(TRILHO_E)
 
 // ── o portão (23/12, o dono: "uma pista limpa"): nada pintado atravessando o chão;
 // só duas luzes discretas em pé na parede, uma de cada lado (o portão segue

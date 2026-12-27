@@ -79,10 +79,6 @@ export function montarLinha9(M: MundoDisco): Linha9 {
       por(x, y, z)
     }
   }
-  const pontoDe = (via: number, inverte: boolean) => {
-    const v = M.vias[via], i = inverte ? v.n - 1 : 0
-    return { x: v.px[i], y: v.py[i] + C.altura, z: v.pz[i] }
-  }
   // (19/11, o disco de vinil) as pistas viraram voltas em torno da cratera: a linha não anda
   // mais por cima delas. É uma estrela: da central, uma reta alta até cada torre da ponta
   // (por cima de todas as faixas), a volta em torno dela e a reta de volta, paralela

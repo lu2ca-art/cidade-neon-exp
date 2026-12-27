@@ -38,7 +38,6 @@ export const ESCADA_SHOWS: Degrau[] = [
 ]
 
 export const degrau = (id: DegrauId): Degrau => ESCADA_SHOWS.find((d) => d.id === id)!
-export const alturaNaEscada = (id: DegrauId) => ESCADA_SHOWS.findIndex((d) => d.id === id)
 
 // o show nos túneis: o id no save (hist.show) é "tuneis:<faixa>"
 export const showDosTuneis = (faixa: string) => `tuneis:${faixa}`

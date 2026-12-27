@@ -42,7 +42,6 @@ export interface FaixaContinua {
 
 // as faixas cuja completa já tocou inteira nesta sessão (a página aberta)
 const ouvidas = new Set<string>()
-export const completaJaTocou = (id: string) => ouvidas.has(id)
 // (dbee-sugere) quem quer saber quando uma completa tocou inteira (a D-Bee lembra no save)
 const ouvintesCompleta = new Set<(id: string) => void>()
 export const aoOuvirCompleta = (f: (id: string) => void) => { ouvintesCompleta.add(f); return () => { ouvintesCompleta.delete(f) } }
@@ -75,9 +74,3 @@ export function definirFaixaRua(id: string | null) {
 }
 export const ouvirFaixaRua = (f: () => void) => { ouvintesRua.add(f); return () => { ouvintesRua.delete(f) } }
 export const lerFaixaRua = () => faixaRua
-
-/** entrou na pista: a rua é instrumental (bíblia §3). A completa só pro álbum e
- *  pra faixa sem instrumental que ainda não tocou (a regra de antes dela) */
-export function comecaPelaCompleta(f: FaixaContinua): boolean {
-  return albumComprado() || (f.semInst && !completaJaTocou(f.id))
-}

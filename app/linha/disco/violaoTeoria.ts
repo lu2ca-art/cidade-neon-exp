@@ -2,7 +2,6 @@
 // feature/game/t08-violao (violao-teoria.ts) pra o violão do mundo (disco/Violao.tsx).
 export const NOMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 export const AFINACAO = [40, 45, 50, 55, 59, 64] // E A D G B E (MIDI), grave → agudo
-export const CASAS = 12
 export const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
 
 export type Q = "" | "m" | "7" | "°"
@@ -54,5 +53,3 @@ export const CADENCIAS_MENOR: { nome: string; dica: string; graus: string[] }[] 
   { nome: "i – VII – VI – V", dica: "andaluza: desce até o flamenco", graus: ["i", "VII", "VI", "V"] },
   { nome: "i – VI – VII – i", dica: "a do rap e do trap melancólico", graus: ["i", "VI", "VII", "i"] },
 ]
-export const COMUNS: Acorde[] = [{ r: 0, q: "" }, { r: 2, q: "" }, { r: 4, q: "" }, { r: 5, q: "" }, { r: 7, q: "" }, { r: 9, q: "" }, { r: 9, q: "m" }, { r: 2, q: "m" }, { r: 4, q: "m" }]
-

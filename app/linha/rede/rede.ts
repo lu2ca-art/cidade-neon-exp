@@ -5,7 +5,7 @@
 // RETORNOS pra voltar sem dar a volta no mapa. Você marca o destino e a rota
 // (o caminho mais curto) leva até lá — não tem bifurcação pra escolher.
 
-import { ESCALA, altura, bairro, costa, type Bairro } from "./terreno"
+import { ESCALA, bairro, costa, type Bairro } from "./terreno"
 
 export type TipoVia = "expressa" | "avenida" | "orla" | "principal" | "rua" | "beco" | "tunel" | "serpentina" | "terra" | "rampa"
 type P2 = [number, number]
@@ -210,5 +210,3 @@ export function rota(r: Rede, de: number, ate: number): { arestas: number[]; nos
   for (let v = ate; v !== de; v = ant[v]) { arestas.unshift(pela[v]); nos.unshift(ant[v]); m += r.arestas[pela[v]].m }
   return { arestas, nos, seg: dist[ate], m }
 }
-
-export const alturaM = (x: number, y: number) => altura(x, y) * 0.5 // metros, achatada pro jogo

@@ -42,7 +42,6 @@ export function motoLiberada(h: Pick<HistoriaDisco, "fase" | "portas"> | null | 
 }
 
 export const permitido = (z: Zona, m: Modo) => ZONA_VEICULOS[z].includes(m)
-export const motorizado = (m: Modo) => m === "kombi" || m === "carro" || m === "moto"
 
 // a borda do subúrbio: entra no raio dele; só sai uns metros depois (pra não
 // ficar trocando em cima da linha)

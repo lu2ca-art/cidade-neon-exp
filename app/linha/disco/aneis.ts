@@ -44,11 +44,6 @@ function montar(id: MissaoId): LugaresMissao {
 /** A TABELA ÚNICA missão → lugares do chão (principal + extra) */
 export const LUGARES_DA_MISSAO = Object.fromEntries(IDS13.map((id) => [id, montar(id)])) as Record<MissaoId, LugaresMissao>
 
-/** de que missão é o lugar (o primeiro dono na tabela; null = de nenhuma) */
-export function missaoDoLugar(id: LugarChao): MissaoId | null {
-  return IDS13.find((m) => LUGARES_DA_MISSAO[m].principal === id || LUGARES_DA_MISSAO[m].extra === id) ?? null
-}
-
 /** o anel deste lugar está ligado agora? (missao = a ativa; alvo = o alvo do chão da história) */
 export function anelLigado(id: LugarChao, missao: MissaoId | null | undefined, alvo: LugarChao | null | undefined): boolean {
   if (alvo && id === alvo) return true
