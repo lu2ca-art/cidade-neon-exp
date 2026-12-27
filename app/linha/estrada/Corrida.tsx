@@ -40,7 +40,7 @@ import { CARROS_CIDADE, carrosSobrando, contaCarros } from "../disco/carrosCidad
 import { FloresAsfalto } from "./FloresAsfalto"
 import { POR_VEZ, guardarFlores, levaDe, lerFlores, type FlorAsfalto } from "./floresDaRua"
 import { geoRelevoRede, montarMundoRede, type MundoRede } from "./mundoRede"
-import { NA_MARGEM, V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as naEspiralParte, naTorre, naTorreDaPonta, type AnelDisco, type MundoDisco, type SinaisEspiral } from "./mundoDisco"
+import { NA_MARGEM, V_TORRE, chegadaNaTorre, geoChaoDisco, montarMundoDisco, naEspiral as naEspiralParte, naTorreDaPonta, type AnelDisco, type MundoDisco, type SinaisEspiral } from "./mundoDisco"
 import { ANEL_CFG, linhasNoAnel } from "./anel"
 import { irTorreAgora, limparIrTorre } from "../parteTeste"
 import { TorreCentral } from "./Torre"
@@ -114,13 +114,13 @@ import { qualMapa } from "./qualMapa"
 import { avisarRadio, notch, HoloAjuda, HoloAjustes, HoloAnel, type AnelApi, HoloApps, HoloClima, HoloDestaque, HoloFeira, HoloIcones, HoloIlha, HoloLetreiro, HoloSom, INFO, useNexoTutorial, type ChecklistHolo, type Clima, type NexoAgora } from "./Holo"
 import type { AppId } from "../os"
 import { faixaContinua } from "../disco/pistasLiberadas"
-import { PISTAS, faixaDaPista, velocidade as velPista, type Pista as PistaFaixa } from "./pistas"
+import { PISTAS, velocidade as velPista, type Pista as PistaFaixa } from "./pistas"
 import { calcularRota } from "./rota"
 import { astros, ceuNaHora } from "../ceu"
 import { Cabine, OLHO } from "./Cabine"
 import { ACENDE, DRONE, DRONE_CFG, HoloDrone, arrastarDrone, cameraDrone, centrarDrone, droneMovido, ligarDrone, mostrarDrone, zoomDrone } from "./Drone"
 import { RotaPista } from "./RotaPista"
-import { Manifestos } from "./manifestos/Manifestos"
+import { tardio } from "../tardio"
 import { CHUVA_MANIFESTO, horaDoCeu } from "./manifestos/ceu"
 // a rua CHUVA conta como chuva (vidro, holo) a partir daqui (a garoa do começo é 0,3)
 const CHUVA_RUA_MIN = 0.25
@@ -155,18 +155,18 @@ import { Mapa, type IconeMapa, type Marca } from "./Mapa"
 import { PARQUE_CONF, Parque, areaDoParque, novoPasseio, pertoDoParque, type PasseioParque } from "./Parque"
 import { CAM_LINHA9, Linha9Fora, ViagemLinha9, ViagemNaLinha9, tremEm } from "./Linha9"
 import { GRIND, HASTE_GEO, NOME_GRIND, direitaGrind, esperarGrind, formaHaste, novoGrind, passoGrind, tentarEncaixe, trilhosDe, velSaida } from "./grind"
-import { CONFIG_LINHA9, destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
+import { destinoDe, estacoesPerto, linha9De, nomeDaParada, novoPonto, paradaMaisPerto, pontoLinha9, trilhoEntre } from "./trilho9"
 import type { MetroFugaProps } from "../disco/MetroFuga"
 import type { CancaoViolao } from "../metro/Metro"
 import dynamic from "next/dynamic"
 import { Prova } from "../provas"
-import { ESTACOES, dataCurta, estacao as getEstacao, lancada, missao, type EstacaoId } from "../data"
+import { ESTACOES, estacao as getEstacao, missao, type EstacaoId } from "../data"
 import { VOZES } from "../roteiros"
-import { VINIS, FREQUENCIAS, freqsLiberadas, proximaFreq, type FreqId, type Frequencia } from "../radio"
+import { VINIS, FREQUENCIAS, freqsLiberadas, proximaFreq, type FreqId } from "../radio"
 import { TODAS_FAIXAS, ehDoLugar, proxima } from "../programa"
 import type { Save } from "../estado"
 import { radioPega, type MemoriaRadio } from "../disco/sons"
-import { definirZonaSom, zonaDoSom, zonaSomAgora } from "../disco/radioAntiga"
+import { definirZonaSom, zonaDoSom } from "../disco/radioAntiga"
 import { ESTACOES_RADIO, estacaoDaFreq, pedirFaixaDaRua, radioFreq, registrarTocador } from "../disco/radios"
 import { chiadoCamera, chiadoCurto, disco, estatica, fonteSom, gota, nomeDoTom, player, tomDaMusica, vento, voz, type Fonte, pistaSom, somCena, disco as discoPainel } from "../som"
 import { MARCHAS, montarMotor, montarPatins, tremor, vib } from "../som-carro"
@@ -682,7 +682,6 @@ const MAPA_2D = typeof window !== "undefined" && /[?&]mapa2d/.test(location.sear
 const testeDpr = (() => { if (typeof window === "undefined" || !/[?&]medir/.test(location.search)) return null; const v = Number(new URLSearchParams(location.search).get("dpr")); return v > 0 ? v : null })()
 
 const freqDe = (id: FreqId) => FREQUENCIAS.find((f) => f.id === id)!
-const fqCor = (id: FreqId) => freqDe(id).cor
 const lugarDe = (d: FreqId) => territorio(d).lugar
 const praDe = (d: FreqId) => territorio(d).pra
 // saída aberta = rádio do destino já destravada
@@ -702,6 +701,8 @@ const MapaNovo = dynamic(() => import("../disco/MapaNovo").then((m) => m.MapaNov
 // (23/12, o dono) o mapa em foco (o menuzinho dos lugares) e a propaganda de quem está chegando
 const MapaFoco = dynamic(() => import("../disco/MapaFoco").then((m) => m.MapaFoco), { ssr: false })
 const Propaganda = dynamic(() => import("../disco/Propaganda").then((m) => m.Propaganda), { ssr: false })
+// (27/12) as camadas das ruas-manifesto (43 KB) baixam assim que a estrada monta, fora do pacote dela
+const Manifestos = tardio(() => import("./manifestos/Manifestos").then((m) => m.Manifestos))
 type Viagem9 = { h: ViagemLinha9; dest: number | null; rotulo: string; fuga: Pick<MetroFugaProps, "historia" | "onPasso" | "onSair"> | null }
 const PERTO_9: number[] = []
 
@@ -1063,7 +1064,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   // a Kombi desligada: no lugar da ré, "dar partida"
   const [desligada, setDesligada] = useState(false)
   // (21/10) a Kombi indo sozinha pra missão (o aviso pequeno no canto)
-  const [piloto, setPiloto] = useState(false)
   const viajar = () => {
     const j = jogo.current
     if (!marca || aneis.viagens <= 0 || (aberturaRef.current.ativa && !("disco" in M)) || j.chegando) return false
@@ -1371,7 +1371,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const [guia, setGuia] = useState<ItemGuia[]>([])
   const guiaChave = useRef("")
   const guiaEls = useRef(new Map<string, HTMLElement>())
-  const mapaCarro = useRef<SVGCircleElement>(null)
   const hudTom = useRef<HTMLElement>(null)
 
   // falas em FILA: a ilha mostra uma de cada vez
@@ -1389,7 +1388,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const radioBtn = useRef<HTMLButtonElement>(null)
   // passando por uma estação: o nome dela aparece no cartão da rádio
   const [passando, setPassando] = useState<{ id: EstacaoId; t: number } | null>(null)
-  const [travou, setTravou] = useState<Frequencia | null>(null)
   const [freq, setFreq] = useState<FreqId>(() => {
     // (rádios, 05/11) no disco a estação é uma só pro jogo inteiro (disco/radios.ts)
     if ("disco" in M) return radioFreq.get()
@@ -1427,8 +1425,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     if (!discoM || !nome) return null
     return discoM.vias.map((_, vi) => { const f = discoM.info[vi]; return !!f && f.pista >= 0 && discoM.pistas[f.pista].nome === nome })
   }, [discoM, pistaFoco])
-  // (disco) na torre (as espirais): o óculos não precisa do painel de missão
-  const naCentral = !!discoM && (naTorre(discoM.info[viaAtual]) || naTorreDaPonta(discoM.info[viaAtual]))
   const pontaElevador = discoM && naTorreDaPonta(discoM.info[viaAtual]) ? discoM.info[viaAtual].torre : 0
   // a próxima saída da rotatória (no fim do trecho onde a Kombi está)
   const placaEspiral = (() => {
@@ -1741,10 +1737,8 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   }, [])
   const [portal, setPortal] = useState<{ id: EstacaoId; t: number } | null>(null)
   const [bairro, setBairro] = useState<{ id: FreqId; t: number } | null>(null)
-  const [painel, setPainel] = useState(false)
   const [chegou, setChegou] = useState<Stats | null>(null)
   const [dica, setDica] = useState(true)
-  const [prox, setProx] = useState(() => proximaFreq(save.sinal))
   const [nLib, setNLib] = useState(() => freqsLiberadas(save.sinal).length)
   const sinalRef = useRef(save.sinal)
   const freqRef = useRef(freq)
@@ -2528,36 +2522,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
   const flashEl = useRef<HTMLDivElement>(null)
   const hudFreq = useRef<HTMLSpanElement>(null)
 
-  // minimapa: a cidade inteira vista de cima
-  // minimapa: SÓ a estrada em que você está (as placas guiam o resto)
-  const minimapa = useMemo(() => {
-    const proj = M.vias.map((v) => {
-      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
-      for (let i = 0; i < v.n; i += 4) {
-        minX = Math.min(minX, v.px[i]); maxX = Math.max(maxX, v.px[i])
-        minZ = Math.min(minZ, v.pz[i]); maxZ = Math.max(maxZ, v.pz[i])
-      }
-      const esc = Math.min(150 / Math.max(1, maxX - minX), 54 / Math.max(1, maxZ - minZ))
-      const ox = 80 - ((maxX - minX) * esc) / 2
-      const oz = 30 - ((maxZ - minZ) * esc) / 2
-      const P = (i: number): [number, number] => [ox + (v.px[i] - minX) * esc, oz + (v.pz[i] - minZ) * esc]
-      let d = ""
-      for (let i = 0; i < v.n; i += 6) {
-        const [x, y] = P(i)
-        d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`
-      }
-      const [x, y] = P(v.fechada ? 0 : v.n - 1)
-      d += `L${x.toFixed(1)} ${y.toFixed(1)}`
-      return { d, P, cor: distritoDe(v.t).luz[0] }
-    })
-    return {
-      proj,
-      ponto: (vi: number, u: number) => {
-        const v = M.vias[vi]
-        return proj[vi].P(Math.max(0, Math.min(v.n - 1, Math.floor(u / PASSO))))
-      },
-    }
-  }, [M])
 
   const onVagaRef = useRef(onVaga)
   useEffect(() => { onVagaRef.current = onVaga }, [onVaga])
@@ -2600,13 +2564,10 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           jogo.current.flash = 1
           confeteRef.current?.(p.cor, 160)
           vib([30, 40, 30, 40, 120])
-          setTravou(p)
           setNLib(freqsLiberadas(sinalRef.current).length)
-          setTimeout(() => setTravou(null), 4200)
           if (!introRef.current) setTimeout(() => falar("D-Bee", `vc achou a ${p.freq}. o Raztro odeia essa`), 1800)
         }
         onSinal(sinalRef.current)
-        setProx(proximaFreq(sinalRef.current))
       },
       via: (i) => {
         const v = M.vias[i]
@@ -2718,7 +2679,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
         gota(getEstacao(id).n + 1)
       },
       chegou: () => setChegou({ ...jogo.current.st, tempo: jogo.current.tempo }),
-      piloto: (on) => setPiloto(on),
+      piloto: () => {},
       pilotoBotao: (on) => setInfinito(on),
       volta: (t) => {
         falar("Notti", `volta em ${t.toFixed(1)}s!!`)
@@ -3134,7 +3095,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     chiadoCurto(); setFreq(id); freqRef.current = id; fonteSom.set("radio"); semSinalAviso(); setTimeout(() => tocarProxima(id), 0)
   }
   const V = M.vias[viaAtual]
-  const lugarAqui = V.tipo === "circuito" ? territorio(V.t).lugar : `indo ${praDe(V.t)}`
   const dest = destino ? getEstacao(destino) : null
   const portalE = portal ? getEstacao(portal.id) : null
   const portalMissao = portalE ? missao(portalE, nivel) : null
@@ -3149,7 +3109,6 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
     const t = setTimeout(() => setPassando(null), 3200)
     return () => clearTimeout(t)
   }, [passando])
-  const bairroF = bairro ? freqDe(bairro.id) : null
 
   useEffect(() => {
     if (!portal) return
