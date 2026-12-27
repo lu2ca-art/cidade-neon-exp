@@ -1,7 +1,7 @@
-# PRO-VIGIA · atualizado em 2026-12-27T13:28:02.913Z
+# PRO-VIGIA · atualizado em 2026-12-27T13:38:07.848Z
 
-TRABALHANDO em `2026-12-27-0500-rodada-da-noite` desde 27/12 09:57 (30 min).
-1 na fila: 2026-12-27-0500-rodada-da-noite (contando esta). carga 2,43 · 24Gi livres.
+TRABALHANDO em `2026-12-27-0500-rodada-da-noite` desde 27/12 09:57 (40 min).
+1 na fila: 2026-12-27-0500-rodada-da-noite (contando esta). carga 2,08 · 24Gi livres.
 
 O andamento (as últimas linhas):
 10:03 achado: missoes-pessoas:118 (Tony Gordo) falhou, não estava na lista do AIR
