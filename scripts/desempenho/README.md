@@ -29,3 +29,19 @@ assentar (0,875–1,125); `liso.mjs` velMedia 55,6. Relatório:
 
 Referência antiga (19/10): média 12–13 ms, p50 ~9 ms, p95 ~31 ms, densidade
 assenta em 0,75; mapa velho 5 ms, densidade 1,25–1,375.
+
+
+## As ferramentas de 27/12
+
+| script | responde |
+|---|---|
+| `cidade.mjs` | ficou mais rápido? (dirigindo, sem vsync; alternar as versões, 5 duplas) |
+| `onde.mjs <parte>` | qual peça pesa neste lugar? (desliga uma de cada vez) |
+| `andando.mjs <parte>` | piora com o tempo? (uma linha a cada 5 s) |
+| `sondas/trancos.mjs` | qual shader compila no meio da corrida, e de quem é |
+| `sondas/dentro.mjs` | o que roda dentro de cada tranco |
+| `congelados.mjs <partes>` | alguma peça parada ficou no lugar errado? |
+| `prova-chao.mjs` | o chão saiu igual, ponto a ponto? |
+
+**Antes de acreditar num número, olhe o calor:** `pmset -g therm`. Com `CPU_Speed_Limit` abaixo de 100 a máquina está
+mais lenta; em 27/12 o PRO a 33 fez os túneis parecerem 14 vezes mais pesados do que são. E uma medição por vez.
