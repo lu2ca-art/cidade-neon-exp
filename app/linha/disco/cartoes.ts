@@ -14,7 +14,7 @@ import type { PistaId } from "../estrada/pistas"
 import type { HistoriaDisco, LugarChao } from "./historia"
 import type { LugarId } from "../lugares"
 import { EPISODIOS, MARCOS, episodioFeito, episodiosAbertos, etapaAgora, nomeDaMusica, numeroDe, pecaDoEpFeita, quemAbre, type Episodio } from "./episodios"
-import { MISSOES13, PORTAS, feita13, ordemDe, pecaFeita, type MissaoId } from "./portas"
+import { MISSOES13, PORTAS, feita13, ordemDe, pecaFeita, type MissaoId, abreDe, musicaNosPalcos } from "./portas"
 import { INSTRUMENTOS_ANCESTRAIS } from "./instrumentos"
 import { ENTREGA_CFG, ENTREGAVEIS, podeEntregar } from "./entrega"
 
@@ -89,12 +89,12 @@ export function cartaoDe(h: HistoriaDisco, ep: Episodio): Cartao {
     if (p.t === "marco") { joga.push({ texto: MARCOS[p.id].nome, feito: MARCOS[p.id].feito(h), tipo: "joga" }); continue }
     const m = MISSOES13[p.id], mf = feita13(h, p.id)
     for (const qual of ordemDe(p.id)) joga.push({ texto: m[qual].nome, feito: mf || pecaFeita(h, p.id, qual), tipo: "joga" })
-    for (const a of m.abre) libera.push({ texto: PORTAS[a].nome, feito: mf, tipo: "libera" })
+    for (const a of abreDe(p.id)) libera.push({ texto: PORTAS[a].nome, feito: mf, tipo: "libera" })
     const ins = m.recompensa.instrumento
     if (ins) libera.push({ texto: `${INSTRUMENTOS_ANCESTRAIS[ins].nome}, instrumento ancestral`, feito: mf, tipo: "libera" })
     if (!proxima && !pecaDoEpFeita(h, p)) proxima = p.id
   }
-  libera.push({ texto: `${nomeDaMusica(ep)} no Guitar Driver e no MP3`, feito, tipo: "libera" })
+  libera.push({ texto: `${nomeDaMusica(ep)} ${musicaNosPalcos(ep.musica) ? "no B4TIDA" : "no Guitar Driver e no B4TIDA"}`, feito, tipo: "libera" })
   return {
     ep, n: numeroDe(ep), quem: ep.quem, cor: ep.cor, musica: nomeDaMusica(ep), texto: CARTOES[ep.id],
     estado: feito ? "feito" : aberto ? "aberto" : "trancado",

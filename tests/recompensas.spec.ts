@@ -34,15 +34,16 @@ test("a porta paga tudo: a grana, a faixa nos palcos e a referência no B4TIDA",
   }
 })
 
-test("a recompensa paga uma vez só e o episódio da Ella libera a ONTEM", () => {
-  // (86b15d0, 08/11) quem libera a música é o EPISÓDIO (a da Ella é a "ontem", ep. 6), não mais a faixa da recompensa
+test("a recompensa paga uma vez só; a música do episódio vai pro B4TIDA e, a CHUVA, também pros palcos", () => {
+  // (24/12, o dono: nada trancado) nos palcos tudo toca desde o começo, menos a CHUVA (o último show)
   const bar = palcoPorId("bar")!
   const ontem = (s: ReturnType<typeof naCarreira>) => menuDo(historiaDe(s), bar).find((m) => m.faixa === "ontem")!.livre
   const antes = naCarreira()
-  expect(ontem(antes)).toBe(false)
+  expect(ontem(antes)).toBe(true)
   const a = aplicarRecompensa(antes, "ella")
   expect(a.save.agua).toBe(10 + PAGA.missao.ella)
   expect(ontem(a.save)).toBe(true)
+  expect(a.recompensa).toMatchObject({ guitar: null, batida: { faixa: "ontem" } })
   const b = aplicarRecompensa(a.save, "ella")
   expect(b.recompensa).toBeNull()
   expect(b.save).toBe(a.save)

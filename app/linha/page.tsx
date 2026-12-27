@@ -1396,7 +1396,7 @@ export default function LinhaPage() {
   // a música da missão fica (o "ouvir até o fim", pequeno, no canto)
   const mostrarLiberou = (r: Recompensa13, novas: string[]) => {
     brilhar([r.missao, ...novas], r.cor)
-    const nomes = [...r.abriu.filter((a) => !a.emBreve).map((a) => a.nome), ...(r.guitar ? [`${r.guitar.nome} no Guitar Driver`] : [])]
+    const nomes = [...r.abriu.filter((a) => !a.emBreve).map((a) => a.nome), ...(r.guitar ? [`${r.guitar.nome} no Guitar Driver`] : r.batida ? [`${r.batida.nome} no B4TIDA`] : [])]
     vib([20, 40, 20])
     notch(nomes.length ? `abriu · ${nomes[0]}${nomes.length > 1 ? ` +${nomes.length - 1}` : ""}` : `✓ ${r.quem}`, r.cor)
     if (r.neon > 0) setTimeout(() => notch(`+${r.neon} Água$`, r.cor), 400)

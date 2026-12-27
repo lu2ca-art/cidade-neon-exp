@@ -42,17 +42,20 @@ const m = (id: MissaoId): PecaEp => ({ t: "missao", id })
 const k = (id: MarcoId): PecaEp => ({ t: "marco", id })
 
 // ═══ A TABELA DA SEQUÊNCIA ═══
+// (24/12, o dono) O JOGO É ABERTO, NADA TRANCADO: "ordem livre: bar 1º, CHUVA última". O bar
+// (etapa 1) é o começo; os 7 do meio têm a mesma etapa: a pessoa começa por onde quiser e ouve o
+// disco na ordem dela; a CHUVA (etapa 3) junta todo mundo no fim. O número do episódio é só o
+// nome dele (a ordem do álbum), não a fila
 export const EPISODIOS: Episodio[] = [
   { id: "nectar", musica: "nectar", quem: "D-Bee", cor: "#3d7bff", etapa: 1, pecas: [m("dbee"), k("copos"), k("mubarak"), k("show-nectar")] },
   { id: "dopamina", musica: "dopamina", quem: "Mubarak", cor: "#ffc857", etapa: 2, pecas: [m("oficina")] }, // (23/12, o dono) sai o fliperama: o ep. 2 é a oficina, o lugar dos vícios
-  { id: "copo", musica: "copo", quem: "Alohan", cor: "#ff6a35", etapa: 3, pecas: [m("quadra")] },
-  // 4 e 5: a mesma etapa, a pessoa escolhe a ordem
-  { id: "ojala", musica: "ojala", quem: "Nizzy", cor: "#ff2436", etapa: 4, pecas: [m("mubarak")] },
-  { id: "swav", musica: "swav", quem: "Tony Gordo", cor: "#ff3fb0", etapa: 4, pecas: [m("tony")] },
-  { id: "sexta", musica: "sexta", quem: "Drew", cor: "#6d7bff", etapa: 5, pecas: [m("drew"), m("tuneis")] },
-  { id: "ontem", musica: "ontem", quem: "Ella", cor: "#4fc3ff", etapa: 6, pecas: [m("ella")] },
-  { id: "rollercoaster", musica: "rollercoaster", quem: "Notti", cor: "#5dffa0", etapa: 7, pecas: [m("nizzy")] },
-  { id: "chuva", musica: "chuva", quem: "LU2CA", cor: "#e0ff4f", etapa: 8, pecas: [k("perseguicao"), k("fuga"), m("lu2ca")] },
+  { id: "copo", musica: "copo", quem: "Alohan", cor: "#ff6a35", etapa: 2, pecas: [m("quadra")] },
+  { id: "ojala", musica: "ojala", quem: "Nizzy", cor: "#ff2436", etapa: 2, pecas: [m("mubarak")] },
+  { id: "swav", musica: "swav", quem: "Tony Gordo", cor: "#ff3fb0", etapa: 2, pecas: [m("tony")] },
+  { id: "sexta", musica: "sexta", quem: "Drew", cor: "#6d7bff", etapa: 2, pecas: [m("drew"), m("tuneis")] },
+  { id: "ontem", musica: "ontem", quem: "Ella", cor: "#4fc3ff", etapa: 2, pecas: [m("ella")] },
+  { id: "rollercoaster", musica: "rollercoaster", quem: "Notti", cor: "#5dffa0", etapa: 2, pecas: [m("nizzy")] },
+  { id: "chuva", musica: "chuva", quem: "LU2CA", cor: "#e0ff4f", etapa: 3, pecas: [k("perseguicao"), k("fuga"), m("lu2ca")] },
 ]
 
 /** as missões que ficam fora da sequência: livres no jogo, sem contar nos episódios */

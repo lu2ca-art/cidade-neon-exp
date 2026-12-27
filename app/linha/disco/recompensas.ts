@@ -22,7 +22,7 @@ import { PISTAS } from "../estrada/pistas"
 import type { EstacaoId } from "../data"
 import { comHistoria, historiaDe } from "./historia"
 import { EPISODIOS, episodioFeito, nomeDaMusica } from "./episodios"
-import { MISSOES13, abrirPorta, feita13, recompensaDe, sincronizar, type MissaoId, type Recompensa13 } from "./portas"
+import { MISSOES13, abrirPorta, feita13, musicaNosPalcos, recompensaDe, sincronizar, type MissaoId, type Recompensa13 } from "./portas"
 
 /** a porta abriu: devolve o save com TUDO que a missão dá, e o que mostrar na tela. Duas vezes não paga duas vezes */
 export function aplicarRecompensa(s: Save, id: MissaoId, emCarreira = historiaDe(s).fase === "carreira"): { save: Save; recompensa: Recompensa13 | null } {
@@ -39,7 +39,8 @@ export function aplicarRecompensa(s: Save, id: MissaoId, emCarreira = historiaDe
   // (08/11) fechou o episódio: a música dele abre no Guitar Driver e no MP3 (a tabela: disco/episodios.ts)
   const antes = historiaDe(s), depois = historiaDe(save)
   const ep = EPISODIOS.find((e) => !episodioFeito(antes, e) && episodioFeito(depois, e))
-  if (ep) r.guitar = r.batida = { faixa: ep.musica, nome: nomeDaMusica(ep) }
+  // (24/12) nos palcos ela já tocava desde o começo (menos a CHUVA): aí o que abre é a referência no B4TIDA
+  if (ep) { r.batida = { faixa: ep.musica, nome: nomeDaMusica(ep) }; if (!musicaNosPalcos(ep.musica)) r.guitar = { faixa: ep.musica, nome: nomeDaMusica(ep) } }
   return { save, recompensa: r }
 }
 

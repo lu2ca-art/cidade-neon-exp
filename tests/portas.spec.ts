@@ -5,6 +5,7 @@ import {
   CONFIG13, IDS13, MISSOES13, abrirPorta, alvo13, checklist13, concluir, contarEvento, disponiveis, feita13, musicasDoGuitar,
   kombiNoConserto, normalizarMissao, passoAgora, recompensaDe, sincronizar, trancado,
 } from "../app/linha/disco/portas"
+import { cidadeLiberada } from "../app/linha/disco/cidadeLiberada"
 
 // (T02) o modelo das 13 missões, sem navegador: arte → jogo → a porta → a recompensa,
 // a peça "em breve" que não trava, a feira e as músicas do Guitar Driver
@@ -33,8 +34,8 @@ test("arte e jogo na ordem da missão → porta, com a peça em breve pulando", 
   expect(passoAgora(h, "drew")).toBe("arte")
   h = concluir(h, "drew", "arte")
   expect(passoAgora(h, "drew")).toBe("porta")
-  // (09/11) o ginásio é do ep. 3 (o Alohan); a porta do Drew não abre lugar
-  expect(trancado(h, "ginasio")).toBe("abre no ep. 3 · Copo Americano (Alohan)")
+  // (24/12, o dono) nada trancado: o ginásio está aberto sem a missão do Alohan; a porta do Drew não abre lugar
+  expect(trancado(h, "ginasio")).toBeNull()
   expect(MISSOES13.drew.abre).toEqual([])
   h = abrirPorta(h, "drew")
   expect(feita13(h, "drew")).toBe(true)
@@ -86,13 +87,22 @@ test("(T22) a casa da Ella: o jogo e a arte na casa dela, depois a porta; (soNoT
 test("(T25) o Tony: o jogo antes da arte; (T24) o parque abre pra missão da Nizzy", () => {
   let h: HistoriaDisco = { ...CARREIRA, missao: "tony" }
   expect(passoAgora(h, "tony")).toBe("jogo")
-  expect(checklist13(h, "tony").map((x) => x.nome.split(" · ")[0])).toEqual(["o jogo", "a arte", "a porta"])
+  expect(checklist13(h, "tony").map((x) => x.nome.split(" · ")[0])).toEqual(["o jogo", "a arte", "a recompensa"]) // (24/12) os canteiros já estão abertos: a missão não promete abrir
   h = concluir(h, "tony", "jogo")
   expect(passoAgora(h, "tony")).toBe("arte")
-  expect(trancado(CARREIRA, "parque")).toBe("abre no ep. 8 · Rollercoaster (Notti)") // (08/11) a tranca diz o episódio
-  expect(trancado({ ...CARREIRA, missao: "nizzy" }, "parque")).toBeNull()
-  expect(trancado({ fase: "livre", holo: true }, "loja-discos")).toBeNull()
-  expect(trancado(CARREIRA, "loja-discos")).toBe("abre no ep. 4 · Ojalá (Nizzy)")
+  // (24/12, o dono: "não quero nada trancado") nenhum lugar tem cadeado, em nenhuma fase
+  expect(CONFIG13.trancar).toEqual([])
+  for (const id of IDS13) for (const porta of MISSOES13[id].abre) expect(trancado(CARREIRA, porta)).toBeNull()
+  // a peça do cadeado continua funcionando, se um dia o dono quiser um: ela diz o episódio que abre
+  const antes = [...CONFIG13.trancar]
+  try {
+    CONFIG13.trancar.push("parque", "loja-discos")
+    expect(trancado(CARREIRA, "parque")).toBe("abre no ep. 8 · Rollercoaster (Notti)")
+    expect(trancado({ ...CARREIRA, missao: "nizzy" }, "parque")).toBeNull()
+    expect(trancado({ fase: "livre", holo: true }, "loja-discos")).toBeNull()
+    expect(trancado(CARREIRA, "loja-discos")).toBe("abre no ep. 4 · Ojalá (Nizzy)")
+    expect(checklist13(CARREIRA, "nizzy").at(-1)?.nome).toBe("a porta · o parque")
+  } finally { CONFIG13.trancar.splice(0, CONFIG13.trancar.length, ...antes) }
 })
 
 test("a peça na rua conta eventos e não precisa de lugar", () => {
@@ -109,17 +119,48 @@ test("a peça na rua conta eventos e não precisa de lugar", () => {
   expect(alvo13(h, "nizzy")).toEqual({ lugar: "palco-rollercoaster" })
 })
 
-test("a feira segue a sequência dos episódios: ep. 2, depois o 3, o 4 e o 5 juntos", () => {
+// (24/12, o dono) "o jogo é aberto. cada pessoa pode começar por um lugar diferente, ouvindo o disco
+// em ordem diferente": o bar primeiro, a CHUVA por último, o meio na ordem que quiser
+const MEIO_LIVRE = ["quadra", "mubarak", "tony", "drew", "ella", "nizzy"] as const
+test("a ordem é livre: depois do bar, qualquer missão do meio; a CHUVA só com todas feitas", () => {
   const ini = disponiveis(CARREIRA)
-  // (23/12, o dono) o ep. 2 é só a oficina (prólogo, feita na carreira): o 3 já abre.
-  // O fliperama ("notti") é segredo: fica no jogo, mas não aparece na feira
-  expect(ini).toEqual(expect.arrayContaining(["quadra", "xeriff"]))
-  expect(ini).not.toContain("notti")
-  expect(ini).not.toContain("mubarak") // ep. 4 ainda não abriu
+  expect(ini).toEqual(expect.arrayContaining([...MEIO_LIVRE, "xeriff"]))
+  expect(ini).not.toContain("notti") // (23/12) o fliperama é segredo: fica no jogo, mas não aparece na feira
+  expect(ini).not.toContain("lu2ca")
   expect(ini).not.toContain("final")
-  let h = abrirPorta(CARREIRA, "quadra")
-  expect(disponiveis(h)).toEqual(expect.arrayContaining(["mubarak", "tony"])) // 4 e 5: a pessoa escolhe
-  expect(disponiveis(h)).not.toContain("drew")
+  // começar por qualquer uma não fecha nenhuma outra
+  for (const primeira of MEIO_LIVRE) {
+    const d = disponiveis(abrirPorta(CARREIRA, primeira))
+    expect(d).toEqual(expect.arrayContaining(MEIO_LIVRE.filter((x) => x !== primeira)))
+    expect(d).not.toContain("lu2ca")
+  }
+  // os túneis são a segunda parte do ep. do Drew: abrem com ele
+  expect(ini).not.toContain("tuneis")
+  expect(disponiveis(abrirPorta(CARREIRA, "drew"))).toContain("tuneis")
+  // faltando uma, a CHUVA não abre
+  let quase: HistoriaDisco = { ...CARREIRA, perseguicao: { fase: "feita" }, metro: { fase: "feita" } } as HistoriaDisco
+  for (const id of [...MEIO_LIVRE, "tuneis"] as const) { expect(disponiveis(quase)).not.toContain("lu2ca"); quase = abrirPorta(quase, id) }
+  expect(disponiveis(quase)).toContain("lu2ca")
+})
+
+test("(24/12) o disco na ordem de cada um: 8 músicas tocam desde o começo; a CHUVA, no último show", () => {
+  const ini = musicasDoGuitar(CARREIRA)
+  expect(ini).toHaveLength(8)
+  expect(ini).not.toContain("chuva")
+})
+
+test("a cidade só vira parque com a Rollercoaster e as outras feitas, em qualquer ordem", () => {
+  expect(cidadeLiberada(abrirPorta(CARREIRA, "nizzy"))).toBe(false) // começar por ela não esvazia a cidade
+  const todas = [...MEIO_LIVRE, "tuneis"] as const
+  for (const ultima of todas) {
+    let h: HistoriaDisco = CARREIRA
+    for (const id of todas) if (id !== ultima) h = abrirPorta(h, id)
+    expect(cidadeLiberada(h)).toBe(false)
+    expect(cidadeLiberada(abrirPorta(h, ultima))).toBe(true)
+  }
+})
+
+test("o fim: com tudo feito, só sobra o final, sem pedir o segredo nem a livre", () => {
   // tudo feito: só sobra a final
   let fim: HistoriaDisco = CARREIRA
   for (const id of IDS13) if (id !== "final") fim = abrirPorta(fim, id)

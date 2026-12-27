@@ -16,11 +16,13 @@ import type { HistoriaDisco } from "./historia"
 /** o episódio que libera a cidade (a música "rollercoaster"; a ordem da tabela pode mudar, a chave não) */
 const EP_LIBERA = "rollercoaster"
 
-/** a cidade já virou parque? (o ep. 8 feito, na história; fora dela, não) */
+/** a cidade já virou parque? O ep. 8 feito e, com a ordem livre (24/12), também os outros antes da
+ *  CHUVA: na fila antiga ele era sempre o último deles. Sem isso, quem começasse pela Rollercoaster
+ *  esvaziava a cidade na primeira missão (sem trânsito, sem os 200 carros, sem os robôs) */
 export function cidadeLiberada(h: HistoriaDisco | null | undefined): boolean {
   if (!h) return false
   const ep = EPISODIOS.find((e) => e.id === EP_LIBERA)
-  return !!ep && episodioFeito(h, ep)
+  return !!ep && EPISODIOS.every((e) => e.etapa > ep.etapa || episodioFeito(h, e))
 }
 
 // ── os telões das avenidas na cidade liberada ──

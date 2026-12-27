@@ -28,6 +28,15 @@ export interface Cartao {
 
 export const MESA: Cartao[] = [
   {
+    parte: "carreira.feira",
+    nome: "O jogo aberto: comece por onde quiser",
+    data: "2026-12-27",
+    hora: "03:00",
+    tarefa: "J1",
+    olhar: "Depois do bar, abra a feira de missões: seis episódios abertos ao mesmo tempo, em qualquer ordem. Nenhum lugar tem cadeado (ginásio, loja de discos, parque, canteiros, rádio) e os palcos já têm 8 das 9 músicas. A CHUVA abre quando os outros estiverem feitos, e a cidade só vira parque depois de todos, mesmo que você comece pela Rollercoaster.",
+    perguntas: ["Seis missões de uma vez dá vontade de escolher, ou assusta?", "A CHUVA fica guardada pro fim, ou também abre desde o começo?", "Os túneis continuam sendo a segunda parte do Drew, ou abrem sozinhos?"],
+  },
+  {
     parte: "mundo.raztro",
     nome: "O mundo do Raztro: 18 arquiteturas em volta da cratera",
     data: "2026-12-26",

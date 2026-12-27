@@ -119,6 +119,14 @@ export const PORTAS: Record<PortaId, { nome: string; existe: boolean; tarefa?: s
   "mundo-depois": { nome: "o mundo depois", existe: true, tarefa: "T29" },
 }
 
+// (24/12, nada trancado) os lugares que já estão abertos desde o começo: a missão não "abre" eles, e
+// nenhum texto promete isso (o cartão, a checklist, a recompensa). Voltou pra CONFIG13.trancar, volta o texto
+const ERAM_TRANCADAS: PortaId[] = ["ginasio", "radio-frequencias", "parque", "canteiros", "loja-discos", "fliperama"]
+/** o que a missão abre de verdade (sem o que já estava aberto) */
+export const abreDe = (id: MissaoId): PortaId[] => MISSOES13[id].abre.filter((a) => CONFIG13.trancar.includes(a) || !ERAM_TRANCADAS.includes(a))
+/** a música já toca nos palcos e no Guitar Driver desde o começo? (então o episódio não "libera" ela) */
+export const musicaNosPalcos = (id: PistaId) => CONFIG13.musicasDosPalcos.includes(id)
+
 export interface Missao13 {
   id: MissaoId
   n: number // a ordem da tabela (não é a ordem obrigatória: ver `requer`)
@@ -149,9 +157,12 @@ export interface Missao13 {
 
 // ── o que ainda é decisão do dono (troca aqui; o resto segue sozinho) ──
 export const CONFIG13 = {
-  // (08/11) as músicas que o Guitar Driver já tem no começo: nenhuma. Quem libera
-  // cada música é o EPISÓDIO (disco/episodios.ts): o show do ep. 1 abre a Nectar
+  // (08/11) as músicas que tocam INTEIRAS nas ruas desde o começo: nenhuma. Na rua segue o trajeto
+  // da missão (pistasLiberadas.ts: prévia → instrumental → a faixa)
   musicasDoInicio: [] as PistaId[],
+  // (24/12, o dono: nada trancado; o disco na ordem de cada um) as músicas que os palcos e o Guitar
+  // Driver já têm no começo: todas, menos a CHUVA, que é o último show e abre com ele
+  musicasDosPalcos: PISTAS.map((x) => x.id).filter((x) => x !== "chuva") as PistaId[],
   // (T03) o Água$ de cada missão mora em economia-rascunho.ts (PAGA.missao)
   // (decidido 21/10, as torres) a missão da cidade só aparece com a pista
   // dela acesa (estrada/atos.ts): o mapa vai colorindo espalhado
@@ -159,7 +170,9 @@ export const CONFIG13 = {
   // (T15–T25, T16, 28/10) o que fica TRANCADO até a porta da missão abrir. Só no
   // jogo com história (o mapa-disco) e antes do fim (fase "livre" abre tudo).
   // Tirar uma porta daqui = o lugar volta a ficar aberto desde o começo
-  trancar: ["ginasio", "radio-frequencias", "parque", "canteiros", "loja-discos"] as PortaId[], // (23/12) o fliperama é segredo: aberto
+  // (24/12, o dono) "não quero nada trancado": nenhum lugar tem cadeado. A lista e o `trancado`
+  // ficam: pôr uma porta aqui volta a trancar ela até a missão dela
+  trancar: [] as PortaId[],
   // (T15, decidido 28/10) na missão do Drew a Kombi está no conserto: vai de
   // patins (o jetpack é o jato das costas) até a casa dele; a Kombi volta quando a porta abre
   kombiNoConserto: ["drew"] as MissaoId[],
@@ -353,7 +366,7 @@ export function checklist13(h: HistoriaDisco, id: MissaoId): { nome: string; est
   }
   return [
     ...ordemDe(id).map((qual) => ({ nome: `${qual === "arte" ? "a arte" : "o jogo"} · ${m[qual].nome}`, estado: estado(qual) })),
-    { nome: m.abre.length ? `a porta · ${m.abre.map((a) => PORTAS[a].nome).join(" e ")}` : "a recompensa", estado: estado("porta") },
+    { nome: abreDe(id).length ? `a porta · ${abreDe(id).map((a) => PORTAS[a].nome).join(" e ")}` : "a recompensa", estado: estado("porta") },
   ]
 }
 
@@ -414,7 +427,7 @@ export function recompensaDe(id: MissaoId): Recompensa13 {
   const nomeFaixa = (f: string) => PISTAS.find((x) => x.id === f)?.faixa ?? f
   return {
     missao: id, quem: m.quem, cor: m.cor, apresenta: m.apresenta,
-    abriu: m.abre.map((a) => ({ id: a, nome: PORTAS[a].nome, emBreve: !PORTAS[a].existe })),
+    abriu: abreDe(id).map((a) => ({ id: a, nome: PORTAS[a].nome, emBreve: !PORTAS[a].existe })),
     guitar: m.recompensa.guitar ? { faixa: m.recompensa.guitar, nome: nomeFaixa(m.recompensa.guitar) } : null,
     batida: m.recompensa.batida ? { faixa: m.recompensa.batida, nome: nomeFaixa(m.recompensa.batida) } : null,
     neon: m.recompensa.neon,
@@ -495,7 +508,7 @@ export function ofertas13(h: HistoriaDisco, ids: MissaoId[]): Oferta13[] {
 // ── o Guitar Driver na rua: as músicas liberadas ──
 export function musicasDoGuitar(h: HistoriaDisco): PistaId[] {
   // (08/11) as dos episódios feitos, mais as que o save já tinha (nunca tira o que ganhou)
-  const tem = new Set<string>([...CONFIG13.musicasDoInicio, ...(h.guitar ?? []), ...musicasLiberadas(h)])
+  const tem = new Set<string>([...CONFIG13.musicasDoInicio, ...CONFIG13.musicasDosPalcos, ...(h.guitar ?? []), ...musicasLiberadas(h)])
   return PISTAS.map((x) => x.id).filter((x) => tem.has(x))
 }
 // quem libera cada música (pra mostrar o cadeado: "abre na missão de X")

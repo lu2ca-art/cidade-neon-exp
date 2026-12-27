@@ -26,7 +26,7 @@ test("as regras: estrelas, níveis, o menu e o cachê", () => {
   // a melhor estrela fica (cantar pior depois não tira)
   expect(registrarShow(h, "calcada", "nectar", 0).h).toBe(h)
   expect(estrelasTotais(h)).toBe(5 * PALCOS_CARREIRA.length)
-  // o menu: as que as missões não liberaram ficam trancadas
+  // o menu: (24/12, nada trancado) tudo toca desde o começo, menos a CHUVA, que é o último show
   const menu = menuDo(COM_LIVE, palcoPorId("calcada")!)
   expect(menu.find((m) => m.faixa === "nectar")!.livre).toBe(true)
   expect(menu.find((m) => m.faixa === "chuva")!.livre).toBe(false)
