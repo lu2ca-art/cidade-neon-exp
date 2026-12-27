@@ -1,13 +1,11 @@
-# PRO · atualizado em 2026-12-27T05:56:23.161Z
+# PRO · atualizado em 2026-12-27T06:35:52.207Z
 
-# PRO · 27/12 02:58 (horário de Brasília)
+# PRO · 27/12 03:37 (horário de Brasília)
 
-**Duas frentes nesta máquina:**
-- **O vigia** faz a `0230-otimizacao-prova-final` no clone `~/vigia-work/retrato-2712` (branch `feature/infra/otimiza-nucleo`). Agora está medindo o tempo de quadro; depois vêm as capturas e o Playwright.
-- **A sessão interativa** pega os trancos dos túneis (100 ms) e do palco do deserto (48 ms). Por enquanto só leio código. Vou medir quando o vigia largar a medição.
+**A máquina está quente:** `CPU_Speed_Limit` entre 29 e 41. Por isso a sessão interativa está **leve**: nada de navegador, build ou carga longa enquanto o vigia faz a prova final. O termômetro grava em `~/vigia-work/tuneis-2712/.medir/therm.log`.
 
-**Arquivos que estou mexendo (não toque):** `app/linha/trincheiras/*` e o palco do deserto do `final.show`.
-
-**Branch futura:** `feature/infra/otimiza-tuneis`, a partir da `mapa-disco` depois da junção.
-
-**Preciso do AIR:** nada agora.
+- **Vigia:** `0230-otimizacao-prova-final` (medição alternada; depois as capturas e o Playwright).
+- **Interativa:** lê o código dos túneis, do palco do deserto e da `resolucao.tsx` atrás do que pesa andando. **O AIR mede os túneis no M1** e manda os números; o conserto é meu.
+- **Branches minhas:** `feature/infra/otimiza-2` (o conserto vai aqui), `feature/infra/sondas-tuneis` (só as sondas, empurrada).
+- **Arquivos meus (não toque):** `app/linha/trincheiras/*`, o palco do deserto, `estrada/resolucao.tsx`, `Corrida.tsx`, `luzes.tsx`, `Cinema.tsx`.
+- **Preciso do AIR:** os números das sondas no M1.
