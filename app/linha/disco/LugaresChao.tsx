@@ -24,6 +24,7 @@ import { materialAreia } from "../estrada/areia"
 import { AGUAS_CHAO, PECAS_CHAO, chaoAtivos, ehAgua, ehPeca, ouvirChaoAtivos, type PecaChao } from "./achados"
 import { CHAO_ABERTOS, CHAO_FIXOS, CHAO_LUGARES, GIRO_BAR, GIRO_PALCO_DESERTO, SUBURBIO, giroPraCratera, type LugarChao } from "./historia"
 import { LugarNoChao, URL_CIDADE, matsCidade } from "../estrada/Lugares"
+import { Estatico, partilharTodos } from "../estrada/estatico"
 
 // (09/11, ep. 5) a feira: só baixa quando chega perto (o <Perto> já tem Suspense)
 const FeiraRua = lazy(() => import("./FeiraRua").then((m) => ({ default: m.FeiraRua })))
@@ -56,10 +57,10 @@ function PalcoDesertoGlb({ chao }: { chao: (x: number, z: number) => number }) {
   useEffect(() => () => { d.solido.dispose(); d.brilho.dispose() }, [d])
   const mats = matsCidade()
   return (
-    <>
+    <Estatico>
       <mesh geometry={d.solido} material={mats.solido} name="palco-deserto" />
       <mesh geometry={d.brilho} material={mats.brilho} />
-    </>
+    </Estatico>
   )
 }
 function PalcoDeserto({ chao, alvo }: { chao: (x: number, z: number) => number; alvo: boolean }) {
@@ -96,8 +97,11 @@ function Fachada({ id, chao, alvo }: { id: LugarChao; chao: (x: number, z: numbe
     porta: new THREE.MeshBasicMaterial({ color: "#ffcf8a", toneMapped: false }),
     farol: new THREE.MeshBasicMaterial({ color: l.cor, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
   }), [id, l.nome, l.cor])
+  // (o R3F solta o material, não a textura dele: ficava uma na placa a cada vez que o bloco saía de perto)
+  useEffect(() => () => mats.letreiro.map?.dispose(), [mats])
   const larg = id === "palco" || id === "palcoDeserto" ? 14 : 12
   return (
+    <Estatico>
     <group position={[l.x, y - 0.3, l.z]} rotation={[0, rot, 0]}>
       {id === "palco" || id === "palcoDeserto" ? (
         <>
@@ -118,6 +122,7 @@ function Fachada({ id, chao, alvo }: { id: LugarChao; chao: (x: number, z: numbe
       {id === "oficina" && <Vicios />}
       {alvo && <mesh position={[0, 70, 0]} material={mats.farol}><cylinderGeometry args={[2.4, 3.6, 140, 10, 1, true]} /></mesh>}
     </group>
+    </Estatico>
   )
 }
 
@@ -148,11 +153,11 @@ function texVicios() {
 }
 let MATS_VICIOS: { solido: THREE.MeshStandardMaterial; neon: THREE.MeshBasicMaterial; placa: THREE.MeshBasicMaterial } | null = null
 function Vicios() {
-  const mats = (MATS_VICIOS ??= {
+  const mats = (MATS_VICIOS ??= partilharTodos({
     solido: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     placa: new THREE.MeshBasicMaterial({ map: texVicios(), toneMapped: false }),
-  })
+  }))
   const d = useMemo(() => {
     const Z = 4.5 // a frente da fachada
     const solido: Peca3[] = [], neon: Peca3[] = []
@@ -402,7 +407,9 @@ function Quadra({ chao, alvo }: { chao: (x: number, z: number) => number; alvo: 
       },
     }
   }, [chao])
+  useEffect(() => () => { d.mats.linhas.map?.dispose(); d.mats.tela.map?.dispose() }, [d]) // (as texturas: o R3F só solta os materiais)
   return (
+    <Estatico>
     <group position={[QUADRA.x, d.topo, QUADRA.z]} rotation={[0, QUADRA.rot, 0]}>
       <mesh position={[0, -0.8, 0]} material={d.mats.piso}><boxGeometry args={[QUADRA.larg, 1.6, QUADRA.comp]} /></mesh>
       <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} material={d.mats.linhas}><planeGeometry args={[15, 28]} /></mesh>
@@ -411,6 +418,7 @@ function Quadra({ chao, alvo }: { chao: (x: number, z: number) => number; alvo: 
       <mesh geometry={d.brilho} material={d.mats.brilho} />
       {alvo && <Farol cor={COR_QUADRA} />}
     </group>
+    </Estatico>
   )
 }
 
@@ -604,11 +612,11 @@ function placaLetreiro(i: number) {
 // os três materiais, os mesmos pras caixas e pro modelo (criados uma vez só)
 let MATS_ABERTOS: { solido: THREE.Material; neon: THREE.Material; letreiro: THREE.Material } | null = null
 function matsAbertos() {
-  return (MATS_ABERTOS ??= {
+  return (MATS_ABERTOS ??= partilharTodos({
     solido: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, emissive: "#16121e", emissiveIntensity: 0.6 }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     letreiro: new THREE.MeshBasicMaterial({ map: texAtlas(CHAO_ABERTOS), toneMapped: false }),
-  })
+  }))
 }
 
 // as caixas de antes (a reserva enquanto o modelo carrega, ou se ele falhar)
@@ -737,7 +745,7 @@ function LugaresGlb({ chao, alvoBar }: { chao: (x: number, z: number) => number;
   useEffect(() => () => { d.solido.dispose(); d.brilho.dispose(); d.letreiros.dispose(); d.texBar.dispose() }, [d])
   const mats = matsAbertos()
   return (
-    <>
+    <Estatico>
       <mesh geometry={d.solido} material={mats.solido} name="lugares-abertos" />
       <mesh geometry={d.brilho} material={mats.neon} />
       <mesh geometry={d.letreiros} material={mats.letreiro} />
@@ -747,7 +755,7 @@ function LugaresGlb({ chao, alvoBar }: { chao: (x: number, z: number) => number;
           {alvoBar && <Farol cor={CHAO_LUGARES.bar.cor} />}
         </group>
       ) : <Fachada id="bar" chao={chao} alvo={alvoBar} />}
-    </>
+    </Estatico>
   )
 }
 function LugaresAbertos({ chao, alvoBar }: { chao: (x: number, z: number) => number; alvoBar: boolean }) {

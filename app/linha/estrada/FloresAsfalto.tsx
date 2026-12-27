@@ -6,7 +6,7 @@
 // quem está de patins.
 
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { useLayoutEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import type { Mundo } from "./mundo"
 import { pontoI } from "./pista"
@@ -14,10 +14,13 @@ import { ESPECIES } from "./canteiros"
 import { geoFlor } from "./floresGeo"
 import type { FlorAsfalto } from "./floresDaRua"
 import type { Especie } from "./canteiros"
+import { Estatico, VIVO, dormirEscondido, partilhar } from "./estatico"
 
 const GEOS = new Map<Especie, THREE.BufferGeometry>()
-const geo = (e: Especie) => { let g = GEOS.get(e); if (!g) { const d = ESPECIES[e]; g = geoFlor(e, d.cor, d.miolo, d.altura); GEOS.set(e, g) } return g }
-const VIVA = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: "#ffffff", emissiveIntensity: 0.08 })
+const geo = (e: Especie) => { let g = GEOS.get(e); if (!g) { const d = ESPECIES[e]; g = partilhar(geoFlor(e, d.cor, d.miolo, d.altura)); GEOS.set(e, g) } return g }
+const VIVA = partilhar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: "#ffffff", emissiveIntensity: 0.08 }))
+// (26/12) as gotas do regador: uma geometria e um material (eram 14 de cada por flor)
+const GOTA_G = partilhar(new THREE.SphereGeometry(0.05, 6, 4)), GOTA_M = partilhar(new THREE.MeshBasicMaterial({ color: "#9fe8ff" }))
 
 // a flor na rachadura, na beira do asfalto
 function onde(M: Mundo, f: FlorAsfalto) {
@@ -29,17 +32,20 @@ function onde(M: Mundo, f: FlorAsfalto) {
 function Aberta({ M, f, escala = 1.5 }: { M: Mundo; f: FlorAsfalto; escala?: number }) {
   const p = useMemo(() => onde(M, f), [M, f])
   return (
-    <group position={p.pos} rotation-y={p.rumo}>
-      {[-0.35, 0, 0.35].map((dz, k) => <mesh key={k} geometry={geo(f.especie)} material={VIVA} position={[(k - 1) * 0.25, 0, dz]} rotation-y={k * 2.1} scale={escala * (0.85 + k * 0.12)} />)}
-    </group>
+    <Estatico>
+      <group position={p.pos} rotation-y={p.rumo}>
+        {[-0.35, 0, 0.35].map((dz, k) => <mesh key={k} geometry={geo(f.especie)} material={VIVA} position={[(k - 1) * 0.25, 0, dz]} rotation-y={k * 2.1} scale={escala * (0.85 + k * 0.12)} />)}
+      </group>
+    </Estatico>
   )
 }
 
 // a que ainda espera água: o brotinho e o anel de brilho; regando, a água cai e ela cresce
-function Broto({ M, f, regandoDesde }: { M: Mundo; f: FlorAsfalto; regandoDesde: number | null }) {
+function Broto({ M, f, regandoDesde, visivel }: { M: Mundo; f: FlorAsfalto; regandoDesde: number | null; visivel: boolean }) {
   const p = useMemo(() => onde(M, f), [M, f])
   const flor = useRef<THREE.Group>(null), anel = useRef<THREE.Mesh>(null), gotas = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
+    if (!visivel) return // (dirigindo, sem a mangueira, nenhuma aparece; tudo aqui sai do relógio: volta no ponto certo)
     const t = clock.elapsedTime
     const k = regandoDesde === null ? 0 : Math.min(1, (performance.now() - regandoDesde) / 1600)
     const ease = 1 - Math.pow(1 - k, 3)
@@ -52,24 +58,29 @@ function Broto({ M, f, regandoDesde }: { M: Mundo; f: FlorAsfalto; regandoDesde:
     }
   })
   return (
+    <Estatico>
     <group position={p.pos} rotation-y={p.rumo}>
-      <group ref={flor}>
+      <group ref={flor} userData={VIVO}>
         {[-0.35, 0, 0.35].map((dz, k) => <mesh key={k} geometry={geo(f.especie)} material={VIVA} position={[(k - 1) * 0.25, 0, dz]} rotation-y={k * 2.1} />)}
       </group>
-      <mesh ref={anel} rotation-x={-Math.PI / 2} position={[0, 0.06, 0]}><ringGeometry args={[0.9, 1.35, 28]} /><meshBasicMaterial color="#5dffa0" transparent opacity={0.5} depthWrite={false} toneMapped={false} /></mesh>
-      <group ref={gotas} visible={false}>
-        {Array.from({ length: 14 }, (_, n) => <mesh key={n}><sphereGeometry args={[0.05, 6, 4]} /><meshBasicMaterial color="#9fe8ff" /></mesh>)}
+      <mesh ref={anel} userData={VIVO} rotation-x={-Math.PI / 2} position={[0, 0.06, 0]}><ringGeometry args={[0.9, 1.35, 28]} /><meshBasicMaterial color="#5dffa0" transparent opacity={0.5} depthWrite={false} toneMapped={false} /></mesh>
+      <group ref={gotas} userData={VIVO} visible={false}>
+        {Array.from({ length: 14 }, (_, n) => <mesh key={n} geometry={GOTA_G} material={GOTA_M} />)}
       </group>
     </group>
+    </Estatico>
   )
 }
 
 export function FloresAsfalto({ M, leva, regadas, regando, visivel }: { M: Mundo; leva: FlorAsfalto[]; regadas: FlorAsfalto[]; regando: { id: string; desde: number } | null; visivel: boolean }) {
   const feitas = useMemo(() => new Set(regadas.map((f) => f.id)), [regadas])
+  // (26/12) escondidas, as matrizes delas também param
+  const raiz = useRef<THREE.Group>(null)
+  useLayoutEffect(() => { if (raiz.current) dormirEscondido(raiz.current) }, [])
   return (
-    <group visible={visivel}>
+    <group ref={raiz} visible={visivel} matrixAutoUpdate={false}>
       {regadas.map((f) => (regando?.id === f.id ? null : <Aberta key={f.id} M={M} f={f} />))}
-      {leva.filter((f) => !feitas.has(f.id) || regando?.id === f.id).map((f) => <Broto key={f.id} M={M} f={f} regandoDesde={regando?.id === f.id ? regando.desde : null} />)}
+      {leva.filter((f) => !feitas.has(f.id) || regando?.id === f.id).map((f) => <Broto key={f.id} M={M} f={f} regandoDesde={regando?.id === f.id ? regando.desde : null} visivel={visivel} />)}
     </group>
   )
 }

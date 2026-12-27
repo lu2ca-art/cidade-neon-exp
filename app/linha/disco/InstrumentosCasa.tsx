@@ -25,6 +25,7 @@
 import { useGLTF } from "@react-three/drei"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { ModeloSeguro } from "../estrada/Seguro"
+import { partilharTodos } from "../estrada/estatico"
 import { useFrame, type ThreeEvent } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import * as THREE from "three"
@@ -79,7 +80,7 @@ const G = {
   prateleira: new THREE.BoxGeometry(0.3, 0.04, 2.05),
 }
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra })
-const M = {
+const M = partilharTodos({
   madeira: mat("#7a4a26"),
   madeiraEscura: mat("#5a2e1a"),
   cabaca: mat("#b07a3a"),
@@ -97,7 +98,7 @@ const M = {
   apagado: mat("#2a2a30", { roughness: 1 }),
   cadeado: mat("#c8a050", { metalness: 0.6, roughness: 0.35, emissive: "#3a2a08" }),
   area: new THREE.MeshBasicMaterial(),
-}
+})
 
 // o modelo de cada um (cabe numa vaga de ~0,4 m). `a`: apagado (não ganho)
 function Modelo({ id, a }: { id: InstrumentoId; a: boolean }) {
@@ -163,7 +164,7 @@ const POSE: Partial<Record<InstrumentoId, [number, number, number]>> = {
 }
 // um material por grupo, compartilhado pelos 11 (a cor vem dos vértices)
 const vmat = (extra: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...extra })
-export const MG: Record<string, THREE.Material> = {
+export const MG: Record<string, THREE.Material> = partilharTodos({
   madeira: vmat({ roughness: 0.62 }),
   barro: vmat({ roughness: 0.85 }),
   metal: vmat({ roughness: 0.32, metalness: 0.8 }),
@@ -171,7 +172,7 @@ export const MG: Record<string, THREE.Material> = {
   couro: vmat({ roughness: 0.7 }),
   corda: vmat({ roughness: 0.9 }),
   agua: vmat({ roughness: 0.08, metalness: 0.2 }),
-}
+})
 type Parte = { geo: THREE.BufferGeometry; grupo: string; pos: THREE.Vector3; quat: THREE.Quaternion; esc: THREE.Vector3 }
 const caixaTmp = new THREE.Box3()
 

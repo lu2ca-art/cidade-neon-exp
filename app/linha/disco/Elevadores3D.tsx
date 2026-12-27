@@ -23,6 +23,7 @@ import { useEffect, useMemo, type ReactNode } from "react"
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { Perto } from "../estrada/Perto"
+import { Estatico, partilharTodos } from "../estrada/estatico"
 import type { MundoDisco } from "../estrada/mundoDisco"
 import { COR_TORRE as COR_TUNEL, TORRES, TORRE_R } from "../trincheiras/mapa"
 import { ELEVADORES, portaDoDeserto } from "./elevadores"
@@ -37,11 +38,11 @@ const MEIA_PISTA = 8.4 // a meia largura do anel (mundoDisco.ts)
 
 let MATS: { solido: THREE.Material; brilho: THREE.Material; vidro: THREE.Material } | null = null
 function mats() {
-  return (MATS ??= {
+  return (MATS ??= partilharTodos({
     solido: new THREE.MeshBasicMaterial({ color: new THREE.Color(GANHO, GANHO, GANHO), vertexColors: true }),
     brilho: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
     vidro: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }),
-  })
+  }))
 }
 
 // copia a malha do glb (quantizada pelo meshopt) em Float32 e leva pro mundo
@@ -107,11 +108,11 @@ function Modelo({ pecas, pose }: { pecas: Peca[]; pose: Pose }) {
   const d = useJuntar(pecas, pose)
   const m = mats()
   return (
-    <>
+    <Estatico>
       <mesh geometry={d.solido} material={m.solido} name="elevador" />
       <mesh geometry={d.brilho} material={m.brilho} />
       {d.vidro && <mesh geometry={d.vidro} material={m.vidro} renderOrder={2} />}
-    </>
+    </Estatico>
   )
 }
 

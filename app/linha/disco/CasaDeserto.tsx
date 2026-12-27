@@ -16,6 +16,7 @@ import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
 import { CASA } from "./historia"
 import { ehDia } from "../relogio"
+import { Estatico, VIVO, partilharTodos } from "../estrada/estatico"
 
 /* eslint-disable react-hooks/immutability --
    cena R3F: a porta e o aceno mudam a cada quadro (useFrame); não é estado do React */
@@ -47,26 +48,31 @@ const JANELAS: [number, number, number, number, number, number][] = [
   [-3.81, 2.05, -0.8, -Math.PI / 2, 1.6, 1.2],
 ]
 
+// (26/12) os materiais ficam no módulo: a casa monta e desmonta a cada passada por perto
+// (<Perto>), e cada volta compilava os shaders dela e deixava uma textura do halo na placa
+let MATS_CASA: ReturnType<typeof criarMats> | null = null
+function criarMats() {
+  const halo = texHalo()
+  return partilharTodos({
+    madeira: new THREE.MeshStandardMaterial({ color: "#6b4a34", roughness: 0.9 }),
+    escura: new THREE.MeshStandardMaterial({ color: "#3b2619", roughness: 0.9 }),
+    telhado: new THREE.MeshStandardMaterial({ color: "#3a2a26", roughness: 0.8 }),
+    luz: new THREE.MeshBasicMaterial({ color: "#ffd59a", toneMapped: false }),
+    metal: new THREE.MeshStandardMaterial({ color: "#8a8f9a", metalness: 0.6, roughness: 0.4 }),
+    // a D-Bee contra a luz da porta: só a silhueta
+    sombra: new THREE.MeshBasicMaterial({ color: "#140c10" }),
+    // (22/10, 2.2) sem névoa: a coluna é o que se vê da casa lá de longe, desde a queda
+    farol: new THREE.MeshBasicMaterial({ color: "#ffb35c", transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
+    halo: new THREE.MeshBasicMaterial({ color: "#ffb866", map: halo, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    noChao: new THREE.MeshBasicMaterial({ color: "#ff9e4a", map: halo, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+  })
+}
+
 export function CasaDeserto({ chao, farol = true, hora }: { chao: (x: number, z: number) => number; farol?: boolean; hora?: React.RefObject<number> }) {
   const y = useMemo(() => chao(CASA.x, CASA.z), [chao])
   // de frente pra cidade (o centro)
   const rot = Math.atan2(-CASA.x, -CASA.z)
-  const mats = useMemo(() => {
-    const halo = texHalo()
-    return {
-      madeira: new THREE.MeshStandardMaterial({ color: "#6b4a34", roughness: 0.9 }),
-      escura: new THREE.MeshStandardMaterial({ color: "#3b2619", roughness: 0.9 }),
-      telhado: new THREE.MeshStandardMaterial({ color: "#3a2a26", roughness: 0.8 }),
-      luz: new THREE.MeshBasicMaterial({ color: "#ffd59a", toneMapped: false }),
-      metal: new THREE.MeshStandardMaterial({ color: "#8a8f9a", metalness: 0.6, roughness: 0.4 }),
-      // a D-Bee contra a luz da porta: só a silhueta
-      sombra: new THREE.MeshBasicMaterial({ color: "#140c10" }),
-      // (22/10, 2.2) sem névoa: a coluna é o que se vê da casa lá de longe, desde a queda
-      farol: new THREE.MeshBasicMaterial({ color: "#ffb35c", transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }),
-      halo: new THREE.MeshBasicMaterial({ color: "#ffb866", map: halo, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-      noChao: new THREE.MeshBasicMaterial({ color: "#ff9e4a", map: halo, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    }
-  }, [])
+  const mats = (MATS_CASA ??= criarMats())
   const telhado = useMemo(() => {
     // o telhado de duas águas: um prisma triangular
     const s = new THREE.Shape([new THREE.Vector2(-4.2, 0), new THREE.Vector2(4.2, 0), new THREE.Vector2(0, 2.4)])
@@ -99,13 +105,14 @@ export function CasaDeserto({ chao, farol = true, hora }: { chao: (x: number, z:
     }
   })
   return (
+    <Estatico>
     <group position={[CASA.x, y - 0.4, CASA.z]} rotation={[0, rot, 0]}>
       {/* o cômodo */}
       <mesh position={[0, 1.8, 0]} material={mats.madeira}><boxGeometry args={[7.6, 3.6, 6.6]} /></mesh>
       <mesh position={[0, 3.6, 0]} material={mats.telhado} geometry={telhado} />
       {/* a porta: a luz de dentro, a folha (dobradiça do lado esquerdo) e o batente */}
       <mesh position={[0.9, 1.35, 3.31]} material={mats.luz}><planeGeometry args={[1.1, 2.2]} /></mesh>
-      <group ref={porta} position={[0.35, 1.35, 3.36]}>
+      <group ref={porta} userData={VIVO} position={[0.35, 1.35, 3.36]}>
         <mesh position={[0.55, 0, 0]} material={mats.escura}><boxGeometry args={[1.1, 2.2, 0.07]} /></mesh>
       </group>
       <mesh position={[0.9, 2.5, 3.36]} material={mats.escura}><boxGeometry args={[1.35, 0.12, 0.1]} /></mesh>
@@ -113,7 +120,7 @@ export function CasaDeserto({ chao, farol = true, hora }: { chao: (x: number, z:
       <group ref={dbee} position={[0.9, 0.4, 3.75]} visible={false}>
         <mesh position={[0, 0.78, 0]} material={mats.sombra}><capsuleGeometry args={[0.24, 0.85, 3, 8]} /></mesh>
         <mesh position={[0, 1.62, 0]} material={mats.sombra}><sphereGeometry args={[0.2, 10, 8]} /></mesh>
-        <mesh ref={braco} position={[0.3, 1.25, 0]} rotation={[0, 0, 2.5]} material={mats.sombra}><boxGeometry args={[0.08, 0.6, 0.08]} /></mesh>
+        <mesh ref={braco} userData={VIVO} position={[0.3, 1.25, 0]} rotation={[0, 0, 2.5]} material={mats.sombra}><boxGeometry args={[0.08, 0.6, 0.08]} /></mesh>
       </group>
       {/* as janelas: a luz, o caixilho em cruz e o halo quente em volta */}
       {JANELAS.map(([x, yy, z, ry, w, hh], i) => (
@@ -141,5 +148,6 @@ export function CasaDeserto({ chao, farol = true, hora }: { chao: (x: number, z:
       {/* de longe: a coluna de luz quente (até ele chegar na porta; e em cada chegada) */}
       <mesh ref={coluna} position={[0, 110, 0]} material={mats.farol} visible={farol}><cylinderGeometry args={[3, 4.6, 220, 10, 1, true]} /></mesh>
     </group>
+    </Estatico>
   )
 }

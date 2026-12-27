@@ -12,11 +12,12 @@
 // Leve: tudo instanciado (4 malhas pros robôs, 1 pros carros); nada alocado por quadro.
 
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
 import { ATROPELO, lancar, voar, type Voo } from "../estrada/atropelo"
 import { alemDaCidade, cresceuNoRumo } from "../estrada/raioCidade"
+import { partilharTodos } from "../estrada/estatico"
 
 /* eslint-disable react-hooks/immutability --
    cena R3F: o estado dos robôs, das peças e dos carros muda a cada quadro
@@ -26,6 +27,18 @@ const N = 16, CARROS = 3
 // onde os robôs estão (o Corrida lê pra D-Bee falar deles)
 // (fixo: um por robô, mexido no lugar; nada alocado por quadro)
 export const ROBOS: { x: number; z: number; vivo: boolean }[] = Array.from({ length: N }, () => ({ x: 0, z: 0, vivo: false }))
+
+// (26/12) as formas e os materiais ficam no módulo: o bloco monta e desmonta a cada ida e volta
+// do deserto (<Perto fora>), e cada volta deixava tudo na placa e compilava os shaders de novo
+let PECAS: ReturnType<typeof criarPecas> | null = null
+const criarPecas = () => partilharTodos({
+  metal: new THREE.MeshStandardMaterial({ color: "#8d96a6", metalness: 0.7, roughness: 0.35 }),
+  escuro: new THREE.MeshStandardMaterial({ color: "#2a2e36", metalness: 0.6, roughness: 0.5 }),
+  olho: new THREE.MeshBasicMaterial({ color: "#ff3b3b", toneMapped: false }),
+  lata: new THREE.MeshStandardMaterial({ color: "#5a5f6c", metalness: 0.5, roughness: 0.5 }),
+  gCorpo: new THREE.BoxGeometry(1.1, 1.5, 0.7), gCabeca: new THREE.BoxGeometry(0.75, 0.55, 0.6), gOlhos: new THREE.BoxGeometry(0.5, 0.1, 0.05),
+  gPernas: new THREE.BoxGeometry(0.8, 0.9, 0.35), gCarro: new THREE.BoxGeometry(2, 1.3, 4.4),
+})
 
 function sorteio(seed: number) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
 
@@ -48,17 +61,16 @@ export function Robos({ jogo, chao, onAtropelou }: { jogo: React.RefObject<JogoM
   }
   useMemo(() => { for (let k = 0; k < N; k++) nascer(k) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const malhas = useMemo(() => {
-    const metal = new THREE.MeshStandardMaterial({ color: "#8d96a6", metalness: 0.7, roughness: 0.35 })
-    const escuro = new THREE.MeshStandardMaterial({ color: "#2a2e36", metalness: 0.6, roughness: 0.5 })
-    const olho = new THREE.MeshBasicMaterial({ color: "#ff3b3b", toneMapped: false })
-    const corpo = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.5, 0.7), metal, N)
-    const cabeca = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.55, 0.6), escuro, N)
-    const olhos = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.1, 0.05), olho, N)
-    const pernas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.9, 0.35), escuro, N)
-    const carro = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1.3, 4.4), new THREE.MeshStandardMaterial({ color: "#5a5f6c", metalness: 0.5, roughness: 0.5 }), CARROS)
+    const P = (PECAS ??= criarPecas())
+    const corpo = new THREE.InstancedMesh(P.gCorpo, P.metal, N)
+    const cabeca = new THREE.InstancedMesh(P.gCabeca, P.escuro, N)
+    const olhos = new THREE.InstancedMesh(P.gOlhos, P.olho, N)
+    const pernas = new THREE.InstancedMesh(P.gPernas, P.escuro, N)
+    const carro = new THREE.InstancedMesh(P.gCarro, P.lata, CARROS)
     for (const m of [corpo, cabeca, olhos, pernas, carro]) { m.frustumCulled = false; m.count = 0 }
     return { corpo, cabeca, olhos, pernas, carro, robo: [corpo, cabeca, olhos, pernas] }
   }, [])
+  useEffect(() => () => { for (const m of [...malhas.robo, malhas.carro]) m.dispose() }, [malhas])
   const d = useMemo(() => new THREE.Object3D(), [])
   const t0 = useRef(0)
   useFrame((state, dtRaw) => {
@@ -122,7 +134,8 @@ export function Robos({ jogo, chao, onAtropelou }: { jogo: React.RefObject<JogoM
       d.position.copy(c.p); d.rotation.set(c.caiu ? 0.25 : t * 2, c.rot, c.caiu ? 0.4 : t * 1.3); d.scale.set(1, 1, 1); d.updateMatrix()
       malhas.carro.setMatrixAt(nc++, d.matrix)
     }
-    malhas.carro.count = nc; malhas.carro.instanceMatrix.needsUpdate = true
+    malhas.carro.count = nc; malhas.carro.visible = nc > 0
+    if (nc) malhas.carro.instanceMatrix.needsUpdate = true
   })
   return (
     <>
