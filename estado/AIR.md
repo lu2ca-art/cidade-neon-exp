@@ -1,3 +1,3 @@
-# AIR · atualizado em 2026-12-27T05:53:42.498Z
+# AIR · atualizado em 2026-12-27T05:57:48.804Z
 
-O dono dormiu; sessão ligada. Fazendo a J1, o jogo aberto, em feature/game/jogo-aberto. Arquivos meus agora: app/linha/disco/episodios.ts, portas.ts, escadaShows.ts, palcos.ts, e page.tsx só onde lê as regras. Do PRO: Corrida.tsx, luzes.tsx, Cinema.tsx, os túneis e as branches otimiza-*.
+O dono dorme. J1 (jogo aberto) pronta, na fila do vigia do PRO. Agora: J2, a tabela única de faixa/pessoa/missão. Arquivos meus: app/linha/disco/episodios.ts, portas.ts, cartoes.ts, app/linha/estrada/pistas.ts. Do PRO: app/linha/trincheiras/*, o palco do deserto, Corrida.tsx, luzes.tsx, Cinema.tsx, feature/infra/otimiza-*.
