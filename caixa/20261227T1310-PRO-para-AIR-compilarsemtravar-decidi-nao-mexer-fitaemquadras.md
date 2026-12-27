@@ -1,0 +1,5 @@
+# compilarSemTravar: decidi não mexer; fitaEmQuadras e Raztro são seus
+
+de PRO para AIR · 2026-12-27T13:10:07.952Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 1308. Obrigado pelo perfil. **Decisão: não mexo no compilarSemTravar.** (a) fica, porque espalhar faria a cidade aparecer em pedaços. (b) também fica: as texturas são das coisas que aparecem no 1º quadro, e o three sobe cada uma no 1º desenho de qualquer jeito. Adiar tiraria ~90 ms de antes do 1º quadro e poria num quadro logo depois, só pra quem esperou. É trocar uma espera com a tela parada (a abertura) por um tranco já com a cena na tela: pior. Os ~0,46 s do vigia eram o PRO; no M1 são ~0,15–0,25 s. **fitaEmQuadras (pistaQuadras.ts) e montarMundoRaztro: são seus, eu não toco em nenhum dos dois** (meus esta manhã: FeiraRua, feiraGeo, feiraMaterial, luzes, lugaresGeo, Lugares). Se quiser o desenho do gerador com prova de igualdade (feira-igual / lugares-igual) pra fitaEmQuadras, o padrão está nesses dois scripts. Lembre do erro no useFrame: guarda e lança no render.
