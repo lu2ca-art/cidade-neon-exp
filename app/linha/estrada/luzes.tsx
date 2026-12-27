@@ -11,6 +11,7 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
+import { soltarPartilhados } from "./estatico"
 import { QUALIDADE, type NivelQualidade } from "./qualidade"
 
 // (22/10, perf 003) era 6. Cada pointLight custa em TODO pixel iluminado
@@ -25,7 +26,7 @@ import { QUALIDADE, type NivelQualidade } from "./qualidade"
 const LUZES_POOL = 4
 const POOL_POR_NIVEL: Record<NivelQualidade, number> = { alto: 4, medio: 2, baixo: 2 }
 
-type Registro = { obj: THREE.Object3D; cor: THREE.Color; intensidade: number; distancia: number; decay: number; p: THREE.Vector3 }
+type Registro = { obj: THREE.Object3D; cor: THREE.Color; intensidade: number; distancia: number; decay: number; p: THREE.Vector3; visto: boolean }
 const REGISTRO = new Set<Registro>()
 
 type Props = { position?: [number, number, number]; color?: THREE.ColorRepresentation; intensity?: number; distance?: number; decay?: number }
@@ -36,7 +37,7 @@ export function LuzPonto({ position = [0, 0, 0], color = "#ffffff", intensity = 
   const reg = useRef<Registro | null>(null)
   useLayoutEffect(() => {
     if (!obj.current) return
-    const r: Registro = { obj: obj.current, cor: new THREE.Color(), intensidade: 0, distancia: 0, decay: 2, p: new THREE.Vector3() }
+    const r: Registro = { obj: obj.current, cor: new THREE.Color(), intensidade: 0, distancia: 0, decay: 2, p: new THREE.Vector3(), visto: false }
     reg.current = r
     REGISTRO.add(r)
     return () => { REGISTRO.delete(r); reg.current = null }
@@ -151,6 +152,15 @@ export function CompilaSemTravar() {
   }, [gl, scene, camera])
   const quadro = useRef(0)
   useEffect(() => { ouvindo++; return () => { ouvindo--; NOVOS.length = 0 } }, [])
+  // (26/12) a cena nunca sai do lugar: recompondo a matriz dela, o three marcava como
+  // mudada a de TODOS os objetos, e o que está congelado (estatico.tsx) era refeito igual
+  useEffect(() => {
+    scene.updateMatrix(); scene.updateMatrixWorld(true)
+    scene.matrixAutoUpdate = false
+    return () => { scene.matrixAutoUpdate = true }
+  }, [scene])
+  // saiu da estrada: os materiais do módulo são soltos da placa (estatico.tsx, partilhar)
+  useEffect(() => soltarPartilhados, [])
   useFrame(({ camera: c }) => {
     checar.cam.atual = c
     // 1º quadro e a cada 30: a cena toda (o que já estava antes de montar, material trocado)
@@ -172,7 +182,10 @@ const LIVRES = new Int8Array(LUZES_POOL)
 const ESCOLHA = { n: 0, max: LUZES_POOL, cam: new THREE.Vector3() }
 function notar(r: Registro) {
   if (r.intensidade <= 0) return
-  r.obj.getWorldPosition(r.p)
+  // (26/12) getWorldPosition refaz as matrizes de todos os pais, por luz, por quadro. Só na
+  // 1ª vez; depois vale a matriz do último desenho (a única que se mexe, a do PIN, anda ~2 cm por quadro)
+  if (r.visto) r.p.setFromMatrixPosition(r.obj.matrixWorld)
+  else { r.obj.getWorldPosition(r.p); r.visto = true }
   // a nota: a distância da câmera até a borda do alcance (limitado: a luz enorme da torre não toma o lugar das de perto)
   const nota = r.p.distanceTo(ESCOLHA.cam) - Math.min(r.distancia || 40, 40)
   let i = ESCOLHA.n

@@ -4,6 +4,7 @@
 // (era do Pilotos.tsx; mudou pra cá pra o Patinador usar o mesmo, sem duplicar)
 
 import * as THREE from "three"
+import { partilhar } from "./estatico"
 
 export const MAT_PECAS = (() => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true })
@@ -18,7 +19,7 @@ export const MAT_PECAS = (() => {
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vRM.y;")
   }
   m.customProgramCacheKey = () => "moto-pecas"
-  return m
+  return partilhar(m)
 })()
 
 export function emFloat(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) {

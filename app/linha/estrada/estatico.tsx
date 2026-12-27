@@ -17,12 +17,41 @@ import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
 export function congelar(o: THREE.Object3D) {
-  o.traverse((x) => {
-    x.updateMatrix()
-    x.matrixAutoUpdate = false
-  })
+  congelarGalho(o)
+  // (26/12) os pais primeiro: se todos eles também estão parados, ninguém refaz esta conta depois
+  o.parent?.updateWorldMatrix(true, false)
   // a matriz do mundo ainda é atualizada pelo pai (matrixWorldNeedsUpdate)
   o.updateMatrixWorld(true)
+}
+function congelarGalho(x: THREE.Object3D) {
+  if (x.userData.vivo) return
+  x.updateMatrix()
+  x.matrixAutoUpdate = false
+  for (let i = 0; i < x.children.length; i++) congelarGalho(x.children[i])
+}
+
+/**
+ * (26/12) A marca do que se mexe dentro de um <Estatico>: o grupo marcado e tudo
+ * embaixo dele ficam de fora do congelamento.
+ * @example <Estatico><mesh /><group ref={gira} userData={VIVO}>…</group></Estatico>
+ */
+export const VIVO = { vivo: true }
+
+/**
+ * (26/12) O three refaz as matrizes até do que está escondido. Um modelo que fica
+ * montado esperando a vez (o patinador, a moto, a Kombi estacionada) para de fazer
+ * essa conta enquanto ele ou algum pai está com visible = false; ao aparecer, refaz tudo
+ * no mesmo quadro. Chamar uma vez, na raiz do modelo.
+ * @example useLayoutEffect(() => { if (g.current) dormirEscondido(g.current) }, [])
+ */
+export function dormirEscondido(o: THREE.Object3D) {
+  let dormiu = false
+  o.updateMatrixWorld = function (this: THREE.Object3D, forca?: boolean) {
+    for (let p: THREE.Object3D | null = this; p; p = p.parent) if (!p.visible) { dormiu = true; return }
+    const tudo = forca || dormiu
+    dormiu = false
+    THREE.Object3D.prototype.updateMatrixWorld.call(this, tudo)
+  }
 }
 
 export function Estatico({ children }: { children: ReactNode }) {
@@ -30,6 +59,31 @@ export function Estatico({ children }: { children: ReactNode }) {
   // (o filho aplica as props antes do efeito do pai: aqui já está tudo no lugar)
   useLayoutEffect(() => { if (g.current) congelar(g.current) })
   return <group ref={g}>{children}</group>
+}
+
+// (26/12) O QUE É DE TODO MUNDO: ao desmontar uma malha, o R3F chama dispose() no
+// material e na geometria dela, mesmo que outras malhas ainda usem os mesmos (os
+// materiais guardados no módulo). O shader era apagado e compilado de novo no meio da
+// corrida, a cada bloco que saía de perto. O que passa por aqui só é solto de
+// verdade quando a estrada desmonta (soltarPartilhados, em luzes.tsx); depois disso
+// continua servindo: o three sobe de novo no próximo uso.
+type Solto = THREE.Material | THREE.BufferGeometry
+const PARTILHADOS = new Map<Solto, () => void>()
+/** @example const MAT = partilhar(new THREE.MeshBasicMaterial()) */
+export function partilhar<T extends Solto>(x: T): T {
+  if (!PARTILHADOS.has(x)) {
+    PARTILHADOS.set(x, x.dispose.bind(x))
+    x.dispose = () => {}
+  }
+  return x
+}
+/** o mesmo, pra um objeto simples cheio de materiais/geometrias */
+export function partilharTodos<T extends Record<string, Solto>>(o: T): T {
+  for (const x of Object.values(o)) partilhar(x)
+  return o
+}
+export function soltarPartilhados() {
+  for (const soltar of PARTILHADOS.values()) soltar()
 }
 
 // (22/10, perf 003) MESCLAR POR MATERIAL: um modelo importado (o subúrbio: 154

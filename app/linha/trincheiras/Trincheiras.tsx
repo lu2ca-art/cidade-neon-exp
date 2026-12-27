@@ -48,6 +48,7 @@ import { geoCorredor, geoPortao, geoTrilho } from "./geoCorrida"
 import { atualizarChao, materialChao, materialPlantas } from "./ChaoCristal"
 import { HALFPIPE, anguloTruque } from "./halfpipe"
 import { AVENIDAS, COR_TORRE, CURVA, LEITO, LIMITES, NOME_AVENIDA, NOME_SALAO, PORTAS, SALAO_LARGADA, SALOES, TETO, TORRES, VOLTA, ondeEsta, perfil } from "./mapa"
+import { soltarPartilhados } from "../estrada/estatico"
 import type { MemToque } from "../estrada/controle"
 import { Ciclista, Motoqueiro, Skatista, type Manobra } from "./Pilotos"
 import "./trincheiras.css"
@@ -110,6 +111,13 @@ function Mundo({ rodada, st, entrada, toque, auto, parede, veiculo, corrida, mud
   const { scene, camera, gl } = useThree()
   // o mapa em pedaços (montado uma vez) e os materiais, um de cada pra todos os pedaços
   const pedacos = useMemo(() => montarPedacos(), [])
+  // (26/12) como na estrada (luzes.tsx): a cena não sai do lugar, então o three não refaz a matriz
+  // dos pedaços parados (matrixAutoUpdate desligado) todo quadro; ao sair, solta os materiais do módulo
+  useEffect(() => {
+    scene.updateMatrix(); scene.updateMatrixWorld(true)
+    scene.matrixAutoUpdate = false
+    return () => { scene.matrixAutoUpdate = true; soltarPartilhados() }
+  }, [scene])
   const tex = useMemo(() => texturaAtlas(), [])
   const mats = useMemo(() => ({
     concreto: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide }),
