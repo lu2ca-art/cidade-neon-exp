@@ -18,6 +18,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { CRATERA, LAGO, beiraLago } from "../disco/historia"
 import { chaoEm } from "./chao"
 import { bocasDoLago, yDaBoca } from "./lago"
+import { Estatico } from "./estatico"
 
 const COR_TUNEL = "#9b8cff"
 const COR_AGUA = "#4fc3ff"
@@ -144,7 +145,7 @@ export function LagoSeco() {
     Object.values(d.mats).forEach((m) => m.dispose())
   }, [d])
   return (
-    <>
+    <Estatico>
       <mesh geometry={d.geo.concreto} material={d.mats.concreto} />
       <mesh geometry={d.geo.neon} material={d.mats.neon} />
       <mesh geometry={d.geo.escuro} material={d.mats.escuro} />
@@ -152,6 +153,6 @@ export function LagoSeco() {
       <mesh geometry={d.geo.agua} material={d.mats.agua} />
       <mesh geometry={d.geo.volante} material={d.mats.volante} />
       <mesh ref={jorroRef} geometry={d.geo.jorro} material={d.mats.jorro} visible={TORNEIRAS.aberta} />
-    </>
+    </Estatico>
   )
 }

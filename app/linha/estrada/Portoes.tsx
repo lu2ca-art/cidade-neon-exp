@@ -20,6 +20,7 @@ import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import type { MundoDisco } from "./mundoDisco"
 import { pontoI } from "./pista"
+import { Estatico } from "./estatico"
 
 export const PORTAL_CFG = {
   u: 40, // m depois do começo da alça de saída (onde ela já se separou do anel)
@@ -118,7 +119,7 @@ export function Portoes({ M, apagada = null }: { M: MundoDisco; apagada?: boolea
   }, [M, apagada])
   useEffect(() => () => { for (const g of [cena.estrutura, cena.neon, cena.letreiros]) g?.dispose(); cena.tex.dispose() }, [cena])
   return (
-    <group>
+    <Estatico>
       {cena.estrutura && (
         <mesh geometry={cena.estrutura}>
           <meshStandardMaterial color="#1c1f3a" roughness={0.5} metalness={0.4} />
@@ -134,6 +135,6 @@ export function Portoes({ M, apagada = null }: { M: MundoDisco; apagada?: boolea
           <meshBasicMaterial map={cena.tex} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       )}
-    </group>
+    </Estatico>
   )
 }

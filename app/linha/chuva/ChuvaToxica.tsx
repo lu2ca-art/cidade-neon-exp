@@ -16,6 +16,7 @@ import * as THREE from "three"
 import { BOCAS_SECAS, CHAFARIZ, TORRE_CHUVA } from "./chuva"
 import { CUPULA } from "./cupula"
 import { chaoEm } from "../estrada/chao"
+import { Estatico } from "../estrada/estatico"
 
 export const CHUVA_PAREDE = {
   opacidade: 0.55, // a coluna (a torre tem que aparecer através)
@@ -163,9 +164,10 @@ export function ChuvaToxica() {
   useEffect(() => () => { d.coluna.dispose(); d.espelho.dispose(); d.matColuna.dispose(); d.matEspelho.dispose() }, [d])
   useFrame((_, dt) => { TEMPO.value += dt })
   return (
-    <>
-      <mesh geometry={d.espelho} material={d.matEspelho} frustumCulled={false} renderOrder={4} />
-      <mesh geometry={d.coluna} material={d.matColuna} frustumCulled={false} renderOrder={5} />
-    </>
+    // (26/12) paradas e com os vértices já no mundo: a esfera delas está certa, e fora da tela nem vão pra placa
+    <Estatico>
+      <mesh geometry={d.espelho} material={d.matEspelho} renderOrder={4} />
+      <mesh geometry={d.coluna} material={d.matColuna} renderOrder={5} />
+    </Estatico>
   )
 }

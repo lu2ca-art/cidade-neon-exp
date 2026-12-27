@@ -10,6 +10,7 @@ import * as THREE from "three"
 import { geoPieres, pieresDoMundo } from "./pier"
 import { PIER } from "./mapaCratera"
 import type { MundoDisco } from "./mundoDisco"
+import { Estatico } from "./estatico"
 
 export function Pieres({ M }: { M: MundoDisco }) {
   const g = useMemo(() => geoPieres(M, pieresDoMundo(M)), [M])
@@ -20,9 +21,9 @@ export function Pieres({ M }: { M: MundoDisco }) {
   useEffect(() => () => { g.madeira.dispose(); g.lanternas.dispose() }, [g])
   useEffect(() => () => { mats.madeira.dispose(); mats.luz.dispose() }, [mats])
   return (
-    <>
+    <Estatico>
       <mesh geometry={g.madeira} material={mats.madeira} receiveShadow />
       <points geometry={g.lanternas} material={mats.luz} frustumCulled={false} />
-    </>
+    </Estatico>
   )
 }

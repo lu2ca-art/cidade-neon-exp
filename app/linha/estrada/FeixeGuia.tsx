@@ -46,5 +46,5 @@ export function FeixeGuia({ M, lugar, chao, oculto = false }: { M: Mundo; lugar:
   useEffect(() => () => geo.dispose(), [geo])
   useEffect(() => () => mat.dispose(), [mat])
   if (!pt || oculto) return null
-  return <mesh geometry={geo} material={mat} position={[pt.x, pt.y, pt.z]} frustumCulled={false} renderOrder={2} />
+  return <mesh geometry={geo} material={mat} position={[pt.x, pt.y, pt.z]} renderOrder={2} />
 }

@@ -15,6 +15,7 @@ import * as THREE from "three"
 import { CUPULA, esferaDaCupula } from "./cupula"
 import { TORRE_CHUVA } from "./chuva"
 import { chaoEm } from "../estrada/chao"
+import { Estatico } from "../estrada/estatico"
 
 type V3 = [number, number, number]
 
@@ -132,10 +133,12 @@ export function CupulaVidro() {
   }, [])
   useEffect(() => () => { d.trelica.dispose(); d.vidro.dispose(); d.matTrelica.dispose(); d.matVidro.dispose() }, [d])
   return (
+    <Estatico>
     <group name="cupula">
       <mesh geometry={d.trelica} material={d.matTrelica} />
       {/* o vidro por último (depois da chuva, renderOrder 5): de fora, a chuva aparece através */}
       <mesh geometry={d.vidro} material={d.matVidro} renderOrder={6} />
     </group>
+    </Estatico>
   )
 }

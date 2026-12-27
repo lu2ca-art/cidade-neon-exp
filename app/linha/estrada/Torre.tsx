@@ -16,6 +16,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { CentralDisco } from "./mundoDisco"
 import { LuzPonto } from "./luzes"
 import { chaoEm } from "./chao"
+import { Estatico } from "./estatico"
 
 const CHAO = -12
 const N_PILARES = 12 // pilares por anel (T61b: a central ficou mais larga)
@@ -88,6 +89,7 @@ export function TorreCentral({ c, janelas }: { c: CentralDisco; janelas: THREE.T
     if (coroa.current) coroa.current.opacity = 0.65 + Math.sin(clock.elapsedTime * 1.4) * 0.25
   })
   return (
+    <Estatico>
     <group position={[c.x, 0, c.z]}>
       {/* o prédio */}
       <mesh position={[0, CHAO + alto / 2, 0]}>
@@ -124,5 +126,6 @@ export function TorreCentral({ c, janelas }: { c: CentralDisco; janelas: THREE.T
       </mesh>
       <LuzPonto position={[0, topo + 6, 0]} color="#ff6a35" intensity={80} distance={260} />
     </group>
+    </Estatico>
   )
 }
