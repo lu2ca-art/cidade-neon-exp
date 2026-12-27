@@ -22,8 +22,8 @@ await page.addInitScript(() => {
         const novos = progs.filter((p) => !vistos.has(p)); novos.forEach((p) => vistos.add(p))
         for (const p of novos) {
           const quem = []
-          cena.traverse((o) => { for (const m of [o.material].flat()) if (m && gl.properties.get(m)?.currentProgram === p) quem.push(`${caminho(o)} [${m.type}${m.name ? " " + m.name : ""}${m.map ? " map" : ""}${m.vertexColors ? " vcor" : ""}${m.transparent ? " transp" : ""} ${o.visible ? "" : "INVISÍVEL"}${o.layers.mask === 0 ? " ESCONDIDO(camadas 0)" : ""}]`) })
-          T.achados.push({ t: Math.round(t - T.t0), dt: Math.round(dt), nome: p.name, quem: [...new Set(quem)].slice(0, 6) })
+          cena.traverse((o) => { for (const m of [o.material].flat()) if (m && gl.properties.get(m)?.currentProgram === p) quem.push(`${caminho(o)} ${o.name ? "nome=" + o.name + " " : ""}${o.isInstancedMesh ? "inst×" + o.count + " " : ""}vért=${o.geometry?.attributes?.position?.count ?? "?"} caixa=${(() => { const g = o.geometry; if (!g) return "?"; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld); const c = b.getCenter(new o.position.constructor()), z = b.getSize(new o.position.constructor()); return `centro(${c.x.toFixed(0)},${c.y.toFixed(0)},${c.z.toFixed(0)}) tam(${z.x.toFixed(1)}×${z.y.toFixed(1)}×${z.z.toFixed(1)})` })()} cor=${m.color ? "#" + m.color.getHexString() : "-"}${m.emissive ? " emiss=#" + m.emissive.getHexString() : ""}${m.roughness != null ? " rough=" + m.roughness : ""} [${m.type}${m.name ? " " + m.name : ""}${m.map ? " map" : ""}${m.vertexColors ? " vcor" : ""}${m.transparent ? " transp" : ""} ${o.visible ? "" : "INVISÍVEL"}${o.layers.mask === 0 ? " ESCONDIDO(camadas 0)" : ""}]`) })
+          T.achados.push({ t: Math.round(t - T.t0), dt: Math.round(dt), nome: p.name, chave: p.cacheKey, cam: window.__cam ? [window.__cam.position.x, window.__cam.position.y, window.__cam.position.z].map((v) => Math.round(v)).join(",") : "?", quem: [...new Set(quem)].slice(0, 6) })
         }
       }
     }
@@ -42,5 +42,5 @@ await page.evaluate(() => { const T = window.__tr; T.t0 = performance.now(); T.l
 await page.waitForTimeout(+(process.env.DUR ?? 30_000))
 const r = await page.evaluate(() => window.__tr)
 console.log("quadros > 50 ms (t, ms, programas linkados no quadro):", JSON.stringify(r.longos.filter((x) => x[1] > 100)))
-for (const a of r.achados) console.log(`\n${a.t} ms (quadro de ${a.dt} ms) programa ${a.nome}\n  ` + (a.quem.join("\n  ") || "(nenhum objeto na cena usa: material de fora da cena, ex. lente/pós)"))
+for (const a of r.achados) console.log(`\n${a.t} ms (quadro de ${a.dt} ms) programa ${a.nome} (câmera em ${a.cam})\n  chave: ${a.chave}\n  ` + (a.quem.join("\n  ") || "(nenhum objeto na cena usa: material de fora da cena, ex. lente/pós)"))
 await b.close()
