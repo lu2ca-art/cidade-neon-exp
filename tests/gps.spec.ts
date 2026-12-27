@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import { mkdirSync } from "node:fs"
+import { CHAO_LUGARES } from "../app/linha/disco/historia"
 
 // (T42) O GPS e o mapa. Precisa de ?medir (expõe __jogo e __M no build de produção).
 // 1) o GPS (a barra em cima) aponta pro alvo da missão;
@@ -57,8 +58,11 @@ test("o GPS aponta pro alvo da missão", async ({ page }) => {
   await entrar(page, "oficina")
   const alvo = page.locator(".l-gps-alvo")
   await expect(alvo.locator("svg")).toBeVisible({ timeout: 20_000 })
-  // (2fbac92, 19/11) o mundo virou o mapa novo: a oficina saiu de (-560, -626) pra (215, 1393)
-  const OF = { x: 215, z: 1393 }
+  // (2fbac92, 19/11) o mundo virou o mapa novo: a oficina saiu de (-560, -626) pra (215, 1393).
+  // (21/12 e 22/12, o dono: "as 9 missões na margem do lago") ela foi pra margem: (80, -1267) e
+  // depois (152, -747). O teste mirava o ponto de 19/11, a 2 km do outro lado, e o GPS (certo) dava
+  // 276° de diferença. Agora lê o ponto do jogo: muda junto quando o lugar mudar
+  const OF = { x: CHAO_LUGARES.oficina.x, z: CHAO_LUGARES.oficina.z }
   // a Kombi parada no chão, 200 m de um lado do alvo, girando em volta de si
   for (const [dx, dz, rumo] of [[0, 200, Math.PI], [0, 200, Math.PI + 0.9], [0, 200, Math.PI - 0.6], [150, 0, Math.PI / 2], [150, 0, -Math.PI / 2]] as const) {
     const px = OF.x + dx, pz = OF.z + dz
