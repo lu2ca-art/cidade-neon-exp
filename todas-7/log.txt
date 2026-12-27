@@ -1,0 +1,113 @@
+[11s] cidade no começo: {"contador":"carros: 200","aneis":"30 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[13s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ agora, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ agora, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ agora, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 6
+[14s] cartão: ep. 8 · Rollercoaster × N NOTTI NOTTI RECOMPENSA 1.300 Água$ O CRIME Toca violão no metrô. O QUE VOCÊ VAI ENCONTRAR ▸ filmar o clipe vertical da Rollercoaster ▸ andar de metrô: um passeio tranquilo O QUE LIBERA ◆ handpan, instrumento ancestral ◆ Rollercoaster no B4TIDA liberar
+[18s] pegou nizzy missao no save: nizzy
+[18s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[22s] fala: NIZZY a montanha-russa parou bem no meio. a vida também para, às vezes. o sobe e desce é a Rollercoaster. filma comigo? agora não começar ▸
+[30s] clipe filmado
+[30s] passo 3: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[34s] evento montanha: undefined
+[37s] passo 5: passos=nizzy:arte,nizzy:jogo onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[41s] nizzy: FEITA | feitas13=nizzy | portas=parque
+[49s] cidade depois de nizzy: {"contador":"carros: 200","aneis":"150 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[51s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ agora, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ agora, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 5
+[53s] cartão: ep. 7 · Sabe Ontem? × E ELLA ELLA RECOMPENSA 1.800 Água$ O CRIME A casa-galeria proibida, a planta e as flores. O QUE VOCÊ VAI ENCONTRAR ▸ o filme da planta do Criador e conhecer os quadros que ela guardou ▸ pintar um quadro ali mesmo e expor O QUE LIBERA ◆ a galeria ◆ flauta de bambu, instrumento a
+[56s] pegou ella missao no save: ella
+[57s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[61s] fala: ELLA eu pinto, mas ninguém vê. a CHUVA é sobre ter coragem de mostrar. entra. só não repara na bagunça agora não começar ▸
+[92s] casa: saiu do laço; gestos entrada,filme,quadros,pintar passos nizzy:arte,nizzy:jogo,ella:jogo,ella:arte
+[93s] passo 3: passos=ella:jogo,ella:arte onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[96s] ella: FEITA | feitas13=nizzy,ella | portas=parque,galeria
+[104s] cidade depois de ella: {"contador":"carros: 200","aneis":"270 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[106s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ agora, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 4
+[108s] cartão: ep. 5 · Swav × TG TONY GORDO TONY GORDO RECOMPENSA 1.200 Água$ O CRIME A feira na rua, paga com a água rara do deserto. O QUE VOCÊ VAI ENCONTRAR ▸ a barganha na feira ▸ cozinhar um prato com o que veio da feira O QUE LIBERA ◆ kalimba, instrumento ancestral ◆ Swav no B4TIDA liberar
+[112s] pegou tony missao no save: tony
+[113s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[116s] fala: TONY GORDO quatro sacos: cogumelo, pimentão colorido, abobrinha e cenoura. o dinheiro dá pra um. chora o preço com o feirante agora não começar ▸
+[120s] barganha na tela → fimPeca: true
+[123s] fala: TONY GORDO tá tudo no saco. agora cozinha devagar. sem pressa é que fica bom agora não começar ▸
+[131s] cozinhou
+[131s] passo 5: passos=tony:jogo onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[135s] tony: FEITA | feitas13=nizzy,ella,tony | portas=parque,galeria,canteiros
+[143s] cidade depois de tony: {"contador":"carros: 200","aneis":"420 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[145s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 3
+[147s] cartão: ep. 3 · Copo Americano × A ALOHAN ALOHAN RECOMPENSA 1.000 Água$ O CRIME Faz beats sampleando os sons do mundo e leva a galera pro ginásio. O QUE VOCÊ VAI ENCONTRAR ▸ um instrumental no BATIDA pra galera ▸ o esporte que preferir: basquete, ping pong ou ginástica O QUE LIBERA ◆ a quadra: basquete quan
+[150s] pegou quadra missao no save: quadra
+[151s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[154s] fala: ALOHAN essa quadra lotava. ontem, sabe? a gente achava que ia durar pra sempre. hoje só sobrou o eco. bora fazer um som pra galera voltar agora não começar ▸
+[173s] batida entregue
+[173s] passo 3: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[176s] fala: ALOHAN a galera voltou. agora mostra que ainda tem jogo aqui agora não começar ▸
+[183s] escolheu basquete
+[226s] basquete placar: 18
+[227s] basquete: continuar
+[230s] quadra: FEITA | feitas13=nizzy,ella,tony,quadra | portas=parque,galeria,canteiros,quadra,batida-estudio,ginasio
+[238s] cidade depois de quadra: {"contador":"carros: 200","aneis":"480 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[240s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ ✓ feito, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 2
+[242s] cartão: ep. 4 · Ojalá × N NIZZY NIZZY RECOMPENSA 1.400 Água$ O CRIME Os rachas na cidade. E a loja de discos. O QUE VOCÊ VAI ENCONTRAR ▸ ir até a loja de discos ▸ garimpar um disco antigo na loja O QUE LIBERA ◆ sitar, instrumento ancestral ◆ Ojalá no B4TIDA liberar
+[245s] pegou mubarak missao no save: mubarak
+[246s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[250s] fala: MUBARAK aqui o copo nunca fica vazio, repara. é o loop. senta. hoje quem escolhe o som é você: um disco antigo, de quando a gente ouvia de verdade agora não começar ▸
+[253s] peça na tela: l-peca is-disco-antigo → gancho fimPeca: true
+[256s] passo 3: passos=mubarak:jogo,mubarak:arte onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[259s] mubarak: FEITA | feitas13=nizzy,ella,tony,quadra,mubarak | portas=parque,galeria,canteiros,quadra,batida-estudio,ginasio,loja-discos
+[268s] cidade depois de mubarak: {"contador":"carros: 200","aneis":"600 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[270s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ ✓ feito, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ ✓ feito, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 1
+[272s] cartão: ep. 6 · Sexta-Feira × D DREW DREW RECOMPENSA 1.600 Água$ O CRIME Grafite nas paredes e corridas na cidade e nos túneis. Se veste e se desafia sem medo. O QUE VOCÊ VAI ENCONTRAR ▸ de patins e jetpack até a casa dele ▸ montar um look com roupas recicladas: moda sustentável e high fashion ▸ o grafite: 
+[275s] pegou drew missao no save: drew
+[276s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[280s] fala: DREW sexta e eu em casa de novo, me arrumando pro espelho. ele sempre gosta. me ajuda a montar um look que dê vontade de sair agora não começar ▸
+[283s] peça na tela: l-peca is-moda → gancho fimPeca: true
+[286s] passo 3: passos=drew:jogo,drew:arte onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[290s] drew: FEITA | feitas13=nizzy,ella,tony,quadra,mubarak,drew | portas=parque,galeria,canteiros,quadra,batida-estudio,ginasio,loja-discos
+[298s] cidade depois de drew: {"contador":"carros: 200","aneis":"720 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[300s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ ✓ feito, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ ✓ feito, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 1
+[302s] cartão: ep. 6 · Sexta-Feira × D DREW DREW RECOMPENSA 1.600 Água$ O CRIME Grafite nas paredes e corridas na cidade e nos túneis. Se veste e se desafia sem medo. O QUE VOCÊ VAI ENCONTRAR ✓ de patins e jetpack até a casa dele ✓ montar um look com roupas recicladas: moda sustentável e high fashion ▸ o grafite: 
+[305s] pegou tuneis missao no save: tuneis
+[306s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[310s] fala: D-BEE embaixo das raízes ninguém te empurra e ninguém te segura. cada um escolhe o caminho. deixa o seu nome na parede agora não começar ▸
+[312s] passo 2: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[316s] passo 3: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[319s] passo 4: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[323s] passo 5: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[327s] passo 6: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[331s] passo 7: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[334s] passo 8: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[338s] passo 9: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[342s] passo 10: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[345s] passo 11: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[349s] passo 12: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[352s] passo 13: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[356s] passo 14: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[360s] passo 15: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[363s] passo 16: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[367s] passo 17: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[370s] passo 18: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[374s] passo 19: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[378s] passo 20: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[382s] passo 21: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[385s] passo 22: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[389s] passo 23: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[392s] passo 24: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[396s] passo 25: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[400s] passo 26: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[403s] passo 27: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[407s] passo 28: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[410s] passo 29: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[414s] passo 30: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[418s] passo 31: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[421s] passo 32: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[425s] passo 33: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[428s] passo 34: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[432s] passo 35: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[436s] passo 36: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[439s] passo 37: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[443s] passo 38: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[446s] passo 39: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[450s] tuneis: NÃO TERMINOU | feitas13=nizzy,ella,tony,quadra,mubarak,drew | portas=parque,galeria,canteiros,quadra,batida-estudio,ginasio,loja-discos
+[458s] cidade depois de tuneis: {"contador":null,"aneis":null,"bater":"sem __bater"}
+[459s] dirigindo até a perseguição (segura ↑ em blocos de 5 s, até 150 s)
+[619s] perseguição no save: null
+[629s] feira no fim (0): 
+[629s] disco no fim: {"fase":"carreira","holo":true,"kombiOrdem":["djembe","tambor-agua","handpan","flauta-bambu","kalimba","udu","sitar","caxixi"],"missao":"tuneis","ultimaFaixa":"sexta","obras13":{"nizzy:arte":["b","c!","a","b!","c!","a","b!","c"],"tony:arte":["cogumelos","cenouras","abobrinhas verdes","bom"]},"passos13":["nizzy:arte","nizzy:jogo","ella:jogo","ella:arte","tony:jogo","tony:arte","quadra:arte","quadra:jogo","mubarak:jogo","mubarak:arte","drew:jogo","drew:arte"],"conta13":{"nizzy:jogo":1},"feitas13":["nizzy","ella","tony","quadra","mubarak","drew"],"portas":["parque","galeria","canteiros","quadra","batida-estudio","ginasio","loja-discos"],"instrumentos":["handpan","flauta-bambu","kalimba","udu","sitar","caxixi"],"tutorial":["rota","anel","ajuda","escolhe","linha","chegou","liberou"]}
+[629s] erros: []

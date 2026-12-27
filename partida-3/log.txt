@@ -1,0 +1,35 @@
+[13s] cidade no começo: {"contador":"carros: 200","aneis":"30 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[15s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ agora, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ agora, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ agora, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 6
+[17s] cartão: ep. 8 · Rollercoaster × N NOTTI NOTTI RECOMPENSA 1.300 Água$ O CRIME Toca violão no metrô. O QUE VOCÊ VAI ENCONTRAR ▸ filmar o clipe vertical da Rollercoaster ▸ andar de metrô: um passeio tranquilo O QUE LIBERA ◆ handpan, instrumento ancestral ◆ Rollercoaster no B4TIDA liberar
+[20s] pegou nizzy missao no save: nizzy
+[22s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[25s] fala: NIZZY a montanha-russa parou bem no meio. a vida também para, às vezes. o sobe e desce é a Rollercoaster. filma comigo? agora não começar ▸
+[36s] clipe filmado
+[36s] evento montanha: undefined
+[39s] evento montanha: undefined
+[42s] passo 5: passos=nizzy:arte,nizzy:jogo onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[46s] nizzy: FEITA | feitas13=nizzy | portas=parque
+[54s] cidade depois de nizzy: {"contador":"carros: 200","aneis":"150 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[57s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ agora, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ agora, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 5
+[60s] cartão: ep. 7 · Sabe Ontem? × E ELLA ELLA RECOMPENSA 1.800 Água$ O CRIME A casa-galeria proibida, a planta e as flores. O QUE VOCÊ VAI ENCONTRAR ▸ o filme da planta do Criador e conhecer os quadros que ela guardou ▸ pintar um quadro ali mesmo e expor O QUE LIBERA ◆ a galeria ◆ flauta de bambu, instrumento a
+[64s] pegou ella missao no save: ella
+[65s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[69s] fala: ELLA eu pinto, mas ninguém vê. a CHUVA é sobre ter coragem de mostrar. entra. só não repara na bagunça agora não começar ▸
+[95s] casa: saiu do laço; gestos entrada,filme,quadros,pintar passos nizzy:arte,nizzy:jogo
+[98s] passo 3: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[102s] ella: FEITA | feitas13=nizzy,ella | portas=parque,galeria
+[110s] cidade depois de ella: {"contador":"carros: 200","aneis":"270 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[112s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ agora, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado | badge 4
+[114s] cartão: ep. 5 · Swav × TG TONY GORDO TONY GORDO RECOMPENSA 1.200 Água$ O CRIME A feira na rua, paga com a água rara do deserto. O QUE VOCÊ VAI ENCONTRAR ▸ a barganha na feira ▸ cozinhar um prato com o que veio da feira O QUE LIBERA ◆ kalimba, instrumento ancestral ◆ Swav no B4TIDA liberar
+[117s] pegou tony missao no save: tony
+[118s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[122s] fala: TONY GORDO quatro sacos: cogumelo, pimentão colorido, abobrinha e cenoura. o dinheiro dá pra um. chora o preço com o feirante agora não começar ▸
+[125s] barganha na tela → fimPeca: true
+[128s] fala: TONY GORDO tá tudo no saco. agora cozinha devagar. sem pressa é que fica bom agora não começar ▸
+[137s] cozinhou
+[137s] passo 5: passos=tony:jogo onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[140s] tony: FEITA | feitas13=nizzy,ella,tony | portas=parque,galeria,canteiros
+[148s] cidade depois de tony: {"contador":"carros: 200","aneis":"420 de água, 0 viagens rápidas, 200 carros na cidade","bater":"existe"}
+[150s] feira no fim (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ agora, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ agora, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ agora, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA trancado
+[151s] disco no fim: {"fase":"carreira","holo":true,"kombiOrdem":["djembe","tambor-agua","handpan","flauta-bambu","kalimba"],"ultimaFaixa":"swav","obras13":{"nizzy:arte":["b!","c","a","b!","c","a","b","c!"],"tony:arte":["cogumelos","cenouras","abobrinhas verdes","cru"]},"passos13":["nizzy:arte","nizzy:jogo","ella:jogo","ella:arte","tony:jogo","tony:arte"],"conta13":{"nizzy:jogo":1},"feitas13":["nizzy","ella","tony"],"portas":["parque","galeria","canteiros"],"instrumentos":["handpan","flauta-bambu","kalimba"],"tutorial":["rota","anel","ajuda","escolhe","linha","chegou","liberou"]}
+[151s] erros: []

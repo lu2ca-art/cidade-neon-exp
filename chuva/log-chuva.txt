@@ -1,0 +1,49 @@
+[10s] cidade no começo: {"contador":null,"aneis":"30 de água, 0 viagens rápidas, 0 carros na cidade","bater":"existe"}
+[12s] feira (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ ✓ feito, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ ✓ feito, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ ✓ feito, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA agora | badge 1
+[14s] cartão: ep. 9 · CHUVA × L LU2CA LU2CA O CRIME O racha. Visto andando pela cidade com um veículo desconhecido. O QUE VOCÊ VAI ENCONTRAR ✓ a perseguição e a captura da Kombi ✓ a fuga pelo metrô ▸ chegar no palco ▸ tocar ao vivo no Guitar Driver O QUE LIBERA ◆ os palcos da cidade: subir até o alto das torres ◆
+[17s] pegou lu2ca missao no save: 
+[17s] passo 0: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[21s] passo 1: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[24s] passo 2: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[28s] passo 3: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[31s] passo 4: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[35s] passo 5: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[39s] passo 6: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[42s] passo 7: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[46s] passo 8: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[50s] passo 9: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[54s] passo 10: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[57s] passo 11: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[61s] passo 12: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[64s] passo 13: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[68s] passo 14: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[72s] passo 15: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[75s] passo 16: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[79s] passo 17: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[83s] passo 18: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[86s] passo 19: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[90s] passo 20: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[94s] passo 21: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[97s] passo 22: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[101s] passo 23: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[105s] passo 24: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[109s] passo 25: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[112s] passo 26: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[116s] passo 27: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[119s] passo 28: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[123s] passo 29: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[127s] passo 30: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[131s] passo 31: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[134s] passo 32: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[138s] passo 33: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[142s] passo 34: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[146s] passo 35: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[149s] passo 36: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[153s] passo 37: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[157s] passo 38: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[160s] passo 39: passos=- onde={"tela":"corrida","cena":false,"show":null,"jornal":false,"visor":null,"pingpong":false,"celular":false} → chegou: undefined
+[164s] lu2ca: NÃO TERMINOU | feitas13=dbee,oficina,notti,quadra,mubarak,tony,drew,tuneis,ella,nizzy | portas=holo,violao,kombi-melhorias,shows-live,ginasio,quadra,batida-estudio
+[173s] cidade depois de lu2ca: {"contador":null,"aneis":"30 de água, 0 viagens rápidas, 0 carros na cidade","bater":"existe"}
+[175s] feira no fim (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ ✓ feito, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ ✓ feito, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ ✓ feito, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA agora
+[175s] disco no fim: {"fase":"carreira","holo":true,"feitas13":["dbee","oficina","notti","quadra","mubarak","tony","drew","tuneis","ella","nizzy"],"portas":["holo","violao","kombi-melhorias","shows-live","ginasio","quadra","batida-estudio"],"guitar":["ojala","sexta","ontem"],"batida":["ojala","nectar","sexta","ontem"],"perseguicao":{"fase":"feita","veiculo":"opala"},"metro":{"fase":"feita","escapou":true},"perdeuViolao":true,"jetpackTomado":true,"kombiOrdem":["djembe","tambor-agua","udu","caxixi","sitar","flauta-bambu","ocarina","handpan","kalimba"],"tutorial":["rota","anel","ajuda","escolhe","linha","chegou","liberou"]}
+[175s] erros: []

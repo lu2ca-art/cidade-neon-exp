@@ -1,0 +1,10 @@
+import { chromium } from "@playwright/test"
+const b = await chromium.launch({ headless: true, channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] })
+const page = await b.newPage({ viewport: { width: 1280, height: 800 } })
+await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
+await page.goto(`http://localhost:3211/linha?mapa=disco&parte=carreira.feira&medir`)
+await page.locator(".l-btn-entrar").click({ timeout: 90_000 }); await page.waitForTimeout(10_000)
+await page.locator(".l-mapa-mini").click(); await page.waitForTimeout(1500); await page.locator(".l-mapa-mini").click({ force: true }); await page.waitForTimeout(4000)
+await page.screenshot({ path: ".jogar/medir/sonda-mapa.png" })
+console.log(await page.evaluate(() => { const r = []; document.querySelectorAll("*").forEach((e) => { if (e.children.length === 0 && /Palco da Rollercoaster|Casa da Ella|Feira|Discos/.test(e.textContent || "") && (e.textContent || "").length < 30) r.push(e.tagName + "." + (e.getAttribute("class") || "") + " < " + (e.parentElement?.getAttribute("class") || "")) }); return r.slice(0, 12).join("\n") }))
+await b.close()

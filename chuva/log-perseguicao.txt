@@ -1,0 +1,7 @@
+[10s] cidade no começo: {"contador":null,"aneis":"30 de água, 0 viagens rápidas, 0 carros na cidade","bater":"existe"}
+[10s] dirigindo até a perseguição (segura ↑ em blocos de 5 s, até 150 s)
+[35s] perseguição: agora aos 25 s
+[39s] perseguição no save: {"fase":"agora"}
+[40s] feira no fim (9): DB D-BEE ep. 1 · Nectar D-Bee ✓ feito, M MUBARAK ep. 2 · DopaminA Mubarak 2.000 Água$ ✓ feito, A ALOHAN ep. 3 · Copo Americano Alohan 1.000 Água$ ✓ feito, N NIZZY ep. 4 · Ojalá Nizzy 1.400 Água$ ✓ feito, TG TONY GORDO ep. 5 · Swav Tony Gordo 1.200 Água$ ✓ feito, D DREW ep. 6 · Sexta-Feira Drew 1.600 Água$ ✓ feito, E ELLA ep. 7 · Sabe Ontem? Ella 1.800 Água$ ✓ feito, N NOTTI ep. 8 · Rollercoaster Notti 1.300 Água$ ✓ feito, L LU2CA ep. 9 · CHUVA LU2CA agora
+[41s] disco no fim: {"fase":"carreira","holo":true,"feitas13":["dbee","oficina","notti","quadra","mubarak","tony","drew","tuneis","ella","nizzy"],"portas":["holo","violao","kombi-melhorias","shows-live","ginasio","quadra","batida-estudio"],"guitar":["ojala","sexta","ontem"],"batida":["ojala","nectar","sexta","ontem"],"kombiOrdem":["djembe","tambor-agua","udu","caxixi","sitar","flauta-bambu","ocarina","handpan","kalimba"],"tutorial":["rota","anel","ajuda","escolhe","linha","chegou","liberou"],"perseguicao":{"fase":"agora"}}
+[41s] erros: []

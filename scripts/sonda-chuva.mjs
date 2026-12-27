@@ -1,0 +1,21 @@
+import { chromium } from "@playwright/test"
+const BASE = "http://localhost:3211", parte = process.argv[2] ?? "metro.sem-instrumento"
+const b = await chromium.launch({ headless: true, channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] })
+const page = await b.newPage({ viewport: { width: 1280, height: 800 } })
+const erros = []; page.on("pageerror", (e) => erros.push(e.message))
+await page.addInitScript(() => localStorage.setItem("cidade-neon-analytics-consent", "essential"))
+await page.goto(`${BASE}/linha?mapa=disco&parte=${parte}`)
+await page.locator(".l-btn-entrar").click({ timeout: 90_000 }); await page.waitForTimeout(8000)
+const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("cn-linha-222-teste") ?? "null")?.disco)
+console.log("antes missao:", (await save()).missao)
+await page.locator(".l-holo-feira").click(); await page.waitForTimeout(1000)
+await page.locator(".l-mc-mini", { hasText: "ep. 9" }).click(); await page.waitForTimeout(800)
+console.log("botões liberar:", await page.locator(".l-cartao-ir").count())
+await page.locator(".l-cartao-ir").click()
+for (let i = 0; i < 8; i++) { await page.waitForTimeout(1000); const d = await save(); console.log(i, "missao:", d.missao, "| holo:", (await page.locator(".l-holo-agora").innerText().catch(() => "")).replace(/\s+/g, " ")) }
+// e pela outra lista (a do painel de missões, FeiraOfertas)
+await page.keyboard.press("Escape"); await page.waitForTimeout(500); await page.keyboard.press("Escape"); await page.waitForTimeout(500)
+await page.locator(".l-holo-anel-bt").click().catch((e) => console.log("anel:", e.message.slice(0, 60))); await page.waitForTimeout(1500)
+console.log("procurados:", (await page.locator(".l-procurado-nome").allInnerTexts()).join(", "))
+await page.screenshot({ path: ".jogar/chuva2/sonda.png" })
+console.log("erros", erros); await b.close()

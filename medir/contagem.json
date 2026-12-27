@@ -1,0 +1,258 @@
+[
+ {
+  "lado": "aberto",
+  "tela": "computador",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 178,
+   "tri": 1505438,
+   "programas": 93,
+   "geo": 71,
+   "tex": 90
+  },
+  "ruaS": {
+   "loafs": 1,
+   "loafMs": 53
+  },
+  "mapa": {
+   "desenhos": 178,
+   "tri": 1432610,
+   "programas": 93,
+   "geo": 71,
+   "tex": 90
+  },
+  "mapaS": {
+   "loafs": 16,
+   "loafMs": 1704
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "computador",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 178,
+   "tri": 1438698,
+   "programas": 93,
+   "geo": 72,
+   "tex": 90
+  },
+  "ruaS": {
+   "loafs": 1,
+   "loafMs": 53
+  },
+  "mapa": {
+   "desenhos": 178,
+   "tri": 1378758,
+   "programas": 93,
+   "geo": 72,
+   "tex": 90
+  },
+  "mapaS": {
+   "loafs": 1,
+   "loafMs": 67
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "computador",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 178,
+   "tri": 1444638,
+   "programas": 93,
+   "geo": 72,
+   "tex": 90
+  },
+  "ruaS": {
+   "loafs": 1,
+   "loafMs": 56
+  },
+  "mapa": {
+   "desenhos": 178,
+   "tri": 1382814,
+   "programas": 93,
+   "geo": 72,
+   "tex": 90
+  },
+  "mapaS": {
+   "loafs": 10,
+   "loafMs": 887
+  },
+  "erros": []
+ },
+ {
+  "lado": "aberto",
+  "tela": "computador",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 178,
+   "tri": 1502294,
+   "programas": 93,
+   "geo": 72,
+   "tex": 90
+  },
+  "ruaS": {
+   "loafs": 1,
+   "loafMs": 53
+  },
+  "mapa": {
+   "desenhos": 178,
+   "tri": 1435586,
+   "programas": 93,
+   "geo": 72,
+   "tex": 90
+  },
+  "mapaS": {
+   "loafs": 18,
+   "loafMs": 1335
+  },
+  "erros": []
+ },
+ {
+  "lado": "aberto",
+  "tela": "celular",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 172,
+   "tri": 1492844,
+   "programas": 90,
+   "geo": 72,
+   "tex": 81
+  },
+  "ruaS": {
+   "loafs": 31,
+   "loafMs": 3213
+  },
+  "mapa": {
+   "desenhos": 162,
+   "tri": 1423200,
+   "programas": 90,
+   "geo": 72,
+   "tex": 81
+  },
+  "mapaS": {
+   "loafs": 0,
+   "loafMs": 0
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "celular",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 172,
+   "tri": 1437452,
+   "programas": 90,
+   "geo": 73,
+   "tex": 81
+  },
+  "ruaS": {
+   "loafs": 49,
+   "loafMs": 4696
+  },
+  "mapa": {
+   "desenhos": 162,
+   "tri": 1369388,
+   "programas": 90,
+   "geo": 73,
+   "tex": 81
+  },
+  "mapaS": {
+   "loafs": 2,
+   "loafMs": 222
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "celular",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 172,
+   "tri": 1440680,
+   "programas": 90,
+   "geo": 72,
+   "tex": 81
+  },
+  "ruaS": {
+   "loafs": 48,
+   "loafMs": 4832
+  },
+  "mapa": {
+   "desenhos": 168,
+   "tri": 1375252,
+   "programas": 90,
+   "geo": 72,
+   "tex": 81
+  },
+  "mapaS": {
+   "loafs": 0,
+   "loafMs": 0
+  },
+  "erros": []
+ },
+ {
+  "lado": "aberto",
+  "tela": "celular",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "desenhos": 162,
+   "tri": 1408668,
+   "programas": 90,
+   "geo": 73,
+   "tex": 81
+  },
+  "ruaS": {
+   "loafs": 0,
+   "loafMs": 0
+  },
+  "mapa": {
+   "desenhos": 162,
+   "tri": 1426624,
+   "programas": 90,
+   "geo": 73,
+   "tex": 81
+  },
+  "mapaS": {
+   "loafs": 0,
+   "loafMs": 0
+  },
+  "erros": []
+ }
+]

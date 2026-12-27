@@ -1,0 +1,13 @@
+ginasio: botão "entrar · com o Alohan · o ginásio" cadeado=0 | iframe=/ginasio?embedded=1 | palavra de tranca na tela: nenhuma | erros=[]
+quadra: botão "entrar · com o Alohan · a quadra" cadeado=0 | iframe=- | palavra de tranca na tela: nenhuma | erros=[]
+discos: botão "entrar · os discos" cadeado=0 | iframe=- | palavra de tranca na tela: nenhuma | erros=[]
+galeria: botão "entrar · a galeria" cadeado=0 | iframe=/galeria?embedded=1 | palavra de tranca na tela: nenhuma | erros=[]
+batida: botão "entrar · o estúdio" cadeado=0 | iframe=/batida?embedded=1 | palavra de tranca na tela: nenhuma | erros=[]
+brecho: botão "entrar · o brechó" cadeado=0 | iframe=- | palavra de tranca na tela: nenhuma | erros=[]
+flores: botão "entrar · as flores" cadeado=0 | iframe=- | palavra de tranca na tela: TRANCAD | erros=[]
+palco: botão "entrar · o palco" cadeado=0 | iframe=/casa-de-shows?embedded=1 | palavra de tranca na tela: nenhuma | erros=[]
+palcos fechados: 0
+menu das torres: nectar, rollercoaster, sexta, swav, ontem, ojala
+show começou (prelúdio): true
+fim do show: false | estrelas torres:rollercoaster = 0
+erros palco: []

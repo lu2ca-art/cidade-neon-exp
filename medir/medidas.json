@@ -1,0 +1,362 @@
+[
+ {
+  "lado": "aberto",
+  "tela": "computador",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 100"
+  ],
+  "rua": {
+   "n": 1553,
+   "media": 9.7,
+   "p95": 24.4,
+   "pior": 86
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "longas": 0,
+  "abreMapaMs": 15209,
+  "mapa": {
+   "n": 665,
+   "media": 12,
+   "p95": 32.8,
+   "pior": 139.8
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "computador",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 100",
+   "CPU_Speed_Limit = 66"
+  ],
+  "rua": {
+   "n": 1347,
+   "media": 11.1,
+   "p95": 30.7,
+   "pior": 145.9
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "longas": 0,
+  "abreMapaMs": 15197,
+  "mapa": {
+   "n": 701,
+   "media": 11.4,
+   "p95": 34.6,
+   "pior": 142.7
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "computador",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 64",
+   "CPU_Speed_Limit = 37"
+  ],
+  "rua": {
+   "n": 864,
+   "media": 17.4,
+   "p95": 36.3,
+   "pior": 2518.2
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "longas": 0,
+  "abreMapaMs": 15398,
+  "mapa": {
+   "n": 450,
+   "media": 17.8,
+   "p95": 49.7,
+   "pior": 106
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "aberto",
+  "tela": "computador",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 39",
+   "CPU_Speed_Limit = 35"
+  ],
+  "rua": {
+   "n": 1230,
+   "media": 12.2,
+   "p95": 35.7,
+   "pior": 131.1
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "longas": 0,
+  "abreMapaMs": 15193,
+  "mapa": {
+   "n": 398,
+   "media": 21.4,
+   "p95": 72.5,
+   "pior": 1681.4
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 93,
+   "geo": 73,
+   "tex": 90
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "aberto",
+  "tela": "celular",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 35",
+   "CPU_Speed_Limit = 33"
+  ],
+  "rua": {
+   "n": 2339,
+   "media": 6.4,
+   "p95": 15.5,
+   "pior": 297.5
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "longas": 0,
+  "abreMapaMs": 15213,
+  "mapa": {
+   "n": 920,
+   "media": 8.7,
+   "p95": 23.5,
+   "pior": 90.5
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "celular",
+  "n": 1,
+  "therm": [
+   "CPU_Speed_Limit = 33",
+   "CPU_Speed_Limit = 35"
+  ],
+  "rua": {
+   "n": 2489,
+   "media": 6,
+   "p95": 13.6,
+   "pior": 336.6
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "longas": 0,
+  "abreMapaMs": 15185,
+  "mapa": {
+   "n": 952,
+   "media": 8.4,
+   "p95": 23.3,
+   "pior": 75
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "base",
+  "tela": "celular",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 35",
+   "CPU_Speed_Limit = 29"
+  ],
+  "rua": {
+   "n": 1797,
+   "media": 8.4,
+   "p95": 21.4,
+   "pior": 257.2
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "longas": 0,
+  "abreMapaMs": 15167,
+  "mapa": {
+   "n": 502,
+   "media": 16,
+   "p95": 32.4,
+   "pior": 295.3
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ },
+ {
+  "lado": "aberto",
+  "tela": "celular",
+  "n": 2,
+  "therm": [
+   "CPU_Speed_Limit = 29",
+   "CPU_Speed_Limit = 29"
+  ],
+  "rua": {
+   "n": 1921,
+   "media": 7.8,
+   "p95": 16.6,
+   "pior": 85.9
+  },
+  "glRua": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "longas": 0,
+  "abreMapaMs": 15183,
+  "mapa": {
+   "n": 706,
+   "media": 11.3,
+   "p95": 27.8,
+   "pior": 165.8
+  },
+  "glMapa": {
+   "desenhos": 1,
+   "tri": 1,
+   "programas": 90,
+   "geo": 74,
+   "tex": 81
+  },
+  "icones": {
+   "total": 0,
+   "abertos": 0,
+   "encostam": [],
+   "nomesQueSeEncostam": 0,
+   "tam": null
+  },
+  "erros": []
+ }
+]
