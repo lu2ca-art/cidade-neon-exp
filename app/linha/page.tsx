@@ -49,7 +49,6 @@ import { abafar, abaixarUmPouco, audioCtx, fazerMusica, disco, fonteSom, gota, l
 import { TRILHA_PROPRIA_DAS_MISSOES, somDaMissao, somDoLugar } from "./disco/sons"
 import { track } from "@/lib/analytics"
 import { Plataformas, PreSave } from "./plataformas"
-import { Loja } from "./loja"
 import { ENTRADAS, IDS_ABERTOS, ehAberto, type LugarAberto } from "./disco/abertos"
 import { chegadaNoLugar, confirmacaoDaMissao, sairDaMissaoH, trocarMissao } from "./disco/aneis"
 import { CHEGOU, PORTA, agora as agoraPorta, entrarPorta, revelarPorta, sairPorta } from "./disco/chegadaLugar"
@@ -68,6 +67,7 @@ import { pedir360 } from "./disco/camera360"
 import { Terraco360Tela } from "./disco/Terraco360Tela"
 import { BLOCOS, ITENS, NEON_POR_ITEM, PRIMEIRA, blocoAtual, emTutorial, feito, ligou, type ItemTutorial } from "./tutorial"
 import dynamic from "next/dynamic"
+import { prepararEmOrdem, tardio } from "./tardio"
 import { CANTEIROS, ESPECIES, canteiroPorId } from "./estrada/canteiros"
 import { abertoAgora, abreAs, ehDia, horaDaHistoria, turnoDe, virouODia } from "./relogio"
 import { limparDaCidade } from "./paginas"
@@ -100,11 +100,9 @@ import { TvHolo } from "./disco/TvHolo"
 import { Freq } from "./disco/Freq"
 import { type FaixaShow, type ResultadoShow } from "./disco/Show"
 import { faixaXenom, lerShowXenom, registrarXenom, showXenom, XENOM_CONFIG } from "./disco/xenom"
-import { Show } from "./disco/ShowBanda"
 import { lotacaoDoPovo } from "./disco/povo"
-import { ShowNoBar } from "./disco/ShowNoBar"
-import { ShowAfinador } from "./disco/ShowAfinador"
-import { ShowTuneis } from "./disco/ShowTuneis"
+// (27/12) o estilo das telas que chegam depois (tardio) segue aqui, na mesma ordem: a cascata não muda
+import "./grafite/grafite.css"
 import { degrau, degrauDoShow, escalaDoDegrau, genteNoDegrau } from "./disco/escadaShows"
 import { SHOW_TUNEIS_CFG } from "./disco/showNosTuneis"
 import { Jornal, calcularManchete } from "./disco/Jornal"
@@ -123,14 +121,16 @@ import { motoLiberada } from "./estrada/zonas"
 import { TRANCA_DESERTO, TRANCA_ELEVADOR, pedirSubida, tomarDescida } from "./disco/elevadores"
 import { semVoo } from "./disco/historia"
 import { entregar, entregues, ouvirEntrega, pedirEntrega, recuperar } from "./disco/entrega"
-import { Peca } from "./disco/pecas/Peca"
+import "../fliperama/fliperama.css"
+import "./sinuca/sinuca.css"
+import "./disco/pecas/pecas.css"
 import { brilhar } from "./disco/brilho"
 import { avisarRadio, notch, usePedraNaTela } from "./estrada/Holo"
 import { definirContextoRadio, ligarRadiosPorZona, radioFreq, registrarTocador } from "./disco/radios"
 import { vib } from "./som-carro"
 import { RecompensaHolo } from "./disco/TutorialHolo"
 import { CONFIG_TUTORIAL, faltaRecompensaHolo } from "./disco/tutorialConf"
-import { TrilhaPedras } from "./disco/TrilhaPedrasTela"
+import "./disco/trilhaPedras.css"
 import { TRILHA_NA_TELA, trilhaEnsina } from "./disco/trilhaPedras"
 import { Letra } from "./disco/Letra"
 import { letraDe } from "./disco/letras"
@@ -170,6 +170,16 @@ const GRAFITES_IDS = GRAFITES_T12.slice(0, 3).map((g) => g.id)
 const MetroTuneis = dynamic(() => import("./disco/MetroTuneis").then((m) => m.MetroTuneis), { ssr: false })
 // (16/11) a entrega: o hack e o corredor das incubadoras (só baixa quando acontece; disco/entrega.ts)
 const EntregaCena = dynamic(() => import("./disco/EntregaCena").then((m) => m.EntregaCena), { ssr: false })
+
+// (27/12) telas que só abrem depois de uma ação: saem do pacote da página e baixam
+// sozinhas logo depois da estrada (tardio.tsx: prontas, abrem na hora, sem Suspense)
+const TrilhaPedras = tardio(() => import("./disco/TrilhaPedrasTela").then((m) => m.TrilhaPedras))
+const Peca = tardio(() => import("./disco/pecas/Peca").then((m) => m.Peca))
+const Show = tardio(() => import("./disco/ShowBanda").then((m) => m.Show))
+const ShowAfinador = tardio(() => import("./disco/ShowAfinador").then((m) => m.ShowAfinador))
+const ShowNoBar = tardio(() => import("./disco/ShowNoBar").then((m) => m.ShowNoBar))
+const ShowTuneis = tardio(() => import("./disco/ShowTuneis").then((m) => m.ShowTuneis))
+const Loja = tardio(() => import("./loja").then((m) => m.Loja))
 
 // (jogador novo 2) o cadeado dos lugares do chão no prólogo (RASCUNHO: o dono reescreve)
 const TRANCA_PROLOGO = "abre mais pra frente na história"
@@ -830,7 +840,10 @@ export default function LinhaPage() {
   useEffect(() => { if (lugarDoAlvo) precarregarSala(lugarDoAlvo) }, [lugarDoAlvo])
   // a estrada baixa em segundo plano assim que a tela inicial abriu
   useEffect(() => {
-    const ir = () => { void import("./estrada/Corrida") }
+    const ir = () => {
+      TrilhaPedras.preparar()
+      import("./estrada/Corrida").then(() => prepararEmOrdem([Peca, Show, ShowAfinador, ShowNoBar, ShowTuneis, Loja])).catch(() => {})
+    }
     const w = window as Window & { requestIdleCallback?: (f: () => void) => number }
     if (w.requestIdleCallback) w.requestIdleCallback(ir)
     else setTimeout(ir, 1500)
