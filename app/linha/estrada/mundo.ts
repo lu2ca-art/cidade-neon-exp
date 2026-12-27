@@ -55,9 +55,16 @@ export const VOL2 = { lugar: "vol.2 · em obra", distrito: "argonio" as Distrito
 export function territorio(id: FreqId) {
   return TERRITORIOS.find((t) => t.id === id)!
 }
+// (27/12) guardado: o quadro pergunta o distrito da via o tempo todo, e a lista não muda
+const DISTRITO_DE = new Map<FreqId, Distrito>()
 export function distritoDe(id: FreqId): Distrito {
-  const d = territorio(id).distrito
-  return DISTRITOS.find((x) => x.id === d)!
+  let r = DISTRITO_DE.get(id)
+  if (!r) {
+    const d = territorio(id).distrito
+    r = DISTRITOS.find((x) => x.id === d)!
+    DISTRITO_DE.set(id, r)
+  }
+  return r
 }
 
 export interface Faixa {

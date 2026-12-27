@@ -18,6 +18,7 @@ import { POS } from "./luzes"
 import { TROCA } from "./resolucao"
 import { VELO } from "./velo"
 import { DRONE } from "./Drone"
+import { COR_CIDADE, EfeitoCor } from "./corCidade"
 
 // maxLente (20/10): o teto que a qualidade do aparelho dá (qualidade.ts)
 // (30/10, leveza C) a lente é decidida na montagem e não muda mais até a estrada
@@ -43,7 +44,14 @@ export function Cinema({ maxLente = 2 }: { maxLente?: number }) {
     gl.toneMappingExposure = 1
     /* eslint-enable react-hooks/immutability */
     POS.ativo = comPos
+    COR_CIDADE.naLente = comPos
+    return () => { COR_CIDADE.naLente = false }
   }, [gl, comPos])
+  // o balanço de cor da cidade, no passe final (era um filtro de CSS na tela inteira)
+  // (um por nível: a troca de lente monta o passe novo antes de soltar o velho)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cor = useMemo(() => new EfeitoCor(), [nivel])
+  useEffect(() => () => cor.dispose(), [cor])
   const aberracao = useMemo(() => new THREE.Vector2(0.0009, 0.0006), [])
   // (20/10) o hyperlapse abre a lente: a aberração cresce com a velocidade
   // (27/10, drone v2 desempenho) com o drone no alto (a cidade inteira a km, a
@@ -83,6 +91,7 @@ export function Cinema({ maxLente = 2 }: { maxLente?: number }) {
           <HueSaturation saturation={0.22} />
           <Vignette offset={0.3} darkness={0.58} />
           <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.1} />
+          <primitive object={cor} />
         </EffectComposer>
       )}
       {nivel === 1 && (
@@ -90,6 +99,7 @@ export function Cinema({ maxLente = 2 }: { maxLente?: number }) {
           <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.66} radius={0.6} />
           <ToneMapping mode={ToneMappingMode.AGX} />
           <HueSaturation saturation={0.2} />
+          <primitive object={cor} />
         </EffectComposer>
       )}
     </>

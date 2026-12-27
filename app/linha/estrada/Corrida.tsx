@@ -132,6 +132,7 @@ import { VIDA_JOGADOR, VIDA_POVO } from "./VidaSuburbio"
 import { povoDoSave } from "../disco/povo"
 import { Gps, ProximoPasso, ViagensRapidas, rapidasDo, type PoseGps, type Rapida } from "./Gps"
 import { Cinema } from "./Cinema"
+import { COR_CIDADE } from "./corCidade"
 import { Seguro } from "./Seguro"
 import { Suburbio } from "./Suburbio"
 import { PrediosDeserto } from "./PrediosDeserto"
@@ -2725,13 +2726,13 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
       },
       hud: (j) => {
         const kmh = Math.abs(j.v) * 3.6 * K_VEL
-        if (hudVel.current) hudVel.current.textContent = String(Math.round(kmh))
+        escreve(hudVel.current, String(Math.round(kmh)))
         if (hudAgulha.current) hudAgulha.current.style.transform = `rotate(${-135 + Math.min(1, kmh / 140) * 270}deg)`
         // o odômetro: quanto a Kombi andou nesta viagem
         const agora = performance.now()
         if (odo.current.t) odo.current.m += Math.abs(j.v) * Math.min(0.2, (agora - odo.current.t) / 1000)
         odo.current.t = agora
-        if (hudOdo.current) hudOdo.current.textContent = (odo.current.m / 1000).toFixed(1).padStart(6, "0")
+        escreve(hudOdo.current, (odo.current.m / 1000).toFixed(1).padStart(6, "0"))
         // o ponteiro do combustível (na abertura: a reserva até secar)
         const ab = aberturaRef.current
         const nivelComb = ab.ativa ? (ab.semGas ? 0 : 0.06) : combRef.current.tanque
@@ -2745,7 +2746,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           const pct = j.v / VMAX
           let m = 1
           while (m < MARCHAS.length - 1 && pct > MARCHAS[m]) m++
-          hudMarcha.current.textContent = j.v < -0.3 ? "R" : j.drift ? "DRIFT" : `${m}ª`
+          escreve(hudMarcha.current, j.v < -0.3 ? "R" : j.drift ? "DRIFT" : `${m}ª`)
         }
         if (hudDrift.current) {
           const em = j.dPts > 0, msg = j.tempo < j.dMsgT ? j.dMsg : ""
@@ -2754,9 +2755,9 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           hudDrift.current.classList.toggle("is-ganhou", !em && (msg.startsWith("+") || !!man))
           hudDrift.current.classList.toggle("is-perdeu", !em && (msg.startsWith("bateu")))
           const [b, i, sm] = hudDrift.current.children as unknown as HTMLElement[]
-          b.textContent = em ? Math.round(j.dPts).toLocaleString("pt-BR") : man ? man[0] : msg.startsWith("+") ? msg : ""
-          i.textContent = em ? `×${j.dMult.toFixed(1)}` : man ? man[1] : ""
-          sm.textContent = em ? msg : man ? "" : msg.startsWith("+") ? `drift · ${j.dTotal.toLocaleString("pt-BR")} na noite` : msg
+          escreve(b, em ? Math.round(j.dPts).toLocaleString("pt-BR") : man ? man[0] : msg.startsWith("+") ? msg : "")
+          escreve(i, em ? `×${j.dMult.toFixed(1)}` : man ? man[1] : "")
+          escreve(sm, em ? msg : man ? "" : msg.startsWith("+") ? `drift · ${j.dTotal.toLocaleString("pt-BR")} na noite` : msg)
         }
         const V = M.vias[j.via]
         const d = destinoRef.current
@@ -2780,7 +2781,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
             setGarfo(chave ? { via: j.via, u: u0, esq: V.faixas.find((f) => f.u === u0 && f.lado < 0), dir: V.faixas.find((f) => f.u === u0 && f.lado > 0) } : null)
           }
           if (chave) {
-            if (hudGarfoM.current) hudGarfoM.current.textContent = `${Math.round(garfo)}m`
+            escreve(hudGarfoM.current, `${Math.round(garfo)}m`)
             // depois de marcar o lado, o cartão trava nele (e a Kombi vai sozinha)
             const vai = j.escolha ? j.escolha + 1 : j.x < -MEIA * 0.35 ? 0 : j.x > MEIA * 0.35 ? 2 : 1
             garfoEls.current.forEach((el, k) => {
@@ -2789,7 +2790,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
             })
             if (hudGarfoT.current) {
               const f = j.escolha ? V.faixas.find((x) => x.u === uG % V.L && x.lado === j.escolha) : null
-              hudGarfoT.current.textContent = f ? `✓ saindo ${praDe(f.para)} · ${f.lado > 0 ? "←" : "→"} desfaz` : "um toque pro lado da saída"
+              escreve(hudGarfoT.current, f ? `✓ saindo ${praDe(f.para)} · ${f.lado > 0 ? "←" : "→"} desfaz` : "um toque pro lado da saída")
             }
           }
           const la = lugarAlvoRef.current
@@ -2823,7 +2824,7 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
           prog = j.u / V.L
           txt = `faltam ${Math.round(V.L - j.u)}m`
         }
-        if (hudRota.current) hudRota.current.textContent = txt
+        escreve(hudRota.current, txt)
         if (hudProg.current) hudProg.current.style.transform = `scaleX(${prog})`
         const p = proximaFreq(sinalRef.current)
         const lib = freqsLiberadas(sinalRef.current)
@@ -2846,13 +2847,13 @@ export function Corrida({ alohanNoMapa = false, onVisitar, save, nivel, destino:
             const b0 = parseFloat(freqDe(V.t).freq)
             const q = Math.min(1, (p - 0.45) / 0.5)
             const ruido = (Math.random() - 0.5) * 6 * (1 - q)
-            hudFreq.current.textContent = `${(a0 + (b0 - a0) * q + ruido).toFixed(1)} FM`
+            escreve(hudFreq.current, `${(a0 + (b0 - a0) * q + ruido).toFixed(1)} FM`)
           }
         }
         if (hudTom.current) {
           const tom = tomDaMusica()
           const base = V.tipo === "saida" ? `sintonizando ${freqDe(V.t).freq}…` : "troca pelo caminho"
-          hudTom.current.textContent = tom && V.tipo !== "saida" ? `${nomeDoTom(tom)} · ${base}` : base
+          escreve(hudTom.current, tom && V.tipo !== "saida" ? `${nomeDoTom(tom)} · ${base}` : base)
         }
         // guia de rota: o que vem nos próximos 1200 m desta estrada
         {
@@ -4987,7 +4988,8 @@ function CenaBase({
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(cor, 3))
     const mat = new THREE.PointsMaterial({ size: 0.9, map: tex.brilho, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
     const pts = new THREE.Points(g, mat); pts.frustumCulled = false
-    return { N, pos, cor, g, pts, cab: 0 }
+    pts.visible = false
+    return { N, pos, cor, g, pts, cab: 0, resta: 0 }
   }, [tex])
   useEffect(() => () => soltar(rastro), [rastro]) // (leveza A) dispose ao trocar/desmontar
   // ── os outdoors surrealistas (mapa novo): o chamado de cada missão perto
@@ -5243,7 +5245,8 @@ function CenaBase({
     d.scale.set(0, 0, 0)
     d.updateMatrix()
     for (let i = 0; i < n; i++) { m.setMatrixAt(i, d.matrix); m.setColorAt(i, new THREE.Color("#fff")) }
-    return { m, s, d, prox: 0 }
+    m.visible = false
+    return { m, s, d, prox: 0, vivos: 0 }
   }, [])
   useEffect(() => () => soltar(confete), [confete]) // (leveza A) dispose ao trocar/desmontar
 
@@ -5262,6 +5265,7 @@ function CenaBase({
         c.w.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12)
         confete.m.setColorAt(i, cs[k % cs.length])
       }
+      confete.vivos = confete.s.length // (o quadro reconta)
       if (confete.m.instanceColor) confete.m.instanceColor.needsUpdate = true
     }
     return () => { confeteRef.current = null }
@@ -5283,6 +5287,7 @@ function CenaBase({
     // mesma malha: nenhum desenho a mais por quadro
     const pneu = new THREE.Color("#030308"), gel = new THREE.Color("#bfeaff")
     for (let i = 0; i < n; i++) { m.setMatrixAt(i, zero); m.setColorAt(i, pneu) }
+    m.count = 0; m.visible = false // (27/12) cresce com as marcas feitas, até n
     return { m, n, prox: 0, pneu, gel }
   }, [])
   useEffect(() => () => soltar(marcas), [marcas]) // (leveza A) dispose ao trocar/desmontar
@@ -5293,7 +5298,7 @@ function CenaBase({
     const vida = new Float32Array(n)
     const g = new THREE.BufferGeometry()
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3))
-    return { n, pos, vel, vida, g, prox: 0 }
+    return { n, pos, vel, vida, g, prox: 0, vivos: 0 }
   }, [])
   useEffect(() => () => soltar(fumaca), [fumaca]) // (leveza A) dispose ao trocar/desmontar
   const texFumaca = useMemo(() => texBrilho(), [])
@@ -5329,8 +5334,9 @@ function CenaBase({
     const vida = new Float32Array(n)
     const g = new THREE.BufferGeometry()
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3))
-    return { n, pos, vel, vida, g, prox: 0 }
+    return { n, pos, vel, vida, g, prox: 0, vivos: 0 }
   }, [])
+  const fumacaPts = useRef<THREE.Points>(null), poeiraPts = useRef<THREE.Points>(null), faiscasPts = useRef<THREE.Points>(null)
   useEffect(() => () => soltar(faiscas), [faiscas]) // (leveza A) dispose ao trocar/desmontar
   // (24/12) o grind (estrada/grind.ts): o estado do trilho em que a Kombi/patins está
   const grindRef = useRef(novoGrind())
@@ -5463,7 +5469,9 @@ function CenaBase({
   // os dois últimos passos (interpolada); a câmera e os efeitos seguem essa
   // pose, uma vez por quadro ──
   const relogio = useRef({ acc: 0, ok: false, p0: new THREE.Vector3(), q0: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion(), f: new THREE.Vector3(), r: new THREE.Vector3(), up: new THREE.Vector3(), cine: cinemaRef.current, pct: 0, tq: null as number | null })
-  const passo = (state: RootState, dt: number) => {
+  // `desenha`: é o último passo deste quadro? As malhas (trânsito, caça) só são escritas nele:
+  // os passos do meio nunca vão pra tela. A física roda inteira em todos
+  const passo = (state: RootState, dt: number, desenha = true) => {
     const j = jogo.current
     const inp = input.current
     const ev = evs.current!
@@ -6771,7 +6779,7 @@ function CenaBase({
       }
       const n = k.ativa ? k.carros.length : 0
       k.corpo.count = n; k.barra.count = n; k.farol.count = n * 2
-      if (n) {
+      if (n && desenha) {
         const CV = M.vias[k.via]
         const pisca = Math.floor(state.clock.elapsedTime * 6) % 2
         k.carros.forEach((c, i) => {
@@ -6798,7 +6806,7 @@ function CenaBase({
     const tr = trafego
     const rede = "ligacoes" in M ? (M as MundoRede).ligacoes : null
     const car0 = carro.current!.position
-    tr.vis.fill(0)
+    if (desenha) tr.vis.fill(0)
     const RAIO_TRANSITO = Math.min(QUALIDADE.carros, 500)
     let corMudou = 0
     for (let i = 0; i < tr.carros.length; i++) {
@@ -6887,22 +6895,28 @@ function CenaBase({
         c.passou = true
       }
       if (d > 50) c.passou = false
+      if (!desenha) continue // (27/12, desempenho) a pose só no passo que vai pra tela
       const p = noMundo(CV, c.u, c.x, 0.02, a, tmp.p)
-      p.y += c.y
-      tmp.d.position.copy(p)
-      tmp.d.rotation.set(0, Math.atan2(a.tx, a.tz) + c.giro, c.caido > 0 ? Math.sin(c.giro) * ATROPELO.tombo : 0)
       // (20/10) longe da câmera (além do que a qualidade do aparelho desenha) o carro some
       // (24/12) e nem vai pra malha: só os perto ocupam instâncias (a física acima segue igual)
       const cp = state.camera.position, dc2 = (p.x - cp.x) ** 2 + (p.z - cp.z) ** 2
       if (dc2 > RAIO_TRANSITO * RAIO_TRANSITO) continue
+      tmp.d.position.set(p.x, p.y + c.y, p.z)
+      tmp.d.rotation.set(0, Math.atan2(a.tx, a.tz) + c.giro, c.caido > 0 ? Math.sin(c.giro) * ATROPELO.tombo : 0)
       tmp.d.scale.set(1, 1, 1)
       tmp.d.updateMatrix()
       const ms = tr.malhas[c.modelo], k = tr.vis[c.modelo]++
       for (const m of ms) m.setMatrixAt(k, tmp.d.matrix)
       if (tr.corDe[c.modelo][k] !== c.slot) { tr.corDe[c.modelo][k] = c.slot; ms[0].setColorAt(k, tr.cores[c.modelo][c.slot]); corMudou |= 1 << c.modelo }
     }
-    for (let k = 0; k < tr.malhas.length; k++) for (const m of tr.malhas[k]) {
-      m.count = tr.vis[k]
+    // (27/12) só sobem as instâncias usadas; sem carro perto daquele modelo, nem desenho nem envio
+    if (desenha) for (let k = 0; k < tr.malhas.length; k++) for (const m of tr.malhas[k]) {
+      const n = tr.vis[k]
+      m.count = n
+      m.visible = n > 0
+      if (n === 0) continue
+      m.instanceMatrix.clearUpdateRanges()
+      m.instanceMatrix.addUpdateRange(0, n * 16)
       m.instanceMatrix.needsUpdate = true
       if (corMudou & (1 << k) && m.instanceColor) m.instanceColor.needsUpdate = true
     }
@@ -7028,6 +7042,7 @@ function CenaBase({
   // (revisão 2) a hora que o CÉU mostra (a do jogo, ou a da rua "Sabe Ontem?"): as ruínas
   // acendem por ela, senão de cima da rua o céu era dia e o subúrbio embaixo, noite
   const horaCeuRef = useRef(horaRef.current)
+  const filtroCor = useRef<string | null>(null)
   useFrame((state, dtRaw) => {
     const rl = relogio.current
     // o tempo do QUADRO (o instante em que ele vai pra tela, no ritmo do
@@ -7050,7 +7065,7 @@ function CenaBase({
       rl.p0.copy(rl.p1); rl.q0.copy(rl.q1)
       // a física lê a pose de verdade (o voo nasce dela), não a desenhada
       if (rl.ok) { car.position.copy(rl.p1); car.quaternion.copy(rl.q1) }
-      const r = passo(state, H)
+      const r = passo(state, H, rl.acc - H < H)
       // (21/12) a chuva tóxica anda no passo fixo; no hyperlapse (intangível), numa cena ou sala ela não pega
       // (23/12) o chafariz tóxico: de Kombi lá dentro ela quebra (CHUVA_ESTADO.quebrou; o Corrida avisa a página)
       if ("disco" in M) { const a = combRef.current.aqui ?? car.position; passoChuva(H, a.x, a.z, !!j.hyper || BRISA.a > 0.5 || !!cenaLugar || !!cinemaRef.current || !!combRef.current.patins, pausado || aberturaRef.current.ativa) }
@@ -7100,27 +7115,39 @@ function CenaBase({
         const im = marcas.prox++ % marcas.n
         marcas.m.setMatrixAt(im, tmp.d.matrix)
         marcas.m.setColorAt(im, patM ? marcas.gel : marcas.pneu)
+        // só a marca nova sobe (eram as 1600 a cada quadro de drift)
+        marcas.m.instanceMatrix.addUpdateRange(im * 16, 16)
+        marcas.m.instanceMatrix.needsUpdate = true
+        if (marcas.m.instanceColor) { marcas.m.instanceColor.addUpdateRange(im * 3, 3); marcas.m.instanceColor.needsUpdate = true }
         ult.copy(tmp.roda)
         if (FUMACA && !patM && Math.random() < 0.45 * forca) {
           const i = fumaca.prox++ % fumaca.n
           fumaca.pos.set([tmp.roda.x, tmp.roda.y + 0.25, tmp.roda.z], i * 3)
           fumaca.vel.set([(Math.random() - 0.5) * 2, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 2], i * 3)
           fumaca.vida[i] = 0.6 + Math.random() * 0.5
+          fumaca.vivos = fumaca.n // (o laço abaixo reconta)
         }
       })
       rp.ativo = true
       tmp.d.scale.set(1, 1, 1)
-      marcas.m.instanceMatrix.needsUpdate = true
-      if (marcas.m.instanceColor) marcas.m.instanceColor.needsUpdate = true
+      marcas.m.count = Math.min(marcas.prox, marcas.n)
+      marcas.m.visible = marcas.prox > 0
     } else rastroPneu.ativo = false
-    for (let i = 0; i < fumaca.n; i++) {
+    // (27/12, desempenho) sem fumaça, faísca, confete ou rastro vivos: nem conta, nem envio, nem desenho
+    if (fumaca.vivos > 0) {
+      fumaca.vivos = 0
+      for (let i = 0; i < fumaca.n; i++) {
       if (fumaca.vida[i] <= 0) { fumaca.pos[i * 3 + 1] = -999; continue }
+      fumaca.vivos++
       fumaca.vida[i] -= dt
       fumaca.pos[i * 3] += fumaca.vel[i * 3] * dt
       fumaca.pos[i * 3 + 1] += fumaca.vel[i * 3 + 1] * dt
       fumaca.pos[i * 3 + 2] += fumaca.vel[i * 3 + 2] * dt
+      }
+      fumaca.g.attributes.position.needsUpdate = true
     }
-    fumaca.g.attributes.position.needsUpdate = true
+    if (fumacaPts.current) fumacaPts.current.visible = fumaca.vivos > 0
+    if (poeiraPts.current) poeiraPts.current.visible = poeira.vivos > 0
     // (T37) a chegada no chão: a Kombi sai do túnel levantando um rolo de poeira e
     // deixa um rastro dela (os mesmos 56 pontos da poeira do pouso, em rodízio)
     if (jogo.current.chegadaCasa && !jogo.current.ar && carro.current) {
@@ -7801,9 +7828,15 @@ function CenaBase({
     orbs.m.instanceMatrix.addUpdateRange(0, n * 16)
     {
       // o rastro: apaga devagar; enquanto a Kombi voa de um pulo, solta luz
-      const rs = rastro, apaga = Math.exp(-dt * 2.6)
+      // (3 s depois da última luz sobra 0,04% dela: para de contar, enviar e desenhar)
+      const rs = rastro, solta = j.pulou || (j.ar && j.turboT > 0)
+      if (solta) rs.resta = 3
+      else if (rs.resta > 0 && (rs.resta -= dt) <= 0) rs.cor.fill(0)
+      rs.pts.visible = rs.resta > 0
+      if (rs.resta > 0) {
+      const apaga = Math.exp(-dt * 2.6)
       for (let i = 0; i < rs.cor.length; i++) rs.cor[i] *= apaga
-      if (j.pulou || (j.ar && j.turboT > 0)) for (let q = 0; q < 2; q++) {
+      if (solta) for (let q = 0; q < 2; q++) {
         const k = rs.cab, f = q / 2
         rs.pos[k * 3] = car.position.x - tmp.f.x * (2.8 + f * j.v * dt) + (Math.random() - 0.5) * 0.4
         rs.pos[k * 3 + 1] = car.position.y + 0.9 + (Math.random() - 0.5) * 0.4
@@ -7814,6 +7847,7 @@ function CenaBase({
         rs.cab = (k + 1) % rs.N
       }
       rs.g.attributes.position.needsUpdate = true; rs.g.attributes.color.needsUpdate = true
+      }
     }
     {
       // a ONDA PSICODÉLICA: combo alto, voo longo, 360 e turbo giram as cores
@@ -7828,14 +7862,18 @@ function CenaBase({
       const fundo = Math.sin(j.tempo * 0.09) * 10 + Math.sin(j.tempo * 0.031) * 6
       // (o golpe BALANÇA a cor ±60°, não gira a roda inteira: girado 180° o
       // roxo da cidade vira verde, e fica feio)
-      const f = `hue-rotate(${Math.round(fundo + (psi > 0.02 ? Math.sin(j.tempo * 2.6) * 60 * psi : 0))}deg) saturate(${(1.06 + psi * 0.45).toFixed(2)})${psi > 0.02 ? ` contrast(${(1 + psi * 0.08).toFixed(2)})` : ""}`
-      if (el.style.filter !== f) el.style.filter = f
+      // (27/12, desempenho) com a lente, a conta vai no passe dela (corCidade.ts); sem, no CSS
+      COR_CIDADE.graus = fundo + (psi > 0.02 ? Math.sin(j.tempo * 2.6) * 60 * psi : 0)
+      COR_CIDADE.satura = 1.06 + psi * 0.45
+      COR_CIDADE.contraste = psi > 0.02 ? 1 + psi * 0.08 : 1
+      const f = COR_CIDADE.naLente ? "" : `hue-rotate(${Math.round(COR_CIDADE.graus)}deg) saturate(${COR_CIDADE.satura.toFixed(2)})${psi > 0.02 ? ` contrast(${COR_CIDADE.contraste.toFixed(2)})` : ""}`
+      if (filtroCor.current !== f) { filtroCor.current = f; el.style.filter = f }
       // o contador do combo (no centro, só a partir de x3)
       const ce = comboEl.current ?? (comboEl.current = document.querySelector<HTMLElement>(".l-combo"))
       if (ce) {
         const c = j.combo ?? 0, txt = c >= 3 ? `x${c}` : ""
         if (ce.textContent !== txt) { ce.textContent = txt; ce.style.transform = "translateX(-50%) scale(1.35)"; requestAnimationFrame(() => { ce.style.transform = "translateX(-50%) scale(1)" }) }
-        ce.style.color = `hsl(${Math.round((j.tempo * 220) % 360)} 100% 65%)`
+        if (txt) ce.style.color = `hsl(${Math.round((j.tempo * 220) % 360)} 100% 65%)` // (escondido, não repinta a página)
       }
     }
 
@@ -7871,9 +7909,12 @@ function CenaBase({
     }
 
     // confete
-    for (let i = 0; i < confete.s.length; i++) {
+    if (confete.vivos > 0) {
+      confete.vivos = 0
+      for (let i = 0; i < confete.s.length; i++) {
       const c = confete.s[i]
       if (c.vivo <= 0) continue
+      confete.vivos++
       c.vivo -= dt
       c.v.y -= 9 * dt
       c.v.multiplyScalar(1 - dt * 0.8)
@@ -7885,19 +7926,26 @@ function CenaBase({
       confete.d.scale.set(s, s, s)
       confete.d.updateMatrix()
       confete.m.setMatrixAt(i, confete.d.matrix)
+      }
+      confete.m.instanceMatrix.needsUpdate = true
     }
-    confete.m.instanceMatrix.needsUpdate = true
+    confete.m.visible = confete.vivos > 0
 
     // faíscas
-    for (let i = 0; i < faiscas.n; i++) {
+    if (faiscas.vivos > 0) {
+      faiscas.vivos = 0
+      for (let i = 0; i < faiscas.n; i++) {
       if (faiscas.vida[i] <= 0) { faiscas.pos[i * 3 + 1] = -999; continue }
+      faiscas.vivos++
       faiscas.vida[i] -= dt
       faiscas.vel[i * 3 + 1] -= 18 * dt
       faiscas.pos[i * 3] += faiscas.vel[i * 3] * dt
       faiscas.pos[i * 3 + 1] += faiscas.vel[i * 3 + 1] * dt
       faiscas.pos[i * 3 + 2] += faiscas.vel[i * 3 + 2] * dt
+      }
+      faiscas.g.attributes.position.needsUpdate = true
     }
-    faiscas.g.attributes.position.needsUpdate = true
+    if (faiscasPts.current) faiscasPts.current.visible = faiscas.vivos > 0
 
     // mensagens da cidade no caminho
     const ft = falasT.current
@@ -8155,13 +8203,13 @@ function CenaBase({
       </lineSegments>
       <primitive object={confete.m} frustumCulled={false} />
       <primitive object={marcas.m} />
-      <points geometry={fumaca.g} frustumCulled={false}>
+      <points ref={fumacaPts} visible={false} geometry={fumaca.g} frustumCulled={false}>
         <pointsMaterial size={1.1} map={texFumaca} color="#b4bbd6" transparent opacity={0.22} depthWrite={false} />
       </points>
-      <points geometry={poeira.g} frustumCulled={false}>
+      <points ref={poeiraPts} visible={false} geometry={poeira.g} frustumCulled={false}>
         <pointsMaterial size={6} map={texFumaca} vertexColors transparent depthWrite={false} />
       </points>
-      <points geometry={faiscas.g} frustumCulled={false}>
+      <points ref={faiscasPts} visible={false} geometry={faiscas.g} frustumCulled={false}>
         <pointsMaterial size={0.35} color="#ffb454" transparent blending={THREE.AdditiveBlending} depthWrite={false} />
       </points>
 
@@ -8272,8 +8320,9 @@ function geoHaste() {
 // (leveza A, problema 10) o vetor do lado é reaproveitado e os buffers são
 // escritos direto (antes: um new Vector3 e dois arrays por chamada, no quadro)
 const LADO_FAISCA = new THREE.Vector3()
-function soltarFaiscas(f: { n: number; pos: Float32Array; vel: Float32Array; vida: Float32Array; prox: number }, car: THREE.Group | null, lado: number) {
+function soltarFaiscas(f: { n: number; pos: Float32Array; vel: Float32Array; vida: Float32Array; prox: number; vivos: number }, car: THREE.Group | null, lado: number) {
   if (!car) return
+  f.vivos = f.n // (o quadro reconta)
   const r = LADO_FAISCA.set(1, 0, 0).applyQuaternion(car.quaternion)
   for (let k = 0; k < 3; k++) {
     const i = f.prox++ % f.n, o = i * 3
@@ -8285,6 +8334,11 @@ function soltarFaiscas(f: { n: number; pos: Float32Array; vel: Float32Array; vid
     f.vel[o + 2] = r.z * lado * (2 + Math.random() * 3) + (Math.random() - 0.5) * 3
     f.vida[i] = 0.5 + Math.random() * 0.4
   }
+}
+
+// o painel escreve a cada 4 quadros: só mexe na página quando o texto muda
+function escreve(el: HTMLElement | null, txt: string) {
+  if (el && el.textContent !== txt) el.textContent = txt
 }
 
 // a coisa da missão flutuando na coluna de luz, girando
