@@ -63,6 +63,9 @@ M1. **As missões antigas encaixadas no jogo** · narrativa + gameplay · (o don
 - **Swav: a data de lançamento (13/11) passou, mas não tem a versão cantada nem os links** · áudio (14/11)
 
 ## Feito (com prova)
+- **A suíte de testes inteira verde na mapa-disco (9cd0a07): 7 testes velhos atualizados pras decisões de 21–23/12, 1 que não vale no mapa só da cratera, 1 instável consertado; nenhuma regra de missão mexida** · qa (LU2CA fila/feito/2026-12-27-0500)
+- **A entrada do jogo: do clique ao 3D em ~1,75 s (era ~5,3 s) quando a pessoa lê a tela inicial por 4 s; a cena idêntica** · performance (mapa-disco c39c02f e 3eef697d)
+- **O jogo aberto jogado em outra ordem: 6 das 7 missões do meio, sem erro, cidade com trânsito** · qa (LU2CA fila/feito/2026-12-27-0310)
 - **A otimização da noite de 27/12 na mapa-disco (9e46e3c): abrir −23% (4,75 → 3,64 MB), 3D ~2 s antes, pior quadro ~550 → ~85 ms, CopenHill sem quicar, imagem igual** · performance (prova: LU2CA fila/feito/2026-12-27-0230; RELATORIOS/2026-12-27-pro-noite.md)
 - **O tranco de ~1 s ao chegar na feira: a abertura esquenta o shader desenhando, e a geometria é montada aos poucos (idêntica). M1: 0 quadros > 100 ms em 4 voltas** · performance (mapa-disco f60750a; sondas trancos.mjs e trace.mjs; scripts/feira-igual.ts)
 - **5. O holo** (584106b) · ui · no computador, os ícones no alto e o N3XO logo abaixo; pegou a missão: a checklist aparece onde estava a feira e, 5 s depois (ou num toque), vira um ponto de luz que voa pro número do anel; tocar no anel abre a checklist junto ao mapa (prints 390x844 e 1280x800 em RELATORIOS/prints/2026-10-22; fumaça do mapa-disco passando).
