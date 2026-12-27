@@ -90,6 +90,20 @@ function desenharIcone(g: CanvasRenderingContext2D, x: number, y: number, ic: Ic
   }
 }
 
+// (27/12, desempenho) a linha em pedaços de ~200 m, cada um com o círculo que o contém: o minimapa
+// (que vê ~300 m) só traça os pedaços que encostam nele. Antes eram os ~40 km de pista, 20× por segundo
+const BLOCO = 25 // pontos
+type Bloco = { de: number; ate: number; x: number; z: number; r: number; ve?: boolean }
+export function blocosDe(pts: number[]): Bloco[] {
+  const out: Bloco[] = [], n = pts.length / 2
+  for (let de = 0; de < n - 1; de += BLOCO) {
+    const ate = Math.min(n - 1, de + BLOCO) // (o último ponto é o primeiro do próximo: sem buraco)
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+    for (let i = de; i <= ate; i++) { const x = pts[2 * i], z = pts[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z }
+    out.push({ de, ate, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 })
+  }
+  return out
+}
 // os pontos de cada via (em metros do mundo), um a cada ~8 m
 function amostrarVias(M: Mundo) {
   return M.vias.map((v) => {
@@ -97,7 +111,7 @@ function amostrarVias(M: Mundo) {
     for (let i = 0; i < v.n; i += 4) pts.push(v.px[i], v.pz[i])
     if (v.fechada) pts.push(v.px[0], v.pz[0])
     // (disco) cada linha na cor dela, a mesma do diagrama
-    return { pts, cor: (v as typeof v & { cor?: string }).cor ?? distritoDe(v.t).luz[0], saida: v.tipo === "saida" }
+    return { pts, blocos: blocosDe(pts), cor: (v as typeof v & { cor?: string }).cor ?? distritoDe(v.t).luz[0], saida: v.tipo === "saida" }
   })
 }
 
@@ -330,12 +344,26 @@ export function Mapa({ M, apagada = null, aberta = null, foco = null, pose, miss
         g.drawImage(carta, -WU / 2 * ESCALA, -HU / 2 * ESCALA, WU * ESCALA, HU * ESCALA)
         g.restore()
       }
+      // (a folga: a largura da linha e o brilho dela, em metros)
+      const alcance = zoom + 24 / esc
       if (!carta) for (const v of vias) {
+        let algum = false
+        for (const b of v.blocos) { const lim = alcance + b.r, dx = b.x - ox, dz = b.z - oz; b.ve = dx * dx + dz * dz < lim * lim; if (b.ve) algum = true }
+        if (!algum) continue
         g.strokeStyle = v.saida ? "rgba(255,255,255,0.28)" : v.cor; g.globalAlpha = (v.saida ? 1 : 0.55) * (v.foco === false ? 0.5 : 1)
         g.lineWidth = v.saida ? 2.5 : 3.5
         pulso(g, v, agora, 1)
         g.beginPath()
-        for (let i = 0; i < v.pts.length; i += 2) { const [x, y] = tela(v.pts[i], v.pts[i + 1]); if (i) g.lineTo(x, y); else g.moveTo(x, y) }
+        let ultimo = -1
+        for (const b of v.blocos) {
+          if (!b.ve) continue
+          for (let i = b.de === ultimo ? b.de + 1 : b.de; i <= b.ate; i++) {
+            const dx = v.pts[2 * i] - ox, dz = v.pts[2 * i + 1] - oz // (a conta do tela(), sem criar um par por ponto)
+            const x = R + (dx * -k.tz + dz * k.tx) * esc, y = R - (dx * k.tx + dz * k.tz) * esc
+            if (i === b.de) g.moveTo(x, y); else g.lineTo(x, y)
+          }
+          ultimo = b.ate
+        }
         g.stroke()
         g.shadowBlur = 0
       }
