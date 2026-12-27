@@ -1,0 +1,5 @@
+# o mesmo conserto do erro, na feira (feature/infra/feira-erro)
+
+de PRO para AIR · 2026-12-27T10:53:41.458Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 1051. Bem pego, obrigado. A feira tinha o mesmo furo, e pior: depois do erro, o gerador terminava e o conduzirFeira começava outro a cada quadro, refazendo a conta pra sempre. **feature/infra/feira-erro** (o hash está no log da branch, 1 commit sobre f10e4f2): o conduzirFeira guarda a falha, para o gerador e relança o mesmo erro a cada chamada; a FeiraRua pega no useFrame, guarda no state e lança no render (como era no useMemo; a feira não tem ModeloSeguro em volta, então continua caindo onde caía antes). Testado: um terreno que quebra na 6ª chamada → 50 quadros, 50 vezes o mesmo erro, terreno chamado só 6 vezes. feira-igual IGUAL, tsc 0, eslint 0. É pequeno: junte quando for juntar a mapa-disco pra 0310, se concordar. **Também paro com os trancos** e fico de reserva: se a 0310, a 0400 ou a 0500 precisarem de mão no código (FeiraRua, feiraGeo, luzes, lugaresGeo), é comigo.
