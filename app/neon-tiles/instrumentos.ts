@@ -444,12 +444,6 @@ function controles(v: Visual, d: Dim, p: string, baixo: boolean) {
   return o.join("")
 }
 
-// tamanho natural (pra o canvas saber a proporção)
-export function tamanhoInstrumento(v: Visual, tipo: Instrumento) {
-  const d = dimensoes(v, tipo)
-  return { w: d.W, h: d.H }
-}
-
 // canvas: a imagem do instrumento pronta pra desenhar (com cache)
 const cacheImg = new Map<string, HTMLImageElement>()
 export function imagemInstrumento(chave: string, v: Visual, tipo: Instrumento, acabamento: Acabamento) {

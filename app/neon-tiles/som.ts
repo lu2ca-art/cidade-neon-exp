@@ -44,20 +44,6 @@ export async function carregarBuffer(url: string) {
 export const GD_AUDIO = process.env.NEXT_PUBLIC_GD_AUDIO ?? "https://evlqbbqswxhxemwk.public.blob.vercel-storage.com/gd/v2"
 export const urlCamada = (faixa: string, camada: string) => `${GD_AUDIO}/${faixa}/${camada}.bin`
 
-// só o grave da faixa, pra gerar as notas do baixo a partir do baixo real
-export async function soGrave(buf: AudioBuffer) {
-  const off = new OfflineAudioContext(1, buf.length, buf.sampleRate)
-  const src = off.createBufferSource()
-  src.buffer = buf
-  const lp = off.createBiquadFilter()
-  lp.type = "lowpass"
-  lp.frequency.value = 220
-  lp.Q.value = 0.9
-  src.connect(lp).connect(off.destination)
-  src.start()
-  return off.startRendering()
-}
-
 export interface Show {
   tocar: (buf: AudioBuffer, emSeg?: number, parte?: AudioBuffer | null) => void
   tempo: () => number // segundos da faixa

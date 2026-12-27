@@ -120,9 +120,6 @@ export const ALBUM_TRACKS: Track[] = [
   },
 ]
 
-// Alias para compatibilidade com código legado que importava CIDADE_NEON_TRACKS
-export const CIDADE_NEON_TRACKS = ALBUM_TRACKS
-
 interface AudioPlayerContextType {
   currentTrack: Track | null
   trackIdx: number

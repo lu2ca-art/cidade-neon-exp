@@ -249,11 +249,3 @@ export const KOMBI_LAYOUT = {
     color: "#5a3010",
   },
 } as const
-
-// Bounding box da Kombi (baseado na carroceria) — usado pro Rapier
-// CuboidCollider do RigidBody. Half-extents.
-export const KOMBI_COLLIDER_HALF: Vec3 = [
-  KOMBI_LAYOUT.carroceria.size[0] / 2,
-  KOMBI_LAYOUT.carroceria.size[1] / 2 + 0.2, // teto + roda considerados
-  KOMBI_LAYOUT.carroceria.size[2] / 2 + 0.3, // capô + para-choque
-]

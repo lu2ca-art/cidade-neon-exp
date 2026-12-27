@@ -70,8 +70,3 @@ export function scheduleLfo(param: AudioParam, startTime: number, durSec: number
   }
   param.setValueCurveAtTime(curve, startTime, durSec)
 }
-
-export function connectChain(nodes: AudioNode[]): AudioNode {
-  for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1])
-  return nodes[nodes.length - 1]
-}

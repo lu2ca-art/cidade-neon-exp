@@ -24,17 +24,6 @@ export const DRUM_TIMBRE_LABEL: Record<DrumTimbre, string> = {
   argonio: "MORRO",
   chuva: "CHUVA",
 }
-export const DRUM_TIMBRE_EFFECT: Record<DrumTimbre, string> = {
-  ...Object.fromEntries(KITS_DA_FAIXA.map((k) => [k.id, "golpes de verdade, tirados da faixa"])),
-  sintetico: "limpo, sem efeito",
-  "808": "saturação no sub",
-  acustico: "reverb de sala curta",
-  lofi: "bitcrush + lowpass",
-  xenonio: "808 longo do subúrbio, hat fininho, brilho azul",
-  neonio: "garage do centro: ataque seco, sala curta",
-  argonio: "lo-fi do morro: poeira, grave abafado",
-  chuva: "respingo, garoa e gota — reverb molhado",
-}
 
 const DRUM_KIT_PARAMS: Record<DrumTimbre, {
   kick: { freqStart: number; freqEnd: number; decay: number }
@@ -213,15 +202,6 @@ export function triggerDrum(ctx: BaseAudioContext, out: AudioNode, time: number,
 // ─── BAIXO (4 timbres) ───────────────────────────────────────────────────
 
 export const BASS_TIMBRE_LABEL: readonly string[] = ["SINTÉTICO", "SUB 808", "DEDILHADO", "FUNK", "REESE XENOM", "SUB ÁGUA", ...BAIXOS_DA_FAIXA.map((b) => b.nome)]
-export const BASS_TIMBRE_EFFECT = [
-  "limpo, sem efeito",
-  "saturação (drive)",
-  "filtro em decaimento (pluck)",
-  "auto-wah (filtro em LFO)",
-  "dois serrotes desafinados, grave largo",
-  "sub com gota no ataque, chorus lento",
-  ...BAIXOS_DA_FAIXA.map(() => "nota de baixo de verdade, tirada da faixa"),
-]
 
 export function triggerBassNote(ctx: BaseAudioContext, out: AudioNode, time: number, freq: number, durSec: number, timbre: number) {
   if (timbre >= 6) return tocarTimbreDaFaixa(ctx, out, time, freq, Math.max(durSec, 0.25), "baixo", timbre)
@@ -276,14 +256,6 @@ export function triggerBassNote(ctx: BaseAudioContext, out: AudioNode, time: num
 // ─── GUITARRA (4 timbres) ───────────────────────────────────────────────
 
 export const GUITAR_TIMBRE_LABEL = ["LIMPA", "ACÚSTICA", "DISTORÇÃO", "ABAFADA", "CHORUS CHUVA", "SHOEGAZE"] as const
-export const GUITAR_TIMBRE_EFFECT = [
-  "chorus leve (duplo oscilador)",
-  "reverb curto embutido",
-  "distorção (drive)",
-  "palm mute (filtro + decay curto)",
-  "chorus lento + reverb de rua molhada",
-  "fuzz + parede de reverb, ataque lento",
-] as const
 
 function triggerGuitarString(ctx: BaseAudioContext, out: AudioNode, time: number, freq: number, durSec: number, timbre: number) {
   if (timbre >= 4) return triggerGuitarCidade(ctx, out, time, freq, durSec, timbre)
@@ -371,15 +343,6 @@ export function triggerGuitarChord(ctx: BaseAudioContext, out: AudioNode, time: 
 // ─── SYNTH (id interno "piano", pra não quebrar música salva) ─────────────
 
 export const PIANO_TIMBRE_LABEL: readonly string[] = ["SUPERSAW", "PLUCK", "LEAD QUADRADO", "ACID", "SINO NEON", "TECLA MOLHADA", ...SYNTHS_DA_FAIXA.map((s) => s.nome)]
-export const PIANO_TIMBRE_EFFECT = [
-  "cinco serrotes desafinados, largo",
-  "ataque estalado, filtro fechando rápido",
-  "onda quadrada com vibrato",
-  "filtro ressonante que abre e fecha, drive",
-  "sino FM, brilho que some devagar",
-  "tecla elétrica com tremolo e reverb",
-  ...SYNTHS_DA_FAIXA.map(() => "nota de synth de verdade, tirada da faixa"),
-]
 
 function triggerPianoNote(ctx: BaseAudioContext, out: AudioNode, time: number, freq: number, durSec: number, timbre: number) {
   if (timbre >= 6) return tocarTimbreDaFaixa(ctx, out, time, freq, durSec, "piano", timbre)
@@ -476,15 +439,6 @@ export function triggerPianoChord(ctx: BaseAudioContext, out: AudioNode, time: n
 // ─── PAD (acorde que fica soando até o próximo) ─────────────────────────────
 
 export const PAD_TIMBRE_LABEL: readonly string[] = ["NUVEM", "CORAL", "VIDRO", "CHUVA", "ÓRGÃO", "NOITE", ...PADS_DA_FAIXA.map((p) => p.nome)]
-export const PAD_TIMBRE_EFFECT = [
-  "serrotes largos, filtro respirando devagar",
-  "vogal \"ah\" formada por filtros",
-  "FM suave, brilho de vidro",
-  "garoa por baixo do acorde, reverb longo",
-  "órgão com tremolo girando",
-  "grave quente, ataque bem lento",
-  ...PADS_DA_FAIXA.map(() => "nota da faixa esticada em loop, ataque lento"),
-]
 
 function triggerPadNote(ctx: BaseAudioContext, out: AudioNode, time: number, freq: number, durSec: number, timbre: number) {
   if (timbre >= 6) return tocarTimbreDaFaixa(ctx, out, time, freq, durSec, "pad", timbre)

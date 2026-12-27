@@ -23,7 +23,3 @@ export function atualizarObra(id: string, mud: Partial<Obra>): Obra[] {
   try { localStorage.setItem(CHAVE, JSON.stringify(todas)) } catch {}
   return todas
 }
-
-export function apagarObra(id: string) {
-  try { localStorage.setItem(CHAVE, JSON.stringify(lerObras().filter((o) => o.id !== id))) } catch {}
-}

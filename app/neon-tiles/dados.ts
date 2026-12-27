@@ -237,17 +237,6 @@ export function gravar(s: Save) {
   try { localStorage.setItem(CHAVE, JSON.stringify(s)) } catch {}
 }
 
-export function totalEstrelas(s: Save) {
-  // conta a melhor nota de cada faixa em cada palco (qualquer instrumento)
-  const melhor: Record<string, number> = {}
-  for (const [k, v] of Object.entries(s.estrelas)) {
-    const [p, f] = k.split(":")
-    const kk = `${p}:${f}`
-    melhor[kk] = Math.max(melhor[kk] ?? 0, v)
-  }
-  return Object.values(melhor).reduce((a, b) => a + b, 0)
-}
-
 export function estrelasPor(pct: number) {
   if (pct >= 0.95) return 5
   if (pct >= 0.85) return 4
