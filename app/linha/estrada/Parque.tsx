@@ -18,7 +18,8 @@ import { G, fracaoDe, montarTrilho, quadro, type Quadro, type Trilho } from "../
 import { criarVento, estalo, sino } from "../../parque/sons"
 import { LuzPonto } from "./luzes"
 import { ModeloSeguro } from "./Seguro"
-import { Instancias, PecaParque, PecaRepetida, RodaModelo } from "./ParqueModelo"
+import { useGLTF } from "@react-three/drei"
+import { Instancias, PecaParque, PecaRepetida, RodaModelo, URL_PARQUE } from "./ParqueModelo"
 
 // onde: na avenida, deste lado, a partir deste ponto da pista
 export const PARQUE = { area: "full" as const, u: 700, lado: 1 as 1 | -1 }
@@ -329,3 +330,6 @@ function CarroCaixa() {
     </>
   )
 }
+
+// (27/12) o parque desligado (PARQUE_CONF.ligado) não baixa o modelo
+if (PARQUE_CONF.ligado) useGLTF.preload(URL_PARQUE)

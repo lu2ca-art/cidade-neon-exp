@@ -5,7 +5,7 @@
 // e o resto segue. O erro vai pro console (e pro PostHog, se ligado).
 
 import { Component, Suspense, type ReactNode } from "react"
-import posthog from "posthog-js"
+import { capturarErro } from "@/lib/analytics"
 
 export class Seguro extends Component<{ nome: string; children: ReactNode; reserva?: ReactNode }, { erro: boolean }> {
   state = { erro: false }
@@ -15,7 +15,7 @@ export class Seguro extends Component<{ nome: string; children: ReactNode; reser
   componentDidCatch(error: Error) {
     console.error(`[cidade-neon] ${this.props.nome} falhou e foi desligado:`, error)
     try {
-      posthog.captureException(error, { pedaco: this.props.nome })
+      capturarErro(error, { pedaco: this.props.nome })
     } catch {}
   }
   render() {

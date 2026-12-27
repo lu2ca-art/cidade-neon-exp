@@ -2,8 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
-import posthog from "posthog-js"
-import { setAnalyticsReady, track } from "@/lib/analytics"
+import { ligarAnalytics, track } from "@/lib/analytics"
 
 export type ConsentLevel = "full" | "essential"
 
@@ -120,7 +119,8 @@ function initPostHog(level: ConsentLevel) {
     return
   }
 
-  posthog.init(key, {
+  // baixa o PostHog só agora (com o consentimento dado) e segue; os eventos esperam na fila
+  ligarAnalytics((posthog) => posthog.init(key, {
     // Envia pelo proxy do próprio domínio (rewrites em next.config.mjs) pra
     // não ser barrado por bloqueador de anúncio. ui_host mantém os links do
     // PostHog (toolbar etc.) apontando pro painel da região EU.
@@ -131,9 +131,7 @@ function initPostHog(level: ConsentLevel) {
     autocapture: level === "full",
     disable_session_recording: level !== "full",
     session_recording: level === "full" ? { sampleRate: 0.1 } : undefined,
-  })
-
-  setAnalyticsReady(true)
+  }))
 }
 
 export function PostHogProvider({ children }: { children: ReactNode }) {
@@ -167,7 +165,7 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
 
       track("game_opened", {
         session_id: sessionId,
-        user_id_anon: posthog.get_distinct_id() ?? sessionId,
+        user_id_anon: "", // o id anônimo do PostHog, posto quando ele fica pronto (lib/analytics.ts)
         referrer: document.referrer,
         utm_source: params.get("utm_source") ?? undefined,
         utm_campaign: params.get("utm_campaign") ?? undefined,

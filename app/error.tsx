@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import posthog from "posthog-js"
+import { capturarErro } from "@/lib/analytics"
 
 export default function Error({
   error,
@@ -17,7 +17,7 @@ export default function Error({
     // LGPD, por exemplo), captureException pode falhar — nunca deixa isso
     // quebrar o próprio error boundary.
     try {
-      posthog.captureException(error)
+      capturarErro(error)
     } catch {}
   }, [error])
 

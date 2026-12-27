@@ -81,8 +81,11 @@ const nextConfig = {
           { key: "Content-Security-Policy", value: CSP },
         ],
       },
+      // (27/12) + vinis, videos, capas, multiverso, tambor e fonts, a MESMA regra. De fora, de
+      // propósito: /linha e /batida (também são páginas) e gd, gd2 e mapa-ilustrado (dados e
+      // código que têm que bater com a versão do jogo)
       {
-        source: "/(audio|images|models|museu|galeria|loja-discos|radio-222)/:path*",
+        source: "/(audio|images|models|museu|galeria|loja-discos|radio-222|vinis|videos|capas|multiverso|tambor|fonts)/:path*",
         headers: [
           {
             key: "Cache-Control",
