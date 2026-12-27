@@ -27,6 +27,12 @@ export function aquecerEntrada(segue: () => boolean) {
   if (qualMapa() !== "disco") return
   const M = montarMundoDisco
   const pedacos: (() => void)[] = [
+    // a GPU: o 1º contexto WebGL da página é o caro (no PRO, ~0,7 s esperando a GPU subir); os
+    // seguintes, ~6 ms. Um descartável, com os mesmos atributos do <Canvas> do Corrida
+    () => {
+      const gl = document.createElement("canvas").getContext("webgl2", { antialias: false, powerPreference: "high-performance", stencil: false })
+      gl?.getExtension("WEBGL_lose_context")?.loseContext()
+    },
     () => { M() },
     () => { linha9De(M()) },
     () => { reservarGeoChao() },
