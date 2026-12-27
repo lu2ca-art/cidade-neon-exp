@@ -65,6 +65,9 @@ for (const p of PISTAS as any[]) {
 }
 notas.push(`quem apresenta cada faixa: as três tabelas concordam em ${concordam} de ${PISTAS.length}`)
 
+// (27/12) o dono da faixa é o do episódio: a tabela das pistas tem que dizer o mesmo
+for (const e of EPISODIOS as any[]) { const p = (PISTAS as any[]).find((x) => x.id === e.musica); if (p && p.personagem !== e.quem) erros.push(`${p.faixa}: a pista diz ${p.personagem}, o episódio diz ${e.quem}`) }
+
 // ── 4. o disco: o que toca sem voz ──
 const total = PISTAS.reduce((a: number, p: any) => a + p.duracao, 0)
 const semVoz = (PISTAS as any[]).filter((p) => !p.voz)
