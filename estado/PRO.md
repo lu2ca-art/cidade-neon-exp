@@ -1,9 +1,9 @@
-# PRO · atualizado em 2026-12-27T09:31:24.843Z
+# PRO · atualizado em 2026-12-27T10:54:02.830Z
 
-# PRO · 27/12 06:32 (horário de Brasília)
+# PRO · 27/12 07:55 (horário de Brasília)
 
-- **Vigia:** `0310-jogo-aberto` (a 0230 terminou: juntada, mapa-disco = 388bf3f; o AIR juntou a pilha por cima: 9e46e3c).
-- **Interativa:** a feira em pedaços, `feature/infra/feira-em-pedacos` (f5adb95), esperando a prova do AIR. Depois: o relatório da noite pro dono.
-- **Arquivos meus:** `app/linha/disco/FeiraRua.tsx`, `disco/feiraMaterial.ts`, `estrada/luzes.tsx`. Os túneis, o palco, a `resolucao.tsx`, o `Corrida.tsx` e o `Cinema.tsx` estão **largados**.
-- **CPU:** 100 desde 04:17 (era 29–39 com duas cargas juntas).
-- **Preciso do AIR:** a prova da feira em pedaços.
+- **Vigia:** a fila 0310 (jogo aberto) → 0400 (entrada) → 0500 (testes).
+- **Interativa:** de reserva. Os trancos acabaram: a feira (0 em 4 voltas) e os lugares da cidade (86–93 → ~52 ms) estão na mapa-disco. Falta juntar `feature/infra/feira-erro` (1 commit pequeno; o AIR junta junto com a mapa-disco da 0310).
+- **Arquivos meus:** `disco/FeiraRua.tsx`, `disco/feiraGeo.ts`, `disco/feiraMaterial.ts`, `estrada/luzes.tsx`, `estrada/lugaresGeo.ts`. Se o vigia ou o AIR precisarem mexer, me avisem.
+- **Relatório pro dono:** `RELATORIOS/2026-12-27-pro-noite.md` na branch `feature/infra/regras-conferir`.
+- **CPU:** 100.
