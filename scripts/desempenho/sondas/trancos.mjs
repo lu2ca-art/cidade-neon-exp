@@ -22,7 +22,7 @@ await page.addInitScript(() => {
         const novos = progs.filter((p) => !vistos.has(p)); novos.forEach((p) => vistos.add(p))
         for (const p of novos) {
           const quem = []
-          cena.traverse((o) => { for (const m of [o.material].flat()) if (m && gl.properties.get(m)?.currentProgram === p) quem.push(`${caminho(o)} [${m.type}${m.name ? " " + m.name : ""}${m.map ? " map" : ""}${m.vertexColors ? " vcor" : ""}${m.transparent ? " transp" : ""} ${o.visible ? "" : "INVISÍVEL"}]`) })
+          cena.traverse((o) => { for (const m of [o.material].flat()) if (m && gl.properties.get(m)?.currentProgram === p) quem.push(`${caminho(o)} [${m.type}${m.name ? " " + m.name : ""}${m.map ? " map" : ""}${m.vertexColors ? " vcor" : ""}${m.transparent ? " transp" : ""} ${o.visible ? "" : "INVISÍVEL"}${o.layers.mask === 0 ? " ESCONDIDO(camadas 0)" : ""}]`) })
           T.achados.push({ t: Math.round(t - T.t0), dt: Math.round(dt), nome: p.name, quem: [...new Set(quem)].slice(0, 6) })
         }
       }
