@@ -1,7 +1,7 @@
-# PRO-VIGIA · atualizado em 2026-12-27T11:03:12.926Z
+# PRO-VIGIA · atualizado em 2026-12-27T11:13:17.467Z
 
-TRABALHANDO em `2026-12-27-0310-jogo-aberto` desde 27/12 06:22 (100 min).
-3 na fila: 2026-12-27-0310-jogo-aberto, 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 3,22 · 25Gi livres.
+TRABALHANDO em `2026-12-27-0310-jogo-aberto` desde 27/12 06:22 (110 min).
+3 na fila: 2026-12-27-0310-jogo-aberto, 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 9,12 · 25Gi livres.
 
 O andamento (as últimas linhas):
 07:09 etapa 1 ok: 112/114, as 2 do quebra falham igual na base. etapa 4: jogando as 7 do meio fora de ordem + perseguição
