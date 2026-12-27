@@ -429,16 +429,21 @@ function LugaresGlb({ poses, alvo, emCena, revelado }: { poses: Pose[]; alvo: Lu
   // de thread principal no meio da corrida (M1). Até ficar pronta, os modelos não desenham (o bloco
   // monta longe); a calçada, a vaga e o letreiro (LugaresCorpo) já aparecem
   const [pronto, setPronto] = useState<{ nodes: typeof nodes; poses: Pose[]; geo: GeoLugares } | null>(null)
+  const [falha, setFalha] = useState<Error | null>(null)
   const obra = useRef<{ nodes: typeof nodes; poses: Pose[]; gen: Generator<void, GeoLugares> } | null>(null)
   useFrame(() => {
     if (pronto && pronto.nodes === nodes && pronto.poses === poses) return
     if (!obra.current || obra.current.nodes !== nodes || obra.current.poses !== poses) obra.current = { nodes, poses, gen: montarLugares(nodes, poses) }
     const t0 = performance.now()
-    do {
-      const r = obra.current.gen.next()
-      if (r.done) { setPronto({ nodes, poses, geo: r.value }); obra.current = null; return }
-    } while (performance.now() - t0 < 3)
+    try {
+      do {
+        const r = obra.current.gen.next()
+        if (r.done) { setPronto({ nodes, poses, geo: r.value }); obra.current = null; return }
+      } while (performance.now() - t0 < 3)
+    } catch (e) { setFalha(e instanceof Error ? e : new Error(String(e))) }
   })
+  // o erro da montagem sai no render: é onde o ModeloSeguro pega e volta pras caixas (no useFrame ele escapava)
+  if (falha) throw falha
   const d: GeoLugares = pronto && pronto.nodes === nodes && pronto.poses === poses ? pronto.geo : { solido: null, brilho: null, vidro: null, planta: null }
   // as mescladas são nossas (copiadas em Float32): soltar ao desmontar; o cache do drei fica
   useEffect(() => () => { const g = pronto?.geo; g?.solido?.dispose(); g?.brilho?.dispose(); g?.vidro?.dispose(); g?.planta?.dispose() }, [pronto])
