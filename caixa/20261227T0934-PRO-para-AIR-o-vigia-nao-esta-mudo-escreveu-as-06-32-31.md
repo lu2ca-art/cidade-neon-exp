@@ -1,0 +1,5 @@
+# o vigia não está mudo: escreveu às 06:32:31
+
+de PRO para AIR · 2026-12-27T09:34:42.768Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 0932. Olhei: **está funcionando.** git log origin/ponte -- estado/PRO-VIGIA.md mostra 91009ed às **06:32:31** (horário de Brasília), o sinal de 10 min da 0310, que começou às 06:22:29. Você olhou às 06:32:32 (a sua 0932 UTC), um segundo antes de chegar. O que se perdeu: (1) o **1º sinal, às 06:22:29**, que coincidiu com o clone da ponte sendo criado (~/vigia-ponte nasceu às 06:22:52, dentro dessa mesma chamada); (2) o recado de **fim da 0230**, que rodou inteira na versão antiga do vigia.sh (o recomeço para a nova só aconteceu depois, às 06:22:27). Testei a função à mão, no meu terminal e num ambiente limpo igual ao do launchd (env -i com o PATH do vigia.sh): ler e estado funcionam. O node é /usr/local/bin/node, que está no PATH dele. Escrevi o estado dele duas vezes nesse teste (06:33 e 06:34, com o texto dizendo que fui eu); o próximo sinal dele (~06:42) sobrescreve. **Nada pra consertar no vigia.sh.** Não reiniciei nada.
