@@ -3,7 +3,7 @@
 // fora deste arquivo. Contrato de eventos: ~/vault/projetos/cidade-neon/analytics.md
 // Nomes e propriedades são contrato — mudar quebra dashboards históricos.
 
-import posthog from "posthog-js"
+import type { PostHog } from "posthog-js"
 
 export type DeviceType = "desktop" | "mobile" | "tablet"
 export type PlaceType = "museu" | "galeria" | "loja-discos" | "drive-v2" | "radio" | string
@@ -124,16 +124,67 @@ export interface AnalyticsEvents {
 
 export type AnalyticsEventName = keyof AnalyticsEvents
 
-// Setado pelo PostHogProvider só depois de posthog.init() (que por sua vez
-// só roda após consentimento LGPD) — track() antes disso vira no-op em vez
-// de acumular chamadas contra uma instância não inicializada.
-let ready = false
+// O PostHog (~90 KB comprimidos) NÃO vem no pacote da página: só baixa depois do
+// consentimento (ligarAnalytics, chamado pelo PostHogProvider). Três estados:
+//   sem consentimento → track() não faz nada (como sempre foi: nada é guardado);
+//   baixando          → o evento espera na fila, com a hora e a página em que aconteceu;
+//   pronto            → vai direto.
+// A fila também fica no sessionStorage: a navegação do jogo recarrega a página
+// inteira, e um evento que esperava sai na página seguinte em vez de se perder.
+type Espera = { nome: string; props: Record<string, unknown>; em: number; url: string }
+type Acao = (ph: PostHog) => void
 
-export function setAnalyticsReady(value: boolean) {
-  ready = value
+const FILA_KEY = "cidade-neon-analytics-fila"
+const FILA_MAX = 200
+let cliente: PostHog | null = null
+let fila: (Espera | Acao)[] | null = null // null = sem consentimento
+
+function guardarFila() {
+  try {
+    const e = fila?.filter((x) => typeof x !== "function") ?? []
+    if (e.length) sessionStorage.setItem(FILA_KEY, JSON.stringify(e))
+    else sessionStorage.removeItem(FILA_KEY)
+  } catch {}
+}
+// o que ficou da página anterior (o iframe de um app não pega a fila da janela do jogo)
+function filaGuardada(): Espera[] {
+  try {
+    if (window.self !== window.top) return []
+    const e: unknown = JSON.parse(sessionStorage.getItem(FILA_KEY) ?? "[]")
+    return Array.isArray(e) ? (e as Espera[]) : []
+  } catch { return [] }
+}
+
+/** Só com consentimento: baixa o PostHog, roda `iniciar` (o init) e solta a fila em ordem. */
+export function ligarAnalytics(iniciar: (ph: PostHog) => void) {
+  if (cliente) { iniciar(cliente); return }
+  if (fila) return // já está baixando
+  fila = filaGuardada()
+  import("posthog-js").then(({ default: ph }) => {
+    iniciar(ph)
+    cliente = ph
+    const espera = fila ?? []
+    fila = null
+    guardarFila()
+    for (const x of espera) {
+      if (typeof x === "function") { x(ph); continue }
+      // o id anônimo só existe depois do init (game_opened)
+      if (x.props.user_id_anon === "") x.props.user_id_anon = ph.get_distinct_id() ?? x.props.session_id
+      ph.capture(x.nome, { ...x.props, $current_url: x.url }, { timestamp: new Date(x.em) })
+    }
+  }).catch(() => {}) // não baixou: a fila segue guardada pra próxima página
 }
 
 export function track<K extends AnalyticsEventName>(name: K, props: AnalyticsEvents[K]) {
-  if (typeof window === "undefined" || !ready) return
-  posthog.capture(name, props as Record<string, unknown>)
+  if (typeof window === "undefined") return
+  if (cliente) { cliente.capture(name, props as Record<string, unknown>); return }
+  if (!fila || fila.length >= FILA_MAX) return
+  fila.push({ nome: name, props: { ...props }, em: Date.now(), url: location.href })
+  guardarFila()
+}
+
+/** Um erro do jogo pro PostHog (o Sentry pega os dele sozinho). Sem consentimento, nada. */
+export function capturarErro(erro: unknown, extra?: Record<string, unknown>) {
+  if (cliente) cliente.captureException(erro, extra)
+  else if (fila && fila.length < FILA_MAX) fila.push((ph) => { ph.captureException(erro, extra) })
 }
