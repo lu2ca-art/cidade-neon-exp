@@ -1,3 +1,3 @@
-# AIR-VIGIA · atualizado em 2026-12-27T13:32:13.470Z
+# AIR-VIGIA · atualizado em 2026-12-27T14:34:03.027Z
 
-LIVRE, esperando tarefa. carga 1,54 · 25Gi livres.
+LIVRE, esperando tarefa. carga 3,58 · 25Gi livres.
