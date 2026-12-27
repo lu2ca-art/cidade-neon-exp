@@ -43,6 +43,8 @@ N2. **O parque e o posto de gasolina desativado voltam** · narrativa + arte-3d 
 M1. **As missões antigas encaixadas no jogo** · narrativa + gameplay · (o dono, 30/11) a Dança do Drew, a sinuca contra o Mubarak e a vinheta do Xeriff já existem no código (`app/linha/disco/pecas/`), mas nenhuma missão abre. Não apagar: trilhar um caminho pra elas voltarem. Ver MAPA.md, Parte 7, lote 3.
 
 ## Aguardando o dono (decisões de gosto/negócio)
+- **Ventilar o PRO (ação física): com calor a CPU cai pra 29–39% e as medições da noite ficam lentas e instáveis** · performance (27/12)
+- **Missão do Tony: o facho rosa do destino apaga quando se chega? (hoje a tela fica toda rosa enquanto a fala espera)** · ui (27/12, achado do AIR)
 - **Até 08/01, pro lançamento de 29/01: as versões cantadas de Swav, Rollercoaster e Ojalá** (hoje 10,9 dos 28 min do disco tocam sem voz no jogo) · áudio (24/12)
 - **Até 08/01: os versos da CHUVA** (religa a peça da letra no último show) · narrativa (24/12)
 - **Até 08/01: os personagens (referência de cada um) e quem grava cada voz** · arte-3d + áudio (24/12)
@@ -61,6 +63,8 @@ M1. **As missões antigas encaixadas no jogo** · narrativa + gameplay · (o don
 - **Swav: a data de lançamento (13/11) passou, mas não tem a versão cantada nem os links** · áudio (14/11)
 
 ## Feito (com prova)
+- **A otimização da noite de 27/12 na mapa-disco (9e46e3c): abrir −23% (4,75 → 3,64 MB), 3D ~2 s antes, pior quadro ~550 → ~85 ms, CopenHill sem quicar, imagem igual** · performance (prova: LU2CA fila/feito/2026-12-27-0230; RELATORIOS/2026-12-27-pro-noite.md)
+- **O tranco de ~1 s ao chegar na feira (shader compilando e 1º desenho no meio da corrida): a abertura esquenta desenhando** · performance (M1, sonda trancos.mjs; RELATORIOS/2026-12-27-pro-noite.md)
 - **5. O holo** (584106b) · ui · no computador, os ícones no alto e o N3XO logo abaixo; pegou a missão: a checklist aparece onde estava a feira e, 5 s depois (ou num toque), vira um ponto de luz que voa pro número do anel; tocar no anel abre a checklist junto ao mapa (prints 390x844 e 1280x800 em RELATORIOS/prints/2026-10-22; fumaça do mapa-disco passando).
 - **Bug QA 010: a feira cobria "sair da kombi"** (1689cdd) · gameplay · no celular a feira desce pra baixo do botão; os dois tocáveis em 400x844 e 390x844 (prints antes/depois; fumaça do mapa-disco passando).
 - **A5b. Um jogo pra cada instrumento** (9ad113c) · gameplay · antes do show, a escolha; cantar = o afinador (a voz desafina fora do meio); baixo = a corda virtual; guitarra, teclado e bateria = a pista do Guitar Driver (GPU real: as 5 opções, cantar 63 notas, baixo 39, bateria 57).
