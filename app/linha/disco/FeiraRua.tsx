@@ -16,7 +16,7 @@ import { CHAO_LUGARES } from "./historia"
 import { COZINHA_VIVA, FEIRA_EM_VOLTA, FEIRA_RUMO, FEIRA_VIVO, LOCAL_COZINHA, naFeira, ouvirFeira } from "./feira"
 import { FeiraBanca } from "./FeiraBanca"
 import { CozinhaTony } from "./CozinhaTony"
-import { materialFeira } from "./feiraMaterial"
+import { materialFeira, materialFeiraLampada, materialFeiraPlacas } from "./feiraMaterial"
 
 type Peca3 = { g: THREE.BufferGeometry; cor: string | number }
 const _o = new THREE.Object3D(), _c = new THREE.Color()
@@ -267,8 +267,8 @@ export function FeiraRua({ chao, alvo }: { chao: (x: number, z: number) => numbe
     const m = materialFeira()
     return {
       m,
-      lamp: new THREE.MeshBasicMaterial({ color: "#ffe6a3", toneMapped: false }),
-      placas: new THREE.MeshBasicMaterial({ map: atlasPlacas(), toneMapped: false, side: THREE.DoubleSide }),
+      lamp: materialFeiraLampada(),
+      placas: materialFeiraPlacas(atlasPlacas()),
       alvoF: new THREE.MeshBasicMaterial({ color: F.cor, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     }
   }, [F.cor])

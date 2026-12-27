@@ -106,7 +106,7 @@ import { fundoLago } from "./lago"
 import { materialAreia } from "./areia"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { AquecerDesenhando, CompilaSemTravar, LuzesProximas, compilarSemTravar } from "./luzes"
-import { materialFeira } from "../disco/feiraMaterial"
+import { materiaisFeiraAquecer } from "../disco/feiraMaterial"
 import { Estatico } from "./estatico"
 import { DPR, ResolucaoDinamica } from "./resolucao"
 import { NIVEIS, QUALIDADE, guardarQualidade, ouvirQualidade } from "./qualidade"
@@ -127,7 +127,7 @@ import { CHUVA_MANIFESTO, horaDoCeu } from "./manifestos/ceu"
 // (27/12) os materiais que a abertura esquenta desenhando (luzes.tsx, AquecerDesenhando): criados uma
 // vez e nunca soltos, senão o programa deles sai da placa e a feira volta a compilar ao chegar perto
 let AQUECER: THREE.Material[] | null = null
-const materiaisAquecer = () => (AQUECER ??= [materialFeira()])
+const materiaisAquecer = () => (AQUECER ??= materiaisFeiraAquecer())
 const CHUVA_RUA_MIN = 0.25
 // (revisão 3) o piloto na marca do chão: o que o notch diz e o raio em que ele não religa (m de rota)
 const PILOTO_DESCE = "desce aqui: o lugar é lá embaixo"
