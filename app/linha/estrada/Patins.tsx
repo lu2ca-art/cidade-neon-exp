@@ -8,10 +8,11 @@
 
 import { useGLTF } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import { ModeloSeguro } from "./Seguro"
 import { MAT_PECAS, URL_RODAS, geoDoNo } from "./pecas"
+import { dormirEscondido } from "./estatico"
 
 const PELE = "#5a3a26"
 
@@ -40,6 +41,7 @@ function PatinadorCorpo({ vel, steer, ar = () => false, jato = () => false, geo 
   const fase = useRef(0)
   const enc = useRef(0)
   const chama = useRef<THREE.Mesh>(null)
+  useLayoutEffect(() => { if (corpo.current) dormirEscondido(corpo.current) }, []) // (de Kombi ele fica montado e escondido)
   useFrame((_, dt) => {
     const v = Math.abs(vel()), s = steer()
     enc.current += ((ar() ? 1 : 0) - enc.current) * Math.min(1, dt * 10)

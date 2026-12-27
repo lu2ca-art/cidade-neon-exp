@@ -13,6 +13,7 @@ import * as THREE from "three"
 
 import { CREDITO_KOMBI } from "./creditos"
 import { enferrujar } from "../chuva/ferrugem"
+import { congelar } from "./estatico"
 export { CREDITO_KOMBI }
 const URL = "/models/kombi-herbal.glb"
 const COMPRIMENTO = 4.5 // m, do para-choque ao para-choque (a Kombi da estrada)
@@ -61,6 +62,7 @@ export function KombiHerbal({ tinta = "#ffffff", paineis = true, ferrugem = fals
       const v = new THREE.Vector3()
       fora.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) enferrujar(m.material as THREE.MeshStandardMaterial, m.getWorldScale(v).x) })
     }
+    congelar(fora) // (por dentro dela nada se mexe: só o grupo da Kombi, por fora)
     return { fora, alto: tam.y * s, larg: Math.min(tam.x, tam.z) * s, comp: Math.max(tam.x, tam.z) * s }
   }, [scene, ferrugem])
   useEffect(() => {

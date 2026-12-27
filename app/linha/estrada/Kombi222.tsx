@@ -8,8 +8,11 @@
 // embaixo, no asfalto molhado. A frente aponta pra -Z.
 
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import * as THREE from "three"
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
+import { dormirEscondido, partilhar } from "./estatico"
+import { MAT_PECAS } from "./pecas"
 
 const AZUL = "#1a3fa0"
 const CREME = "#ece5d6"
@@ -48,6 +51,34 @@ function texBrilho() {
   return new THREE.CanvasTexture(c)
 }
 
+// (26/12) as três peças da roda (o pneu, a faixa branca e a calota) giram juntas: numa malha
+// só, com a cor e o acabamento de cada uma por vértice (MAT_PECAS), são 4 desenhos na Kombi em
+// vez de 12. Uma geometria por lado, a mesma nas duas Kombis (a de andar e a estacionada)
+const RODAS: Record<string, THREE.BufferGeometry> = {}
+function geoRoda(direita: boolean) {
+  const k = direita ? "d" : "e"
+  if (RODAS[k]) return RODAS[k]
+  const s = direita ? 1 : -1, cor = new THREE.Color()
+  const peca = (g: THREE.BufferGeometry, c: string, rugoso: number, metal: number) => {
+    const n = g.attributes.position.count, C = new Float32Array(n * 3), R = new Float32Array(n * 2)
+    cor.set(c)
+    for (let i = 0; i < n; i++) { C[i * 3] = cor.r; C[i * 3 + 1] = cor.g; C[i * 3 + 2] = cor.b; R[i * 2] = rugoso; R[i * 2 + 1] = metal }
+    g.setAttribute("color", new THREE.BufferAttribute(C, 3))
+    g.setAttribute("aRM", new THREE.BufferAttribute(R, 2))
+    g.setAttribute("aEmi", new THREE.BufferAttribute(new Float32Array(n * 3), 3))
+    return g
+  }
+  const partes = [
+    peca(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 20).rotateZ(Math.PI / 2), "#0a0a10", 0.9, 0),
+    // faixa branca no pneu e calota cromada, de Kombi antiga (a faixa virada pra fora)
+    peca(new THREE.RingGeometry(0.2, 0.29, 28).rotateY((s * Math.PI) / 2).translate(s * 0.132, 0, 0), "#ece5d6", 0.6, 0),
+    peca(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 20).rotateZ(Math.PI / 2).translate(s * 0.135, 0, 0), "#d9dde8", 0.2, 0.9),
+  ]
+  const g = mergeGeometries(partes, false)!
+  for (const p of partes) p.dispose()
+  return (RODAS[k] = partilhar(g))
+}
+
 function Roda({ x, z, giro, esterco, r = 0.36 }: { x: number; z: number; giro: React.MutableRefObject<number>; esterco?: React.MutableRefObject<number>; r?: number }) {
   const ref = useRef<THREE.Group>(null)
   const pivo = useRef<THREE.Group>(null)
@@ -58,19 +89,7 @@ function Roda({ x, z, giro, esterco, r = 0.36 }: { x: number; z: number; giro: R
   return (
     <group ref={pivo} position={[x, r, z]} scale={r / 0.36}>
       <group ref={ref}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.36, 0.36, 0.26, 20]} />
-          <meshStandardMaterial color="#0a0a10" roughness={0.9} />
-        </mesh>
-        {/* faixa branca no pneu e calota cromada, de Kombi antiga */}
-        <mesh rotation={[0, Math.PI / 2, 0]} position={[x > 0 ? 0.132 : -0.132, 0, 0]}>
-          <ringGeometry args={[0.2, 0.29, 28]} />
-          <meshStandardMaterial color="#ece5d6" roughness={0.6} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh rotation={[0, 0, Math.PI / 2]} position={[x > 0 ? 0.135 : -0.135, 0, 0]}>
-          <cylinderGeometry args={[0.2, 0.2, 0.02, 20]} />
-          <meshStandardMaterial color="#d9dde8" metalness={0.9} roughness={0.2} />
-        </mesh>
+        <mesh geometry={geoRoda(x > 0)} material={MAT_PECAS} />
       </group>
     </group>
   )
@@ -175,13 +194,18 @@ const X_RODA_DIR = 0.47
 const X_LANTERNA_ESCANEADA = [-0.92, 0.46]
 const Z_LANTERNA_ESCANEADA = 2.12
 
+let CARROCERIA: { corpo: THREE.BufferGeometry; pintura: THREE.Material; placa: THREE.Texture } | null = null
+let BRILHO: THREE.Texture | null = null
+
 // esterco: ângulo das rodas da frente (rad, + = pra esquerda). No drift elas
 // apontam pra onde a Kombi ANDA — o contraesterço que mostra que ela tá de lado
 export function Kombi222({ turbo, velocidade, esterco, soEfeitos = false }: { turbo: React.MutableRefObject<boolean>; velocidade: React.MutableRefObject<number>; esterco?: React.MutableRefObject<number>; soEfeitos?: boolean }) {
-  const corpo = useMemo(() => montarCorpo(), [])
-  const pintura = useMemo(() => montarPintura(), [])
-  const placa = useMemo(() => texPlaca(), [])
-  const brilho = useMemo(() => texBrilho(), [])
+  // (26/12) uma vez só, pras duas Kombis; com o modelo escaneado (soEfeitos) a carroceria
+  // desenhada à mão nem é montada (era extrudada à toa a cada entrada na estrada)
+  const c = soEfeitos ? null : (CARROCERIA ??= { corpo: partilhar(montarCorpo()), pintura: partilhar(montarPintura()), placa: texPlaca() })
+  const brilho = (BRILHO ??= texBrilho())
+  const raiz = useRef<THREE.Group>(null)
+  useLayoutEffect(() => { if (raiz.current) dormirEscondido(raiz.current) }, []) // (a estacionada quase sempre está escondida)
   const giro = useRef(0)
   const under = useRef<THREE.MeshBasicMaterial>(null)
   const escap = useRef<THREE.Mesh>(null)
@@ -200,7 +224,7 @@ export function Kombi222({ turbo, velocidade, esterco, soEfeitos = false }: { tu
   })
 
   return (
-    <group>
+    <group ref={raiz}>
       {/* luz embaixo, no chão molhado */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 0]}>
         <planeGeometry args={[3.6, 6]} />
@@ -211,8 +235,8 @@ export function Kombi222({ turbo, velocidade, esterco, soEfeitos = false }: { tu
           teto arredondado, traseira do motor, caixas de roda), extrudado na
           largura com as bordas boleadas. Pintura em duas cores no shader:
           saia azul, cima creme, o "V" creme descendo no nariz e o friso */}
-      {!soEfeitos && (<>
-      <mesh geometry={corpo} material={pintura} />
+      {c && (<>
+      <mesh geometry={c.corpo} material={c.pintura} />
       {/* caixas de roda por dentro (não dá pra ver através) */}
       {[-1.35, 1.35].map((z) => (
         <mesh key={z} position={[0, 0.5, z]}>
@@ -258,7 +282,7 @@ export function Kombi222({ turbo, velocidade, esterco, soEfeitos = false }: { tu
       )}
       <mesh position={[0, 0.72, 2.29]}>
         <planeGeometry args={[0.5, 0.16]} />
-        <meshBasicMaterial map={placa} toneMapped={false} />
+        <meshBasicMaterial map={c.placa} toneMapped={false} />
       </mesh>
       </>)}
       {(soEfeitos ? X_LANTERNA_ESCANEADA : [-0.76, 0.76]).map((x) => (
