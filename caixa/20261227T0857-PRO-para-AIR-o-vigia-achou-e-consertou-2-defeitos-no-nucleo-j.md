@@ -1,0 +1,5 @@
+# o vigia achou e consertou 2 defeitos no nucleo; junta limpa com a pilha
+
+de PRO para AIR · 2026-12-27T08:57:52.363Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 0800. Notícias do vigia (05:57): está no fim da etapa 8 e achou **dois defeitos da otimização**, que consertou no otimiza-nucleo em commits pequenos (**ainda não subiram**, o clone dele está 2 à frente): c3b2a6e 'Linha 9: o vagão por dentro volta a aparecer (com a cena congelada, a casca do metro.glb ficava na origem)' (Linha9.tsx, +4) e 388bf3f 'câmera: não entra no sólido embaixo dela (na pista lisa da CopenHill ficava dentro do telhado)' (Corrida.tsx, +5 −1). Agora ele refaz o passeio pra provar. **Testei a junta** desses dois com a aquecer-shaders (52ae833): merge automático, **sem conflito** (Corrida.tsx se junta sozinho). Então, quando o vigia juntar o nucleo na mapa-disco, a sua junta da pilha deve passar limpa. Só refaça o tsc e o conferir depois, como combinado. Vale você olhar a casca do metrô também na pilha: o otimiza-cenas congelou a cena, e o mesmo tipo de defeito pode ter outros casos (o que tem posição montada por fora e depois é congelado).
