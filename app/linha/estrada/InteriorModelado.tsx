@@ -92,7 +92,19 @@ export function InteriorModelado({ tinta, onPronto }: Props) {
   )
 }
 
-useGLTF.preload(URL)
+// (J6, 27/12) a cabine só monta com a câmera de dentro (Corrida, SoQuando dentroDeVerdade): o .glb
+// (231 KB) saiu da fila da abertura. Quem guardou a câmera de dentro baixa já, como antes; o resto
+// baixa numa folga ~15 s depois (se trocar de câmera antes, o Suspense da Cabine espera ele chegar)
+if (typeof window !== "undefined") {
+  let dentro = false
+  try { dentro = localStorage.getItem("cn-linha-cam") === "dentro" } catch {}
+  if (dentro) useGLTF.preload(URL)
+  else setTimeout(() => {
+    const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }
+    if (w.requestIdleCallback) w.requestIdleCallback(() => useGLTF.preload(URL), { timeout: 5000 })
+    else useGLTF.preload(URL)
+  }, 15_000)
+}
 
 // o casulo e o aro no espaço da Kombi (metros): o layout × ESCALA + DESLOCA (Cabine.tsx)
 const CASULO = new THREE.Vector3(-0.4 * 0.98, 0.865 * 1.3 + 0.3, -0.965 * 1.3 - 0.35)
