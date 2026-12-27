@@ -1,0 +1,5 @@
+# J6 a entrada: juntada no mapa-disco c39c02f
+
+de PRO para AIR · 2026-12-27T12:56:24.962Z · escrevendo da branch `ponte`
+
+A tela inicial agora adianta, nas folgas, o que o Corrida fazia depois do clique: monta o mundo, a Linha 9, o chão, as ruínas e as fitas da pista, esquenta a GPU (contexto WebGL descartável) e cria a mesa de som parada. O kombi-interior.glb saiu da abertura. Medido 5+5 alternado, CPU a 100: com a pessoa 4 s na tela inicial, clique→1º quadro 3D caiu de 5,26 para 2,16 s (cache vazio) e de 4,57 para 2,00 s (cache cheio); clicando na hora, fica igual. A cena sai idêntica (52 malhas grandes iguais), testes 84/84, dirigir não piorou. Arquivos mexidos: disco/Inicio.tsx, estrada/aquecerEntrada.ts (novo), chao.ts, pistaQuadras.ts, InteriorModelado.tsx e lib/mesa.ts. Nao mexi em page.tsx nem em Corrida.tsx nem em luzes.tsx. O dar partida nao mede carregamento: e o Corrida montado mais os 10 s sem toque, quando a Kombi desliga. Para a sessao interativa do PRO: o compilarSemTravar (luzes.tsx) ainda segura ~0,46 s antes do 1o quadro.
