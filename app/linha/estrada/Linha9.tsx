@@ -203,10 +203,11 @@ export function Linha9Fora({ linha, escondeTrem }: { linha: Linha9; escondeTrem:
       if (g) posicionar(g, l, e.s - k * C.vagao, a0, b0)
     }
   })
+  // (os trechos já estão no mundo e nunca saem do lugar; só os vagões têm posição)
   return (
-    <group>
-      {trechos.map((t, i) => <mesh key={i} ref={(m) => { malhas.current[i] = m }} geometry={t.geo} material={mat} visible={false} />)}
-      <group ref={raiz} visible={false}>
+    <group matrixAutoUpdate={false}>
+      {trechos.map((t, i) => <mesh key={i} ref={(m) => { malhas.current[i] = m }} geometry={t.geo} material={mat} visible={false} matrixAutoUpdate={false} />)}
+      <group ref={raiz} visible={false} matrixAutoUpdate={false}>
         {Array.from({ length: C.vagoes }, (_, k) => (
           <group key={k} ref={(g) => { vagoes.current[k] = g }}>
             <ModeloSeguro nome="linha 9 carro" enquanto={null}><CarroModelado farol={k === 0} /></ModeloSeguro>

@@ -9,6 +9,7 @@
 import { useEffect, useMemo } from "react"
 import * as THREE from "three"
 import { geoCone, tubosDaIlha } from "./ilha"
+import { Estatico } from "./estatico"
 
 export function Ilha() {
   const m = useMemo(() => {
@@ -34,6 +35,7 @@ export function Ilha() {
     m.geoSalao.dispose(); m.matAnel.dispose(); m.geoAnel.dispose()
   }, [m])
   return (
+    <Estatico>
     <group name="ilha-por-baixo">
       <mesh geometry={m.cone} material={m.matCone} />
       <mesh geometry={m.casca} material={m.matCasca} renderOrder={2} />
@@ -46,5 +48,6 @@ export function Ilha() {
         </group>
       ))}
     </group>
+    </Estatico>
   )
 }

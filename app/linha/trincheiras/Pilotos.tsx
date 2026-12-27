@@ -12,8 +12,9 @@
 import { useGLTF } from "@react-three/drei"
 import { ModeloSeguro } from "../estrada/Seguro"
 import { MAT_PECAS, geoDoNo, URL_RODAS } from "../estrada/pecas"
+import { dormirEscondido } from "../estrada/estatico"
 import { useFrame } from "@react-three/fiber"
-import { useEffect, useMemo, useRef, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react"
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
@@ -368,6 +369,7 @@ function MotoCorpo({ vel, steer, ar, pitch, empurra = () => false, geo }: MotoPr
   const rodaT = useRef<THREE.Group>(null)
   const garfo = useRef<THREE.Group>(null)
   const enc = useRef(0)
+  useLayoutEffect(() => { if (corpo.current) dormirEscondido(corpo.current) }, []) // (na estrada ela fica montada e escondida)
   useFrame((_, dt) => {
     const v = vel(), s = steer(), noAr = ar(), p = pitch()
     enc.current += ((noAr ? 1 : 0) - enc.current) * Math.min(1, dt * 10)

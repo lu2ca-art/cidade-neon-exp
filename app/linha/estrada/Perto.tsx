@@ -23,7 +23,7 @@
 // O teste roda a cada `aCada` quadros e não aloca. O setState só acontece na
 // troca (monta/desmonta), que é rara. Só a main thread (como o grafo do three).
 
-import { Suspense, useRef, useState, type ReactNode } from "react"
+import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
 
@@ -84,6 +84,9 @@ export function Perto({ nome, raio, pontos, fora = false, folga = 0.15, aCada = 
   const [montado, setMontado] = useState(() => !medidos)
   const g = useRef<THREE.Group>(null)
   const st = useRef({ quadro: aCada, medindo: medidos ? 0 : 1 })
+  // (26/12) o grupo não se mexe (matrixAutoUpdate desligado): recompondo a matriz dele
+  // todo quadro, o three refazia a de tudo que está dentro, até do que já está congelado
+  useLayoutEffect(() => { g.current?.updateWorldMatrix(true, false) }, [])
   useFrame(({ camera }) => {
     const s = st.current
     if (s.medindo > 0) {
@@ -119,7 +122,7 @@ export function Perto({ nome, raio, pontos, fora = false, folga = 0.15, aCada = 
       setMontado(quer)
     }
   })
-  return <group ref={g}>{montado && <Suspense fallback={null}>{children}</Suspense>}</group>
+  return <group ref={g} matrixAutoUpdate={false}>{montado && <Suspense fallback={null}>{children}</Suspense>}</group>
 }
 
 /**

@@ -12,6 +12,7 @@ import { poseLugar } from "./Lugares"
 import { texTexto } from "./geo"
 import { PAGINAS, type LugarPagina } from "../paginas"
 import type { Lugar } from "../lugares"
+import { Estatico } from "./estatico"
 
 const FUNDO = 10
 
@@ -24,7 +25,7 @@ function UmaFachada({ M, p, aberto, perto }: { M: Mundo; p: LugarPagina; aberto:
   const alto = pose.chao + 24
   const luz = aberto ? 0.55 : 0.04
   return (
-    <group>
+    <Estatico>
       <group position={[pose.centro.x, -12 + alto / 2, pose.centro.z]} rotation-y={pose.rumo}>
         <mesh><boxGeometry args={[FUNDO, alto, 18]} /><meshStandardMaterial color="#1a1422" roughness={0.9} /></mesh>
       </group>
@@ -49,10 +50,10 @@ function UmaFachada({ M, p, aberto, perto }: { M: Mundo; p: LugarPagina; aberto:
         <planeGeometry args={[3.2, 14]} />
         <meshBasicMaterial ref={vaga} color={p.cor} transparent opacity={0.1} depthWrite={false} />
       </mesh>
-    </group>
+    </Estatico>
   )
 }
 
 export function Fachadas({ M, abertos, perto }: { M: Mundo; abertos: Record<string, boolean>; perto: string | null }) {
-  return <group>{PAGINAS.filter((p) => !p.lugar).map((p) => <UmaFachada key={p.id} M={M} p={p} aberto={!!abertos[p.id]} perto={perto === p.id} />)}</group>
+  return <group matrixAutoUpdate={false}>{PAGINAS.filter((p) => !p.lugar).map((p) => <UmaFachada key={p.id} M={M} p={p} aberto={!!abertos[p.id]} perto={perto === p.id} />)}</group>
 }

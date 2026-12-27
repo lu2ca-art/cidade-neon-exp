@@ -14,18 +14,19 @@
 import { useGLTF } from "@react-three/drei"
 import { useMemo } from "react"
 import * as THREE from "three"
+import { partilharTodos } from "./estatico"
 
 export const URL_METRO = "/models/metro.glb"
 
 let MATS: { solido: THREE.MeshStandardMaterial; brilho: THREE.MeshBasicMaterial; luz: THREE.MeshBasicMaterial; pisca: THREE.MeshBasicMaterial; neon: THREE.MeshBasicMaterial } | null = null
 export function matsMetro() {
-  if (!MATS) MATS = {
+  if (!MATS) MATS = partilharTodos({
     solido: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }),
     brilho: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     luz: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     pisca: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     neon: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-  }
+  })
   return MATS
 }
 type Grupo = keyof ReturnType<typeof matsMetro>

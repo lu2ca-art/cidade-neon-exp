@@ -18,6 +18,7 @@ import { BOMBAS, type Bomba } from "./postos"
 import type { Lugar } from "../lugares"
 import { LuzPonto } from "./luzes"
 import { ModeloSeguro } from "./Seguro"
+import { Estatico, partilharTodos } from "./estatico"
 
 const COR = "#ffc857"
 const URL_POSTO = "/models/posto.glb"
@@ -54,10 +55,10 @@ function Luz({ b, p }: { b: Bomba; p: Pose }) {
 
 let MATS: { solido: THREE.Material; brilho: THREE.Material } | null = null
 function mats() {
-  return (MATS ??= {
+  return (MATS ??= partilharTodos({
     solido: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }),
     brilho: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-  })
+  }))
 }
 
 // copia a malha do glb (quantizada pelo meshopt) em Float32, já no mundo; sem cor = o neon (a cor do posto)
@@ -117,10 +118,10 @@ function PostosGlb({ lista }: { lista: { b: Bomba; p: Pose }[] }) {
   useEffect(() => () => { d.solido?.dispose(); d.brilho?.dispose() }, [d])
   const M = mats()
   return (
-    <group>
+    <Estatico>
       {d.solido && <mesh geometry={d.solido} material={M.solido} name="postos" />}
       {d.brilho && <mesh geometry={d.brilho} material={M.brilho} />}
-    </group>
+    </Estatico>
   )
 }
 
@@ -128,11 +129,11 @@ export function Bombas({ M }: { M: Mundo }) {
   const lista = useMemo(() => BOMBAS.map((b) => ({ b, p: poseBomba(M, b) })), [M])
   const reserva = <group>{lista.map(({ b, p }) => <UmaBomba key={b.id} b={b} p={p} />)}</group>
   return (
-    <group>
+    <Estatico>
       <ModeloSeguro nome="posto-glb" reserva={reserva}>
         <PostosGlb lista={lista} />
       </ModeloSeguro>
       {lista.map(({ b, p }) => <Luz key={b.id} b={b} p={p} />)}
-    </group>
+    </Estatico>
   )
 }

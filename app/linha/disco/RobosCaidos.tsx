@@ -14,13 +14,14 @@
 // perto da Kombi (< 260 m) se mexem; os outros nem são tocados no quadro.
 
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
 import { ATROPELO, lancar, voar, type Voo } from "../estrada/atropelo"
 import { alemDaCidade, cresceuNoRumo } from "../estrada/raioCidade"
 import { CASA, SAIDA_CASA } from "./historia"
+import { partilharTodos } from "../estrada/estatico"
 
 /* eslint-disable react-hooks/immutability --
    cena R3F: o estado dos robôs muda a cada quadro (useFrame), como as
@@ -75,6 +76,14 @@ function geoCaido() {
   return { corpo, olhos }
 }
 
+// (26/12) no módulo, como em Robos.tsx: não ficam na placa nem compilam de novo a cada volta ao deserto
+let PECAS: ReturnType<typeof criarPecas> | null = null
+const criarPecas = () => partilharTodos({
+  ...geoCaido(),
+  lata: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.62, emissive: "#3a2c22", emissiveIntensity: 0.6 }), // (a mesma luz própria fraquinha do chão: de noite eles não somem)
+  aceso: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
+})
+
 export function RobosCaidos({ jogo, chao, livre, onAtropelou }: { jogo: React.RefObject<JogoMin>; chao: (x: number, z: number) => number; livre: (x: number, z: number) => boolean; onAtropelou?: () => void }) {
   const st = useMemo(() => {
     const r = sorteio(3939)
@@ -113,9 +122,9 @@ export function RobosCaidos({ jogo, chao, livre, onAtropelou }: { jogo: React.Re
   }, [chao, livre])
 
   const malhas = useMemo(() => {
-    const g = geoCaido()
-    const corpo = new THREE.InstancedMesh(g.corpo, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.62, emissive: "#3a2c22", emissiveIntensity: 0.6 }) /* (a mesma luz própria fraquinha do chão: de noite eles não somem) */, N_CAIDOS)
-    const olhos = new THREE.InstancedMesh(g.olhos, new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), N_CAIDOS)
+    const P = (PECAS ??= criarPecas())
+    const corpo = new THREE.InstancedMesh(P.corpo, P.lata, N_CAIDOS)
+    const olhos = new THREE.InstancedMesh(P.olhos, P.aceso, N_CAIDOS)
     const tinta = new THREE.Color(), olho = new THREE.Color("#ff2a2a")
     const r = sorteio(77)
     for (let i = 0; i < N_CAIDOS; i++) {
@@ -128,6 +137,8 @@ export function RobosCaidos({ jogo, chao, livre, onAtropelou }: { jogo: React.Re
     for (const m of [corpo, olhos]) { m.frustumCulled = false; m.count = st.lista.length }
     return { corpo, olhos }
   }, [st])
+
+  useEffect(() => () => { malhas.corpo.dispose(); malhas.olhos.dispose() }, [malhas])
 
   const aux = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), qt: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), v: new THREE.Vector3(), c: new THREE.Color(), dq: new THREE.Quaternion(), tq: new THREE.Quaternion(), fw: new THREE.Vector3() }), [])
   const t0 = useRef(0)

@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import type { Mundo } from "./mundo"
 import { pontoI } from "./pista"
+import { Estatico, VIVO } from "./estatico"
 import type { Natureza } from "../disco/cidadeLiberada"
 
 // (ep. 8, a cidade liberada) com `natureza`, a fita de texto vira uma imagem de natureza
@@ -152,30 +153,51 @@ function telaoNatureza(aviso: string, tipo: Natureza, sem: number) {
   return t
 }
 
+// onde fica cada um (na pista, o rumo e a largura): um pórtico POR CIMA da rua (como os arcos do
+// Crash e as placas do mapa antigo): ao lado, os prédios colados na calçada escondiam o telão
+function onde(M: Mundo, o: Outdoor) {
+  const C = M.vias[o.via], i = Math.max(0, Math.min(C.n - 1, Math.floor(o.u / 2)))
+  const meia = Math.max(-C.esq[i], C.dir[i])
+  // o telão olha pra quem vem pela rua
+  return { meia, larg: Math.min(26, meia * 2 + 2), pos: pontoI(C, i, 0, 0, new THREE.Vector3()), rumo: Math.atan2(-C.tx[i], -C.tz[i]) }
+}
+
+// (26/12) as duas hastes finas do chão até o telão, de todos os outdoors, num desenho só (era um
+// por outdoor): elas não se mexem; a cor de cada um vai nos vértices
+function Hastes({ M, lista }: { M: Mundo; lista: Outdoor[] }) {
+  const linhas = useMemo(() => {
+    const pos: number[] = [], cor: number[] = [], c = new THREE.Color(), p = new THREE.Vector3(), m = new THREE.Matrix4()
+    for (const o of lista) {
+      const l = onde(M, o), hx = l.meia + 1.5
+      m.makeRotationY(l.rumo).setPosition(l.pos)
+      c.set(o.cor)
+      for (const [x, y] of [[-hx, 0], [-hx, 13.5], [hx, 0], [hx, 13.5], [-hx, 13.5], [hx, 13.5]]) {
+        p.set(x, y, 0).applyMatrix4(m)
+        pos.push(p.x, p.y, p.z); cor.push(c.r, c.g, c.b)
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute("color", new THREE.Float32BufferAttribute(cor, 3))
+    return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, toneMapped: false }))
+  }, [M, lista])
+  useEffect(() => () => { linhas.geometry.dispose(); (linhas.material as THREE.Material).dispose() }, [linhas])
+  return <Estatico><primitive object={linhas} /></Estatico>
+}
+
 function Um({ M, o }: { M: Mundo; o: Outdoor }) {
   const escultura = useRef<THREE.Group>(null)
   const tela = useRef<THREE.MeshBasicMaterial>(null)
-  const { pos, rumo, linhas, pontos, tex, hastes, larg } = useMemo(() => {
-    const C = M.vias[o.via], i = Math.max(0, Math.min(C.n - 1, Math.floor(o.u / 2)))
-    // um pórtico POR CIMA da rua (como os arcos do Crash e as placas do mapa
-    // antigo): ao lado, os prédios colados na calçada escondiam o telão
-    const meia = Math.max(-C.esq[i], C.dir[i])
-    const larg = Math.min(26, meia * 2 + 2)
-    const pos = pontoI(C, i, 0, 0, new THREE.Vector3())
-    // o telão olha pra quem vem pela rua
-    const rumo = Math.atan2(-C.tx[i], -C.tz[i])
+  const { pos, rumo, linhas, pontos, tex, larg } = useMemo(() => {
+    const { pos, rumo, larg } = onde(M, o)
     const geo = FORMAS[o.forma % FORMAS.length]()
     const linhas = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 1), new THREE.LineBasicMaterial({ color: o.cor, toneMapped: false, transparent: true, opacity: 0.95 }))
     const pontos = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#ffffff", size: 0.9, toneMapped: false }))
-    // as duas hastes finas do chão até o telão
-    const hx = meia + 1.5
-    const hg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-hx, 0, 0), new THREE.Vector3(-hx, 13.5, 0), new THREE.Vector3(hx, 0, 0), new THREE.Vector3(hx, 13.5, 0), new THREE.Vector3(-hx, 13.5, 0), new THREE.Vector3(hx, 13.5, 0)])
-    const hastes = new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ color: o.cor, toneMapped: false }))
     const tex = o.natureza ? telaoNatureza(o.frase, o.natureza, o.forma) : telao(o.frase, o.cor); tex.repeat.set(0.45 * (larg / 19), 1)
-    return { pos, rumo, linhas, pontos, tex, hastes, larg }
+    return { pos, rumo, linhas, pontos, tex, larg }
   }, [M, o])
   // (ep. 8) a fita troca quando a cidade é liberada: a de antes sai da placa de vídeo
-  useEffect(() => () => { tex.dispose(); linhas.geometry.dispose(); (linhas.material as THREE.Material).dispose(); (pontos.material as THREE.Material).dispose(); hastes.geometry.dispose(); (hastes.material as THREE.Material).dispose() }, [tex, linhas, pontos, hastes])
+  useEffect(() => () => { tex.dispose(); linhas.geometry.dispose(); (linhas.material as THREE.Material).dispose(); pontos.geometry.dispose(); (pontos.material as THREE.Material).dispose() }, [tex, linhas, pontos])
   useFrame((st, dt) => {
     const m = tela.current?.map
     if (m) m.offset.x = (m.offset.x + dt * 0.035) % 1
@@ -183,20 +205,21 @@ function Um({ M, o }: { M: Mundo; o: Outdoor }) {
     if (e) { e.rotation.y += dt * 0.25; e.rotation.x = Math.sin(st.clock.elapsedTime * 0.3 + o.forma) * 0.4; e.position.y = 22 + Math.sin(st.clock.elapsedTime * 0.8 + o.forma) * 0.8 }
   })
   return (
+    <Estatico>
     <group position={pos} rotation-y={rumo}>
-      <primitive object={hastes} />
       <mesh position={[0, 11, 0]}>
         <planeGeometry args={[larg, 4.6]} />
         <meshBasicMaterial ref={tela} map={tex} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
-      <group ref={escultura} position={[0, 22, 0]}>
+      <group ref={escultura} userData={VIVO} position={[0, 22, 0]}>
         <primitive object={linhas} />
         <primitive object={pontos} />
       </group>
     </group>
+    </Estatico>
   )
 }
 
 export function Outdoors({ M, lista }: { M: Mundo; lista: Outdoor[] }) {
-  return <group>{lista.map((o, k) => <Um key={k} M={M} o={o} />)}</group>
+  return <group matrixAutoUpdate={false}><Hastes M={M} lista={lista} />{lista.map((o, k) => <Um key={k} M={M} o={o} />)}</group>
 }
