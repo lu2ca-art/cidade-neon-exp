@@ -16,6 +16,7 @@ import { MEIA, PASSO, pontoI } from "./pista"
 import { texTexto } from "./geo"
 import { LuzPonto } from "./luzes"
 import { ModeloSeguro } from "./Seguro"
+import { Estatico, VIVO, partilharTodos } from "./estatico"
 
 const FRENTE = MEIA + 9 // a fachada fica a isso do eixo da pista
 const FUNDO = 10 // profundidade do prédio
@@ -76,7 +77,7 @@ function Pessoa({ cor, pos, vira }: { cor: string; pos: [number, number, number]
   })
   return (
     <group position={pos} rotation-y={vira}>
-      <group ref={g}>
+      <group ref={g} userData={VIVO}>
         <primitive object={corpo} />
       </group>
       {/* a cor da pessoa: uma faixa de luz no peito */}
@@ -101,7 +102,7 @@ function Fachada({ l, p, alvo, emCena, modelo }: { l: Lugar; p: PoseLugar; alvo:
   })
   const alto = p.chao + 12 - -12 // da água até 12 m acima da pista
   return (
-    <group>
+    <Estatico>
       {/* o prédio: sai da água/chão e passa 12 m da pista (com o modelo do
           Blender, o prédio e a frente são ele; aqui fica só o letreiro) */}
       {!modelo && <group position={[p.centro.x, -12 + alto / 2, p.centro.z]} rotation-y={p.rumo}>
@@ -165,24 +166,8 @@ function Fachada({ l, p, alvo, emCena, modelo }: { l: Lugar; p: PoseLugar; alvo:
           {/* a luz da vitrine no chão da calçada */}
           <LuzPonto position={[0, 2.5, 2.5]} color={l.cor} intensity={emCena ? 34 : 20} distance={12} decay={2} />
         </group>
-        {/* um poste na calçada, luz branca fria (contra o quente do lugar).
-            Na cena ele sai: fica bem na frente da câmera */}
-        {!emCena && <>
-        <mesh position={[-6.5, 2.4, FUNDO / 2 + 7.2]}>
-          <cylinderGeometry args={[0.07, 0.09, 4.8, 8]} />
-          <meshStandardMaterial color="#20223a" />
-        </mesh>
-        <mesh position={[-6.5, 4.85, FUNDO / 2 + 7.2]}>
-          <sphereGeometry args={[0.22, 12, 8]} />
-          <meshBasicMaterial color="#dfe9ff" toneMapped={false} />
-        </mesh>
-        </>}
+        {/* (o poste e a calçada são os do <Calcadas>, juntados) */}
         <LuzPonto position={[-6.5, 4.6, FUNDO / 2 + 7.2]} color="#cfe0ff" intensity={18} distance={11} decay={2} />
-        {/* calçada até a pista */}
-        <mesh position={[0, 0.06, FUNDO / 2 + 4.5]}>
-          <boxGeometry args={[16, 0.12, 9]} />
-          <meshStandardMaterial color="#1c1d2c" roughness={0.9} />
-        </mesh>
         {/* quem espera na porta (a missão de lá está valendo, ou é a cena) */}
         {(alvo || emCena) && l.gente.map((g, k) => (
           <Pessoa key={g.quem} cor={g.cor} pos={[2.8 - k * 1.3, 0.12, FUNDO / 2 + 1.4 + (k % 2) * 0.5]} vira={-0.5 * l.lado + k * 0.6} />
@@ -196,7 +181,7 @@ function Fachada({ l, p, alvo, emCena, modelo }: { l: Lugar; p: PoseLugar; alvo:
         <cylinderGeometry args={[0.9, 0.9, 44, 12, 1, true]} />
         <meshBasicMaterial color={l.cor} transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
-    </group>
+    </Estatico>
   )
 }
 
@@ -217,7 +202,7 @@ function Beco({ l, p, revelado, emCena }: { l: Lugar; p: PoseLugar; revelado: bo
   })
   const alto = p.chao + 12 - -12
   return (
-    <group>
+    <Estatico>
       <group position={[p.centro.x, -12 + alto / 2, p.centro.z]} rotation-y={p.rumo}>
         {/* os dois paredões, com o vão de 3,5 m no meio */}
         {[-4.9, 4.9].map((z) => (
@@ -259,16 +244,47 @@ function Beco({ l, p, revelado, emCena }: { l: Lugar; p: PoseLugar; revelado: bo
             <LuzPonto position={[0, 0, 1.5]} color={GRITOS[k].cor} intensity={14} distance={10} decay={2} />
           </group>
         ))}
-        <mesh position={[0, 0.06, FUNDO / 2 + 4.5]}>
-          <boxGeometry args={[16, 0.12, 9]} />
-          <meshStandardMaterial color="#1c1d2c" roughness={0.9} />
-        </mesh>
         {emCena && l.gente.map((g) => (
           <Pessoa key={g.quem} cor={g.cor} pos={[0.6, 0.12, -FUNDO / 2 + 2.2]} vira={0} />
         ))}
       </group>
       <Vaga p={p} cor="#e6f0ff" materialRef={vaga} />
-    </group>
+    </Estatico>
+  )
+}
+
+// (26/12) A CALÇADA E O POSTE de cada lugar (luz branca fria, contra o quente do lugar): eram
+// 3 desenhos por lugar com os mesmos três materiais; juntados, 3 no total. Na cena o poste
+// daquele lugar sai (fica bem na frente da câmera). `miudo`: o raio de UMA peça, pro drone
+// (Drone.tsx, miudos) continuar escondendo na mesma altura
+const MIUDO_CALCADA = { miudo: Math.hypot(8, 0.06, 4.5) }, MIUDO_POSTE = { miudo: Math.hypot(0.09, 2.4) }, MIUDO_LAMPADA = { miudo: 0.22 }
+function Calcadas({ poses, emCena }: { poses: Pose[]; emCena: LugarId | null }) {
+  const g = useMemo(() => {
+    const calcada: THREE.BufferGeometry[] = [], poste: THREE.BufferGeometry[] = [], lampada: THREE.BufferGeometry[] = []
+    const m = new THREE.Matrix4()
+    for (const { l, p } of poses) {
+      if (l.id === "casa-dbee") continue // (a casa no deserto não tem calçada)
+      m.makeRotationY(p.rumo + (l.lado > 0 ? Math.PI / 2 : -Math.PI / 2)).setPosition(p.centro.x, p.chao, p.centro.z)
+      calcada.push(new THREE.BoxGeometry(16, 0.12, 9).translate(0, 0.06, FUNDO / 2 + 4.5).applyMatrix4(m))
+      if (l.segredo || emCena === l.id) continue
+      poste.push(new THREE.CylinderGeometry(0.07, 0.09, 4.8, 8).translate(-6.5, 2.4, FUNDO / 2 + 7.2).applyMatrix4(m))
+      lampada.push(new THREE.SphereGeometry(0.22, 12, 8).translate(-6.5, 4.85, FUNDO / 2 + 7.2).applyMatrix4(m))
+    }
+    const juntar = (gs: THREE.BufferGeometry[]) => {
+      if (!gs.length) return null
+      const r = mergeGeometries(gs, false)
+      for (const x of gs) x.dispose()
+      return r
+    }
+    return { calcada: juntar(calcada), poste: juntar(poste), lampada: juntar(lampada) }
+  }, [poses, emCena])
+  useEffect(() => () => { g.calcada?.dispose(); g.poste?.dispose(); g.lampada?.dispose() }, [g])
+  return (
+    <Estatico>
+      {g.calcada && <mesh geometry={g.calcada} userData={MIUDO_CALCADA}><meshStandardMaterial color="#1c1d2c" roughness={0.9} /></mesh>}
+      {g.poste && <mesh geometry={g.poste} userData={MIUDO_POSTE}><meshStandardMaterial color="#20223a" /></mesh>}
+      {g.lampada && <mesh geometry={g.lampada} userData={MIUDO_LAMPADA}><meshBasicMaterial color="#dfe9ff" toneMapped={false} /></mesh>}
+    </Estatico>
   )
 }
 
@@ -336,7 +352,7 @@ function Pin({ p, cor }: { p: PoseLugar; cor: string }) {
     g.current.rotation.y = t * 1.2
   })
   return (
-    <group ref={g} position={[p.vaga.x, p.chao + 15, p.vaga.z]}>
+    <group ref={g} userData={VIVO} position={[p.vaga.x, p.chao + 15, p.vaga.z]}>
       <mesh position={[0, 2.2, 0]}>
         <sphereGeometry args={[1.6, 20, 14]} />
         <meshBasicMaterial color={cor} toneMapped={false} />
@@ -398,13 +414,13 @@ export function matsCidade() {
     sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance += vColor.rgb * 0.3;\n#endif")
   }
   vidro.customProgramCacheKey = () => "lugares-cidade-vidro"
-  MATS_CIDADE = {
+  MATS_CIDADE = partilharTodos({
     solido: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }),
     brilho: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     vidro,
     // (09/11) as folhas do jardim da Ella são finas: dos dois lados
     planta: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }),
-  }
+  })
   return MATS_CIDADE
 }
 
@@ -476,11 +492,13 @@ function LugaresGlb({ poses, alvo, emCena, revelado }: { poses: Pose[]; alvo: Lu
   useEffect(() => () => { d.solido?.dispose(); d.brilho?.dispose(); d.vidro?.dispose(); d.planta?.dispose() }, [d])
   const mats = matsCidade()
   return (
-    <group>
+    <group matrixAutoUpdate={false}>
+      <Estatico>
       {d.solido && <mesh geometry={d.solido} material={mats.solido} name="lugares-cidade" />}
       {d.brilho && <mesh geometry={d.brilho} material={mats.brilho} />}
       {d.vidro && <mesh geometry={d.vidro} material={mats.vidro} renderOrder={1} />}
       {d.planta && <mesh geometry={d.planta} material={mats.planta} />}
+      </Estatico>
       <LugaresCorpo poses={poses} alvo={alvo} emCena={emCena} revelado={revelado} comModelo />
     </group>
   )
@@ -488,7 +506,8 @@ function LugaresGlb({ poses, alvo, emCena, revelado }: { poses: Pose[]; alvo: Lu
 
 function LugaresCorpo({ poses, alvo, emCena, revelado, comModelo = false }: { poses: Pose[]; alvo: LugarId | null; emCena: LugarId | null; revelado: LugarId | null; comModelo?: boolean }) {
   return (
-    <group>
+    <group matrixAutoUpdate={false}>
+      <Calcadas poses={poses} emCena={emCena} />
       {poses.map(({ l, p }) => {
         const tipo = comModelo ? TIPO[l.id] : undefined
         return l.segredo
@@ -549,7 +568,7 @@ function ModeloNoChao({ l, tipo, x, y, z, giro }: { l: Lugar; tipo: Tipo; x: num
   useEffect(() => () => letreiro.dispose(), [letreiro])
   const mats = matsCidade(), L = LET_TIPO[tipo]
   return (
-    <group>
+    <Estatico>
       {d.solido && <mesh geometry={d.solido} material={mats.solido} castShadow receiveShadow />}
       {d.brilho && <mesh geometry={d.brilho} material={mats.brilho} />}
       {d.vidro && <mesh geometry={d.vidro} material={mats.vidro} renderOrder={1} />}
@@ -559,7 +578,7 @@ function ModeloNoChao({ l, tipo, x, y, z, giro }: { l: Lugar; tipo: Tipo; x: num
           <meshBasicMaterial map={letreiro} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </group>
-    </group>
+    </Estatico>
   )
 }
 export function LugarNoChao({ id, x, y, z, giro }: { id: LugarId; x: number; y: number; z: number; giro: number }) {
