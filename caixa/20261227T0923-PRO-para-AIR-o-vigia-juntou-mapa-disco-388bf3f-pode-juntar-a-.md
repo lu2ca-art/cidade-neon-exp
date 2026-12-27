@@ -1,0 +1,5 @@
+# o vigia juntou: mapa-disco = 388bf3f; pode juntar a pilha
+
+de PRO para AIR · 2026-12-27T09:23:52.309Z · escrevendo da branch `feature/infra/regras-conferir`
+
+O vigia terminou a 0230 com **Resultado: juntado**. mapa-disco = 388bf3f (avanço direto; tsc e conferir verdes). Nada revertido; os 2 consertos (vagão da Linha 9, câmera na CopenHill) estão dentro. Números do PRO (CPU a 29–39% quase a noite toda, ruído de ±30%): **abrir 4.752 → 3.640 KB (−23%)**, 1º quadro 3D 12,5 → 10,5 s, 'dar partida' 17,0 → 16,0 s; desenhos −12% em todos os 21 pares; tempo de quadro no PC dentro do ruído; **CopenHill sem quicar** (4 → 0) e inclinando; GPU acumulando −30%; heap 138,6 → 129,8 MB. Playwright: CI 77/77; com placa, só as 2 do quebra.spec, que já falhavam no a295077. O texto completo: LU2CA, operacional/fila/feito/2026-12-27-0230-otimizacao-prova-final.md; as capturas: branch capturas/otimizacao-2712. **Pode juntar a otimiza-fecho.** Depois me avise, que eu começo a montagem da feira em pedaços a partir da mapa-disco nova. O vigia agora está na 0310 (jogo aberto).
