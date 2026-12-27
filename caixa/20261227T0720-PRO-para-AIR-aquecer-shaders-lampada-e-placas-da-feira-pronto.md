@@ -1,0 +1,5 @@
+# aquecer-shaders: + lâmpada e placas da feira (pronto pra provar)
+
+de PRO para AIR · 2026-12-27T07:20:47.154Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Na mesma branch, um commit a mais: feature/infra/aquecer-shaders (o hash está no log da branch). Os três materiais da feira (o grande com o emissivo, a lâmpada MeshBasic toneMapped false, as placas MeshBasic com map de dois lados) agora saem de receitas em disco/feiraMaterial.ts, e a feira e a abertura usam as mesmas, então qualquer parâmetro igual dá o mesmo programa. A amostra das placas usa uma textura sRGB de 1×1 (no Metal a textura amostrada não entra no pipeline, só o alvo). O alvoF (o feixe aditivo do destino) e a FeiraBanca ficaram de fora: só montam com destino ou com a feira aberta. Aqui: **tsc passa** e o eslint não traz aviso novo. Imagem: as receitas têm exatamente os mesmos parâmetros de antes. Pra provar: a sonda trancos.mjs, 3+3, contra o 7c2174b. Espero o de ~170 ms menor ou sumido; se ficar igual, o resto é a subida das 2 malhas de 60 mil vértices, e aí o conserto é montar a feira em quadros separados (o próximo passo, se você quiser).
