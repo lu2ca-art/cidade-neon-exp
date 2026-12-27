@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { luzDasPistas, pistasFeitas } from "../app/linha/estrada/atos"
-import type { HistoriaDisco } from "../app/linha/disco/historia"
+import { curarChuva, type HistoriaDisco } from "../app/linha/disco/historia"
 import {
   CONFIG13, IDS13, MISSOES13, abrirPorta, alvo13, checklist13, concluir, contarEvento, disponiveis, feita13, musicasDoGuitar,
   kombiNoConserto, normalizarMissao, passoAgora, recompensaDe, sincronizar, trancado,
@@ -183,4 +183,17 @@ test("save antigo: a faixa feita conta e a missão pegada era a faixa", () => {
   expect(Object.fromEntries(r.abriu.map((a) => [a.id, a.emBreve]))).toEqual({ corridas: false, motos: false })
   // e o que é "em breve" vem de PORTAS[..].existe
   expect(recompensaDe("final").abriu.every((a) => typeof a.emBreve === "boolean")).toBe(true)
+})
+
+test("a CHUVA só conta como feita depois do show: o objeto da Nectar não é prova, e o save marcado se cura", () => {
+  const meio: HistoriaDisco = { ...CARREIRA, feitas13: ["dbee", "oficina", "drew"] }
+  expect(feita13(sincronizar(meio, ["nectar"]), "lu2ca")).toBe(false)
+  const save = (h: HistoriaDisco) => ({ disco: h }) as unknown as Parameters<typeof curarChuva>[0]
+  // marcado sem jogar: a marca sai e o resto fica
+  expect(curarChuva(save({ ...meio, feitas13: [...meio.feitas13!, "lu2ca"] })).disco!.feitas13).toEqual(meio.feitas13)
+  // jogou o show (a porta abriu), ou já está no final: nada muda
+  const jogou = save(abrirPorta(meio, "lu2ca"))
+  expect(curarChuva(jogou)).toBe(jogou)
+  const noFim = save({ ...meio, feitas13: [...meio.feitas13!, "lu2ca"], missao: "final" })
+  expect(curarChuva(noFim)).toBe(noFim)
 })

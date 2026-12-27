@@ -162,6 +162,15 @@ export function historiaDe(s: Save): HistoriaDisco {
   const jaJogava = !!s.casa || !!s.estacao || s.objetos.length > 0 || s.completos.length > 0
   return jaJogava ? { fase: "livre", holo: true } : INICIO
 }
+/** (27/12) o save que ganhou a CHUVA (lu2ca) sem jogar, pela conta antiga de `sincronizar`: tira a marca.
+ * A prova de que o show aconteceu é a porta dele ("shows-live", que só essa missão abre); quem já
+ * chegou ao final fica como está. */
+export function curarChuva(s: Save): Save {
+  const h = s.disco
+  if (!h || h.fase !== "carreira" || !(h.feitas13 ?? []).includes("lu2ca")) return s
+  if ((h.portas ?? []).includes("shows-live") || h.capturaFinal || h.missao === "final" || (h.feitas13 ?? []).includes("final")) return s
+  return { ...s, disco: { ...h, feitas13: (h.feitas13 ?? []).filter((x) => x !== "lu2ca") } }
+}
 export const comHistoria = (s: Save, f: (h: HistoriaDisco) => HistoriaDisco): Save => ({ ...s, disco: f(historiaDe(s)) })
 // a história nova está mandando (o resto da narrativa antiga fica quieto)
 export const historiaAtiva = (h: HistoriaDisco) => h.fase !== "livre"

@@ -50,7 +50,7 @@ export const APPS: AppDef[] = [
   { id: "radio", nome: "RÁDIO 222", cor: "#ff3fb0", pagina: 0, desc: "frequências" },
   { id: "fliperama", nome: "FLIPERAMA", cor: "#ff6a35", pagina: 0, desc: "todos os minigames" },
   { id: "objetos", nome: "OBJETOS", cor: "#b38cff", pagina: 0, desc: "o que você já juntou" },
-  { id: "jardim", nome: "JARDIM", cor: "#5dffa0", pagina: 0, precisa: "chuva", desc: "rega e a página floresce" },
+  { id: "jardim", nome: "JARDIM", cor: "#5dffa0", pagina: 0, desc: "rega e a página floresce" },
   { id: "violao", nome: "VIOLÃO", cor: "#b38cff", pagina: 0, precisa: "nectar", desc: "escalas, acordes e tocar junto" },
   { id: "ouvir", nome: "OUVIR", cor: "#1ed760", pagina: 0, desc: "as faixas lá fora: spotify, apple, youtube, deezer" },
   { id: "nectar", nome: "NECTAR", cor: "#67e8f9", rota: "/nectar", pagina: 0, desc: "qual é o seu nectar" },

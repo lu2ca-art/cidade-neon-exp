@@ -473,7 +473,9 @@ export function kombiNoConserto(h: HistoriaDisco | null): boolean {
 // save de antes do T02: a faixa da cidade já feita (o objeto dela no save) conta
 // como a missão feita (senão a pista fica "feita" e a missão nunca aparece)
 export function sincronizar(h: HistoriaDisco, objetos: readonly string[]): HistoriaDisco {
-  const faltam = IDS13.filter((id) => MISSOES13[id].onde === "cidade" && MISSOES13[id].faixa && objetos.includes(MISSOES13[id].faixa!) && !(h.feitas13 ?? []).includes(id))
+  // (27/12) menos a do LU2CA: a faixa dela na tabela é a Nectar, e o objeto da Nectar vinha da introdução
+  // antiga, não do show. Contar isso dava a CHUVA como feita sem jogar ("liberar" não pegava a missão)
+  const faltam = IDS13.filter((id) => id !== "lu2ca" && MISSOES13[id].onde === "cidade" && MISSOES13[id].faixa && objetos.includes(MISSOES13[id].faixa!) && !(h.feitas13 ?? []).includes(id))
   return faltam.length ? { ...h, feitas13: [...(h.feitas13 ?? []), ...faltam] } : h
 }
 

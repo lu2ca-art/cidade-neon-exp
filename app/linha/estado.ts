@@ -6,7 +6,7 @@ import { ROTEIROS, type ChatId, type Tom } from "./roteiros"
 import { montarFio, type Perfil } from "./missoes"
 import type { Flor } from "./recursos"
 import type { Modo } from "./ligacoes"
-import type { HistoriaDisco } from "./disco/historia"
+import { curarChuva, type HistoriaDisco } from "./disco/historia"
 import type { PlacarRua } from "./disco/corridaRua"
 import type { MemoriaDbee } from "./disco/sugestoesDbee"
 import { migrarEconomia } from "./economia"
@@ -190,7 +190,7 @@ export function carregar(): Save {
     if (bruto.violao === undefined && s.objetos.includes("nectar")) s.violao = true
     // (T03) a economia: o save antigo vira o modelo novo (os saldos, a grana
     // que o Guitar Driver guardou fora do jogo, os discos), uma vez só
-    return migrarEconomia(s, tirarGuardadoFora())
+    return curarChuva(migrarEconomia(s, tirarGuardadoFora()))
   } catch {
     return VAZIO
   }

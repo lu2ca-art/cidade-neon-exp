@@ -2559,14 +2559,15 @@ export default function LinhaPage() {
     // (o violão vem da D-Bee, no fim da leitura NECTAR)
     if (a.precisa && !(a.id === "violao" ? save.violao : save.objetos.includes(a.precisa))) {
       const e = getEstacao(a.precisa)
-      // (vitrine, parte 2) o violão e o jardim abrem do mesmo jeito: dá pra ver, com o aviso do que libera
+      // (vitrine, parte 2) o violão abre do mesmo jeito: dá pra ver, com o aviso do que libera
+      // (27/12: o jardim não tem mais cadeado; o dono, 24/12: "o jogo é aberto, nada trancado")
       const h = hist13(saveRef.current)
       const dona = a.id === "violao" ? "dbee" as const : donaDaFaixa(a.precisa)
       const msg = HIST
-        ? (a.id === "violao" && feita13(h, "dbee") ? TRANCA_VIOLAO_PERDIDO : dona ? facaMissao(dona, a.id === "violao" ? "tocar" : "regar") : "abre com uma missão da cidade")
+        ? (a.id === "violao" && feita13(h, "dbee") ? TRANCA_VIOLAO_PERDIDO : dona ? facaMissao(dona, "tocar") : "abre com uma missão da cidade")
         : save.objetos.length || save.pausas[a.precisa] !== undefined ? `abre quando ${e.personagem} te der ${e.objetoNome}` : "abre com uma missão da cidade"
       avisar(a.nome, msg, a.cor)
-      if (a.id === "violao" || a.id === "jardim") { setTrancaApp(msg); setTela({ t: "app", id }); return }
+      if (a.id === "violao") { setTrancaApp(msg); setTela({ t: "app", id }); return }
       return
     }
     if (id === "violao") setSave((s) => ({ ...s, jogados: { ...s.jogados, violao: 1 } }))
