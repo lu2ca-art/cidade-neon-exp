@@ -9,7 +9,7 @@
 // que é a feira é a própria feira.
 
 import { useFrame } from "@react-three/fiber"
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import * as THREE from "three"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import { CHAO_LUGARES } from "./historia"
@@ -280,7 +280,11 @@ export function FeiraRua({ chao, alvo }: { chao: (x: number, z: number) => numbe
   // as frutas somem de longe (o resto continua): a conta é de leve, poucos quadros por segundo
   const frutRef = useRef<THREE.Mesh>(null)
   const passo = useRef(0)
+  // (27/12, desempenho) as malhas entram uma por quadro: subir as quatro (60 mil vértices) e montar o
+  // estado de desenho de cada uma no mesmo quadro dava ~150 ms de tranco ao chegar perto (M1)
+  const [quantas, setQuantas] = useState(1)
   useFrame((st) => {
+    if (quantas < 4) setQuantas(quantas + 1)
     if (++passo.current % 24 !== 0 || !frutRef.current) return
     const dx = st.camera.position.x - F.x, dz = st.camera.position.z - F.z
     const perto = dx * dx + dz * dz < 200 * 200
@@ -290,9 +294,10 @@ export function FeiraRua({ chao, alvo }: { chao: (x: number, z: number) => numbe
     <>
       <group position={[F.x, yC, F.z]} rotation={[0, FEIRA_RUMO, 0]}>
         <mesh geometry={d.opaco} material={mats.m} />
-        <mesh ref={frutRef} geometry={d.fruta} material={mats.m} />
-        <mesh geometry={d.luz} material={mats.lamp} />
-        <mesh geometry={d.textos} material={mats.placas} />
+        {/* as frutas nascem apagadas: a conta de perto (acima) acende quando a câmera chega a 200 m */}
+        {quantas > 1 && <mesh ref={frutRef} geometry={d.fruta} material={mats.m} visible={false} />}
+        {quantas > 2 && <mesh geometry={d.luz} material={mats.lamp} />}
+        {quantas > 3 && <mesh geometry={d.textos} material={mats.placas} />}
       </group>
       {alvo && <mesh position={[F.x, yC + 70, F.z]} material={mats.alvoF}><cylinderGeometry args={[2.4, 3.6, 140, 10, 1, true]} /></mesh>}
       {aberta && <FeiraBanca y={yC} />}
