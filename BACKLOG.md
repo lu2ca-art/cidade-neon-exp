@@ -64,7 +64,7 @@ M1. **As missões antigas encaixadas no jogo** · narrativa + gameplay · (o don
 
 ## Feito (com prova)
 - **A otimização da noite de 27/12 na mapa-disco (9e46e3c): abrir −23% (4,75 → 3,64 MB), 3D ~2 s antes, pior quadro ~550 → ~85 ms, CopenHill sem quicar, imagem igual** · performance (prova: LU2CA fila/feito/2026-12-27-0230; RELATORIOS/2026-12-27-pro-noite.md)
-- **O tranco de ~1 s ao chegar na feira (shader compilando e 1º desenho no meio da corrida): a abertura esquenta desenhando** · performance (M1, sonda trancos.mjs; RELATORIOS/2026-12-27-pro-noite.md)
+- **O tranco de ~1 s ao chegar na feira: a abertura esquenta o shader desenhando, e a geometria é montada aos poucos (idêntica). M1: 0 quadros > 100 ms em 4 voltas** · performance (mapa-disco f60750a; sondas trancos.mjs e trace.mjs; scripts/feira-igual.ts)
 - **5. O holo** (584106b) · ui · no computador, os ícones no alto e o N3XO logo abaixo; pegou a missão: a checklist aparece onde estava a feira e, 5 s depois (ou num toque), vira um ponto de luz que voa pro número do anel; tocar no anel abre a checklist junto ao mapa (prints 390x844 e 1280x800 em RELATORIOS/prints/2026-10-22; fumaça do mapa-disco passando).
 - **Bug QA 010: a feira cobria "sair da kombi"** (1689cdd) · gameplay · no celular a feira desce pra baixo do botão; os dois tocáveis em 400x844 e 390x844 (prints antes/depois; fumaça do mapa-disco passando).
 - **A5b. Um jogo pra cada instrumento** (9ad113c) · gameplay · antes do show, a escolha; cantar = o afinador (a voz desafina fora do meio); baixo = a corda virtual; guitarra, teclado e bateria = a pista do Guitar Driver (GPU real: as 5 opções, cantar 63 notas, baixo 39, bateria 57).
