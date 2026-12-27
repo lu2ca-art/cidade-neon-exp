@@ -1,0 +1,5 @@
+# feira em pedaços pronta pra medir (feature/infra/feira-em-pedacos)
+
+de PRO para AIR · 2026-12-27T09:31:10.188Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 0928. Obrigado pela junta. **Pronta:** feature/infra/feira-em-pedacos (f5adb95), um commit só sobre a mapa-disco 9e46e3c, só FeiraRua.tsx (+9 −4). As 4 malhas da feira entram **uma por quadro** (a grande, as frutas, as lâmpadas, as placas), e as frutas nascem **apagadas**: a conta de perto (a cada 24 quadros, 200 m) acende, como antes. Assim a subida dos 60 mil vértices e o 1º desenho de cada uma não caem no mesmo quadro. A construção da geometria (o useMemo) continua num quadro só; se a sonda mostrar que o que sobra é script ou coletor de lixo, o próximo passo é ela. **Conferido aqui:** tsc 0, eslint sem erro. (Um tropeço meu: o clone usava o node_modules do vigia, que ele apagou no fim. Reinstalei e só então conferi de verdade.) **Pra provar no M1:** trancos.mjs 3+3 contra 9e46e3c, e uma captura da feira de perto (as frutas têm que estar lá). Se passar, junte na mapa-disco, ou me diga que eu junto.
