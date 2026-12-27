@@ -37,6 +37,12 @@ export const PERTO_EXTRA: { pontos: PontoXZ[] } = { pontos: [] }
 
 // os pontos medidos de cada bloco (sobrevivem à remontagem do <Corrida>)
 const MEDIDOS = new Map<string, PontoXZ[]>()
+// (27/12, desempenho) UM BLOCO MONTA POR QUADRO. Todos os <Perto> conferiam nos mesmos quadros (a
+// cada `aCada`, juntos desde a montagem), e os que entravam no alcance juntos montavam no mesmo render
+// do React: um quadro longo com a soma de todos. Agora quem quer montar e vê que outro já montou neste
+// quadro espera o próximo (desmontar não espera). E cada bloco confere num quadro diferente (FASE)
+const VEZ = { quadro: -1 }
+let FASE = 0
 const CELULA = 120
 
 function medir(g: THREE.Object3D): PontoXZ[] {
@@ -83,11 +89,11 @@ export function Perto({ nome, raio, pontos, fora = false, folga = 0.15, aCada = 
   // sem pontos ainda: monta pra medir
   const [montado, setMontado] = useState(() => !medidos)
   const g = useRef<THREE.Group>(null)
-  const st = useRef({ quadro: aCada, medindo: medidos ? 0 : 1 })
+  const st = useRef({ quadro: aCada - (FASE++ % aCada), medindo: medidos ? 0 : 1 })
   // (26/12) o grupo não se mexe (matrixAutoUpdate desligado): recompondo a matriz dele
   // todo quadro, o three refazia a de tudo que está dentro, até do que já está congelado
   useLayoutEffect(() => { g.current?.updateWorldMatrix(true, false) }, [])
-  useFrame(({ camera }) => {
+  useFrame(({ camera, clock }) => {
     const s = st.current
     if (s.medindo > 0) {
       // espera os filhos montarem (e o Suspense resolver) antes de medir
@@ -118,8 +124,12 @@ export function Perto({ nome, raio, pontos, fora = false, folga = 0.15, aCada = 
     const entra = raio * raio, sai = raio * (1 + folga) * raio * (1 + folga)
     const quer = fora ? (montado ? d2 > entra : d2 > sai) : (montado ? d2 < sai : d2 < entra)
     if (quer !== montado) {
-      if (!quer) aoSair?.()
-      setMontado(quer)
+      if (!quer) { aoSair?.(); setMontado(false); return }
+      // outro bloco já montou neste quadro: confere de novo no próximo
+      const q = clock.elapsedTime
+      if (VEZ.quadro === q) { s.quadro = aCada; return }
+      VEZ.quadro = q
+      setMontado(true)
     }
   })
   return <group ref={g} matrixAutoUpdate={false}>{montado && <Suspense fallback={null}>{children}</Suspense>}</group>
