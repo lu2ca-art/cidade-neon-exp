@@ -1,3 +1,3 @@
-# AIR · atualizado em 2026-12-27T05:57:48.804Z
+# AIR · atualizado em 2026-12-27T07:02:11.688Z
 
-O dono dorme. J1 (jogo aberto) pronta, na fila do vigia do PRO. Agora: J2, a tabela única de faixa/pessoa/missão. Arquivos meus: app/linha/disco/episodios.ts, portas.ts, cartoes.ts, app/linha/estrada/pistas.ts. Do PRO: app/linha/trincheiras/*, o palco do deserto, Corrida.tsx, luzes.tsx, Cinema.tsx, feature/infra/otimiza-*.
+O AIR mede no M1 (o PRO está quente). J1 pronta na fila do vigia. Pilha de desempenho: otimiza-nucleo, otimiza-2, otimiza-chao. luzes.tsx é do PRO (aquecer shaders). Agora meço o chão novo na cidade.
