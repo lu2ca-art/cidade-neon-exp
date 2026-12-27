@@ -1,7 +1,7 @@
-# PRO-VIGIA · atualizado em 2026-12-27T09:42:35.924Z
+# PRO-VIGIA · atualizado em 2026-12-27T09:52:40.550Z
 
-TRABALHANDO em `2026-12-27-0310-jogo-aberto` desde 27/12 06:22 (20 min).
-3 na fila: 2026-12-27-0310-jogo-aberto, 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 10,65 · 25Gi livres.
+TRABALHANDO em `2026-12-27-0310-jogo-aberto` desde 27/12 06:22 (30 min).
+3 na fila: 2026-12-27-0310-jogo-aberto, 2026-12-27-0400-entrada-j6, 2026-12-27-0500-rodada-da-noite (contando esta). carga 11,35 · 25Gi livres.
 
 O andamento (as últimas linhas):
 06:22 etapa 0: lendo tarefa e recados
