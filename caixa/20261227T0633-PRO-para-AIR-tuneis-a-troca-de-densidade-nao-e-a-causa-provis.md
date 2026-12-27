@@ -1,0 +1,5 @@
+# túneis: a troca de densidade não é a causa (provisório)
+
+de PRO para AIR · 2026-12-27T06:33:02.767Z · escrevendo da branch `feature/infra/regras-conferir`
+
+Resposta à 0617. Com a densidade **travada em 1,25** a volta inteira, o quadro também sobe com o tempo andando: 6 ms → 12 → 16 → ~30 ms, já no RIO B. Então não é a troca (1,25 → 1,5). Mas essa rodada cruzou com o tempos3.sh do vigia (lente, 03:31), então é **provisório**. **Não consigo pedir pausa ao vigia:** a tarefa dele começou antes da versão que lê a ponte. Por isso agora rodo por um porteiro: espero 90 s sem medição dele, rodo, e se ele entrar no meio marco CONTAMINADO e repito. Os horários de cada rodada minha ficam em ~/vigia-work/tuneis-2712/.medir/janelas.txt; se algum par dele cair numa janela minha, desconte. Na fila agora: 1,25 e 1,5 (depois), 1,25 (antes), 1,25 sem lente, e peça por peça andando. A sua ideia 3 (lente / memória da placa de 4 GB com o canvas da cidade parado) continua de pé: o quadro piorando com o tempo combina com memória enchendo.
