@@ -141,7 +141,11 @@ test("T16 · Mubarak: o disco antigo → a loja de discos (abre a loja; a sinuca
   const erros = await abrir(page, "missao.mubarak.arte")
   const d = page.locator(".l-peca.is-disco-antigo")
   await expect(d).toBeVisible({ timeout: 30_000 })
-  await page.keyboard.press("1")
+  // (27/12, instável com a suíte inteira) o caixote aparece um instante antes de a peça ouvir o teclado: aperta até o disco ir pro prato
+  await expect(async () => {
+    await page.keyboard.press("1")
+    await expect(d.locator(".l-disco-vitrola.is-com-disco")).toBeVisible({ timeout: 500 })
+  }).toPass({ timeout: 15_000 })
   await d.locator(".l-peca-fim .is-seguir").click()
   await expect(d.locator(".l-disco-vitrola.is-tocando")).toBeVisible()
   await page.screenshot({ path: `${PASTA}/mubarak-1-disco.png` })

@@ -110,13 +110,13 @@ test("?parte=quebra: forçar a quebra, seguir de patins até a oficina, pagar e 
   await expect(pag.getByRole("button", { name: "pegar a Kombi →" })).toBeVisible({ timeout: 10_000 })
   await pag.getByRole("button", { name: "pegar a Kombi →" }).click()
   await expect(pag).toBeHidden()
+  // a Kombi voltou da oficina (o aviso fica só 3,2 s na tela: olhar antes de esperar o save)
+  await page.waitForFunction(() => document.body.innerText.toLowerCase().includes("voltou do conserto"), null, { timeout: 15_000 })
   // o save é gravado com atraso (ESPERA_GRAVAR, 3 s): espera a quebra sair dele em vez de ler na hora
   await expect.poll(async () => (await saveDe(page)).disco.quebra.quebrada, { timeout: 20_000 }).toBeUndefined()
   const s = await saveDe(page)
   expect(s.disco.quebra.folga).toBe(CONFIG_QUEBRA.folga)
   expect(s.agua).toBe(agua0 - CONFIG_QUEBRA.precoAgua)
-  // a Kombi voltou da oficina
-  await page.waitForFunction(() => document.body.innerText.toLowerCase().includes("voltou do conserto"), null, { timeout: 15_000 })
   expect(erros).toEqual([])
 })
 
