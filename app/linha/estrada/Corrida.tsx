@@ -492,6 +492,8 @@ type Jogo = {
   arPitch?: number
   // (24/12) o giro do bico (a mola: vooFisica.ts, passoPitch)
   arBico?: { p: number; w: number }
+  // (27/12) a seta pra cima que já vinha apertada quando o propulsor decolou: é o acelerador, não o mergulho
+  cimaGas?: boolean
   // (09/11) saiu do chão (lá embaixo) e, com o propulsor, está subindo: paga ao pousar na pista
   propChao?: boolean; pagaSubida?: boolean
   // (22/10, 2.1/2.3) a chegada do buraco de minhoca: a Kombi vem numa
@@ -6211,7 +6213,7 @@ function CenaBase({
         // (o chão do deserto ou do subúrbio) o yPista aqui ainda é o da última pista
         // (a amostra da via antiga, lá no alto): o max levava a Kombi direto pra
         // altura dela. No voo ela sai de onde está (j.y já é o chão) e sobe no empuxo
-        if (!j.ar) { j.ar = true; j.tAr = 0; j.pulou = false; j.y = (j.voo ? j.y : Math.max(j.y, yPista)) + 0.05; j.vy = Math.max(j.vy, (j.voo ? 0 : Math.max(0, a.ty * j.v)) + 0.4); j.tProp = 0; j.rampaProp = j.voo ? RAMPA_PROP_CHAO : 0.4; motor?.whoosh(); vib(18) }
+        if (!j.ar) { j.cimaGas = !!inp.cima; j.ar = true; j.tAr = 0; j.pulou = false; j.y = (j.voo ? j.y : Math.max(j.y, yPista)) + 0.05; j.vy = Math.max(j.vy, (j.voo ? 0 : Math.max(0, a.ty * j.v)) + 0.4); j.tProp = 0; j.rampaProp = j.voo ? RAMPA_PROP_CHAO : 0.4; motor?.whoosh(); vib(18) }
         j.tProp = (j.tProp ?? 0) + dt
         const e = Math.min(1, j.tProp / (j.rampaProp ?? 0.4)), suave = e * e * (3 - 2 * e)
         // (23/12) o empuxo equilibra a gravidade da Kombi (G_KOMBI): segurando, sobe como antes
@@ -6373,8 +6375,13 @@ function CenaBase({
       if (MD && !j.chegadaCasa && !j.conduz && !cine) {
         // (24/12, o dono: "mais leve") o bico é uma mola (vooFisica.ts, passoPitch)
         const bico = (j.arBico ??= { p: 0, w: 0 }); bico.p = j.arPitch ?? 0
-        j.arPitch = passoPitch(bico, (inp.freio ? 1 : 0) - (inp.cima ? 1 : 0), dt) // (24/12, o dono: "inverte, pra baixo é pra cima") seta pra baixo levanta, pra cima mergulha
-        if (j.arPitch !== 0 && j.v > 0 && (inp.cima || inp.freio || inp.propulsor)) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
+        // (27/12) no teclado a seta pra cima é o acelerador E o mergulho: quem decolava acelerando
+        // mergulhava junto e o propulsor não tirava a Kombi da pista (2 m em 3 s; sem a seta, 29 m).
+        // A que já vinha apertada segue acelerando; soltou e apertou de novo no ar, mergulha
+        if (!inp.cima) j.cimaGas = false
+        const mergulha = !!inp.cima && !j.cimaGas
+        j.arPitch = passoPitch(bico, (inp.freio ? 1 : 0) - (mergulha ? 1 : 0), dt) // (24/12, o dono: "inverte, pra baixo é pra cima") seta pra baixo levanta, pra cima mergulha
+        if (j.arPitch !== 0 && j.v > 0 && (mergulha || inp.freio || inp.propulsor)) { const r = aplicaPitch(j.v, j.vy, j.arPitch, G_KOMBI, dt); j.v = r.v; j.vy = r.vy }
       }
       // (disco) sem o propulsor a Kombi cai (o planeio de 10 m/s saiu em 24/12: flutuava)
       // (24/12) com o bico pra baixo o planeio não segura: ela mergulha
@@ -6410,6 +6417,7 @@ function CenaBase({
         const tempoAr = j.tAr
         const pPouso = j.arPitch ?? 0
         j.ar = false
+        j.cimaGas = false
         j.arPitch = 0
         if (j.arBico) j.arBico.w = 0
         // (24/12, o dono: "quando eu cair numa rampa, na cratera por exemplo, a velocidade
