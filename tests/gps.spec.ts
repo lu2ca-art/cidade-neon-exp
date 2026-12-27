@@ -131,7 +131,12 @@ test("o checklist no anel mostra só o próximo passo; o 2º toque abre o mapa n
 test.fixme("o checklist pelo drone mostra só o próximo passo (sem tela desde 04a496d)", async () => {})
 test.fixme("a viagem rápida do drone leva ao minijogo (sem tela desde 04a496d)", async () => {})
 
-test("os lugares de cada pista ficam espalhados por igual", async ({ page }) => {
+// (b8e0a35, 23/12, o dono: "só a casa da D-Bee fica no deserto; o resto na margem do lago") os lugares saíram da
+// pista: os do chão ficam a 30 m da beira e a 200 m ou mais entre si; plataforma, escondido, topo e o palco da
+// Rollercoaster foram pros cruzamentos. O ponto de cada um na pista (M.onde) virou o mais perto, sem espaço
+// igual (medido 27/12: até 476 m de diferença). A regra de hoje é conferida por scripts/margem-cratera.ts.
+// Este fica desligado (não apagado) até o dono dizer se a pista ainda deve ter lugares espaçados.
+test.fixme("os lugares de cada pista ficam espalhados por igual (saíram da pista em 23/12)", async ({ page }) => {
   test.setTimeout(240_000)
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))

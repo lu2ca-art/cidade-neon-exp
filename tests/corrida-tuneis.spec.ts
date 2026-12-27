@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test"
+import { CHECKPOINTS } from "../app/linha/trincheiras/corrida"
+import { DRIFT } from "../app/linha/trincheiras/drift"
 
 // T13: a corrida nas trincheiras. Escolhe cada veículo, larga, passa o 1º
 // portão (o do RIO SECO A), sem erro. Os rivais andam. E uma volta inteira de
@@ -33,7 +35,8 @@ for (const v of ["bmx", "patins", "skate"] as const) {
     expect(e.rivais).toHaveLength(3)
     for (const rv of e.rivais) expect(rv.d).toBeGreaterThan(50)
     await expect(page.locator(".tr-tempo")).not.toHaveText("0:00.00")
-    await expect(page.locator(".tr-cp")).toContainText("1/5")
+    // (1c4d401, 21/12, túneis em pétala) a volta passa por 8 portões (eram 5); (2c56728, 21/12) 100 voltas: "VOLTA 1/100 · portão 1/8"
+    await expect(page.locator(".tr-cp")).toContainText(`portão 1/${CHECKPOINTS.length}`)
     expect(erros).toEqual([])
   })
 }
@@ -44,16 +47,22 @@ test("uma volta de patins: chega, mostra o resultado e guarda o recorde", async 
   const erros: string[] = []
   page.on("pageerror", (e) => erros.push(e.message))
   await page.addInitScript(consentimento)
-  await page.goto("/teste/trincheiras?auto&veiculo=patins")
+  // (2c56728, 21/12) a corrida de verdade tem 100 voltas; ?voltas=1 (atalho de teste de 23/12, fora da produção) deixa uma
+  await page.goto("/teste/trincheiras?auto&veiculo=patins&voltas=1")
   await page.waitForFunction(() => "__estado" in window, null, { timeout: 60_000 })
   await page.waitForFunction(() => (window as unknown as { __estado: () => Est }).__estado().fase === "chegou", null, { timeout: 150_000, polling: 500 })
   const e = await estado(page)
-  expect(e.cp).toBe(5)
+  expect(e.cp).toBe(CHECKPOINTS.length) // (1c4d401, 21/12) 8 portões
   expect(e.resultado?.novo).toBe(true)
   await expect(page.locator(".tr-fim")).toBeVisible()
   await expect(page.getByText("NOVO RECORDE")).toBeVisible()
   const rec = await page.evaluate(() => JSON.parse(localStorage.getItem("trincheiras-corrida-v1") ?? "{}"))
-  expect(rec.patins.ms).toBeGreaterThan(30_000)
+  // (28/10) o piso era 30 s. Desde o drift e o hyperlapse (2c56728 21/12, 961c8f0 23/12)
+  // a volta de patins no automático leva ~28 s (3,5 km). O piso de hoje sai da regra: sem o hyperlapse (que
+  // pede DRIFT.tHyper = 20 s de drift seguido) o teto é 1,5× a máxima, e a volta não cabe nisso; o recorde
+  // guardado é o tempo da corrida. (o rastro, 4 números por ponto a 10 por s, segue passando dos 400)
+  expect(rec.patins.ms).toBeGreaterThan(DRIFT.tHyper * 1000)
+  expect(Math.abs(rec.patins.ms - e.resultado!.tempo * 1000), "o recorde é o tempo da corrida").toBeLessThan(100)
   expect(rec.patins.rastro.length).toBeGreaterThan(400)
   // correr de novo: o fantasma (o recorde) corre junto
   await page.getByRole("button", { name: "correr de novo" }).click()
