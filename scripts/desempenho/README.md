@@ -29,3 +29,15 @@ assentar (0,875–1,125); `liso.mjs` velMedia 55,6. Relatório:
 
 Referência antiga (19/10): média 12–13 ms, p50 ~9 ms, p95 ~31 ms, densidade
 assenta em 0,75; mapa velho 5 ms, densidade 1,25–1,375.
+
+## O retrato (27/12): `retrato/`
+
+Os scripts do retrato completo, os mesmos do save "livre" e do Chrome com Metal (`retrato/comum.mjs`).
+Rodam contra o build de produção na 3110, como os outros.
+
+| script | o que mede |
+|---|---|
+| `retrato/perfil.mjs` | perfil de CPU dirigindo 30 s: as 40 funções mais pesadas por tempo próprio, com arquivo e linha do código-fonte (pelos source maps) e o total do coletor de lixo. Precisa de um build com source maps do navegador (`productionBrowserSourceMaps: true`; sem minificar: `experimental.turbopackMinify: false`, em outro `distDir`) |
+| `retrato/cena-memoria.mjs` | quem desenha (as malhas que o three.js mandou desenhar em 3 quadros, por triângulos, com material e `frustumCulled`) e as contagens da cena; a memória (`performance.memory`, `__gl.info`) ao entrar, aos 2 e aos `MIN` (6) minutos dirigindo, e depois de um GC |
+| `retrato/abrir.mjs` | tudo que `/linha?mapa=disco` baixa até poder dirigir (cache vazio), por tipo e os 30 maiores, o tempo até o primeiro quadro 3D, e o Coverage do JS por arquivo |
+| `retrato/lugares.mjs` | 15 s de quadros + o resumo de quem desenha em vários `?parte=` (padrão: `mundo.raztro mundo.depois.tuneis missao.tony rachas final.show`) |

@@ -13,7 +13,7 @@ export async function semear(page) {
 }
 
 // pula as cenas (diálogo, escolhas, fim) até não ter cena por ~5 s
-async function pula(page, max) {
+export async function pula(page, max) {
   let vazio = 0
   for (let i = 0; i < max && vazio < 8; i++) {
     if (!(await page.locator(".l-cena").count())) { vazio++; await page.waitForTimeout(700); continue }
