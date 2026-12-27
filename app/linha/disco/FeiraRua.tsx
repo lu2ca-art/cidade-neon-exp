@@ -16,6 +16,7 @@ import { CHAO_LUGARES } from "./historia"
 import { COZINHA_VIVA, FEIRA_EM_VOLTA, FEIRA_RUMO, FEIRA_VIVO, LOCAL_COZINHA, naFeira, ouvirFeira } from "./feira"
 import { FeiraBanca } from "./FeiraBanca"
 import { CozinhaTony } from "./CozinhaTony"
+import { materialFeira } from "./feiraMaterial"
 
 type Peca3 = { g: THREE.BufferGeometry; cor: string | number }
 const _o = new THREE.Object3D(), _c = new THREE.Color()
@@ -262,11 +263,8 @@ export function FeiraRua({ chao, alvo }: { chao: (x: number, z: number) => numbe
   }, [chao, F.x, F.z, yC])
 
   const mats = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })
-    // um pouco de luz própria na cor do vértice: a feira fica colorida também de noite
-    m.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * 0.32;")
-    }
+    // (27/12) o material saiu pra feiraMaterial.ts: a estrada esquenta o mesmo na abertura
+    const m = materialFeira()
     return {
       m,
       lamp: new THREE.MeshBasicMaterial({ color: "#ffe6a3", toneMapped: false }),

@@ -173,6 +173,56 @@ export function CompilaSemTravar() {
   return null
 }
 
+// ESQUENTAR DESENHANDO (27/12, desempenho): compilar não basta. No Metal (o Chrome do Mac), o
+// estado do desenho de cada programa só é montado no PRIMEIRO desenho, e depende do alvo (a imagem
+// da lente), da mistura e da profundidade. Medido no M1: a feira, que baixa só perto, travava 233 ms
+// ao compilar e 767 ms no 1º desenho, já escondida pelo CompilaSemTravar. Aqui, na abertura (antes
+// de dirigir), um triângulo minúsculo de cada material que só aparece depois é desenhado de verdade,
+// DENTRO da cena e da lente (o mesmo alvo e a mesma mistura do jogo), na frente da câmera e menor
+// que um pixel. O CompilaSemTravar compila sem travar; depois de 3 desenhos de cada, sai da cena.
+// Os materiais NÃO são soltos (soltar o material solta o programa, e ele compilaria de novo).
+const AQUECER_DESENHOS = 3
+const AQUECER_MAX_MS = 30_000
+export function AquecerDesenhando({ materiais }: { materiais: readonly THREE.Material[] }) {
+  const camera = useThree((s) => s.camera)
+  const [feito, setFeito] = useState(false)
+  const grupo = useMemo(() => {
+    const g = new THREE.Group()
+    g.name = "aquecer-desenhando"
+    // o formato dos vértices das malhas do jogo (posição, normal, cor e uv): os que o programa não usa ficam de fora
+    const geo = new THREE.BufferGeometry()
+    const t = 1e-4
+    geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, t, 0, 0, 0, t, 0], 3))
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3))
+    geo.setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3))
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2))
+    for (const m of materiais) {
+      const malha = new THREE.Mesh(geo, m)
+      malha.frustumCulled = false
+      malha.userData.desenhos = 0
+      malha.onAfterRender = () => { malha.userData.desenhos++ }
+      g.add(malha)
+    }
+    return g
+  }, [materiais])
+  useEffect(() => () => { (grupo.children[0] as THREE.Mesh | undefined)?.geometry.dispose() }, [grupo])
+  const t0 = useRef(0)
+  const frente = useMemo(() => new THREE.Vector3(), [])
+  useFrame(() => {
+    if (feito) return
+    const agora = performance.now()
+    if (!t0.current) t0.current = agora
+    // a 1 m na frente da câmera, olhando pra ela (o triângulo fica de frente)
+    camera.getWorldDirection(frente)
+    grupo.position.copy(camera.position).addScaledVector(frente, Math.max(1, (camera as THREE.PerspectiveCamera).near * 2))
+    grupo.quaternion.copy(camera.quaternion)
+    let todos = true
+    for (const c of grupo.children) if (c.userData.desenhos < AQUECER_DESENHOS) { todos = false; break }
+    if (todos || agora - t0.current > AQUECER_MAX_MS) setFeito(true)
+  })
+  return feito ? null : <primitive object={grupo} />
+}
+
 // a escolha do quadro, sem alocar nada (antes: array, sort, Set, slice e map a
 // cada quadro): as N melhores notas numa lista fixa, por inserção (N ≤ 4)
 const TOP_NOTA = new Float64Array(LUZES_POOL)
