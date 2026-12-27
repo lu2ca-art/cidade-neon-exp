@@ -37,6 +37,10 @@ export function Cinema({ maxLente = 2 }: { maxLente?: number }) {
   // (luzes.tsx compila os shaders pro mesmo destino)
   const [comPos] = useState(() => { const c = nivel > 0; POS.ativo = c; return c })
   const gl = useThree((s) => s.gl)
+  // (27/12, desempenho) no 1º uso de cada shader o three lê o relatório de erros dele, e o navegador
+  // para tudo até a placa responder: um tranco no meio da corrida. Só serve pra quem programa
+  // (?shaders liga no site de teste). Antes do 1º desenho: por isso no useState, não num efeito
+  useState(() => { gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production" || /[?&]shaders/.test(location.search) })
   // com a lente ligada quem faz o tonemapping é ela; sem lente, o renderer
   useEffect(() => {
     /* eslint-disable react-hooks/immutability -- o renderer é do three, não estado do React */

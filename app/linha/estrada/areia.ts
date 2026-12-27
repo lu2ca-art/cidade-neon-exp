@@ -14,6 +14,7 @@
 import * as THREE from "three"
 import { QUALIDADE } from "./qualidade"
 import { LAGO } from "../disco/historia"
+import "./luzSoPerto"
 
 const T = 128
 let TEX: THREE.DataTexture | null = null
@@ -122,11 +123,12 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
             // as marcas pequenas (~1,3 m): a crista afiada, o vale largo
             float f1 = 6.2832 / 1.3, ph1 = (u + 0.08 * v + torto) * f1;
             float a1 = 1.0 - smoothstep(0.35, 1.6, fwidth(ph1));
-            float d1 = cos(ph1 + 0.65 * sin(ph1)) * (1.0 + 0.65 * cos(ph1)) * f1;
+            // (27/12, desempenho) longe a1 e a2 são zero exato: aí nem calcula (o mesmo pixel)
+            float d1 = a1 > 0.0 ? cos(ph1 + 0.65 * sin(ph1)) * (1.0 + 0.65 * cos(ph1)) * f1 : 0.0;
             // as grandes (~7 m), quase no mesmo rumo
             float f2 = 6.2832 / 7.0, ph2 = (u * 0.97 - 0.15 * v + torto * 2.2) * f2;
             float a2 = 1.0 - smoothstep(0.35, 1.6, fwidth(ph2));
-            float d2 = cos(ph2 + 0.75 * sin(ph2)) * (1.0 + 0.75 * cos(ph2)) * f2;
+            float d2 = a2 > 0.0 ? cos(ph2 + 0.75 * sin(ph2)) * (1.0 + 0.75 * cos(ph2)) * f2 : 0.0;
             // nem todo lugar tem ondulação marcada (manchas)
             float onde = smoothstep(0.25, 0.65, n1.g);
             float du = (d1 * 0.022 * a1 * (0.4 + 0.6 * onde) + d2 * 0.05 * a2 * (0.15 + 0.85 * onde)) * areiaK;
@@ -155,17 +157,22 @@ export function materialAreia(o: { vertexColors?: boolean; color?: THREE.ColorRe
             #ifndef AREIA_LEVE
               vec2 q = vAreiaW.xz / 3.1;
               vec2 ip = floor(q), fp = fract(q);
-              float d1 = 8.0, d2 = 8.0;
-              for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-                vec2 b = vec2(float(i), float(j));
-                vec2 o = fract(sin(vec2(dot(ip + b, vec2(127.1, 311.7)), dot(ip + b, vec2(269.5, 183.3)))) * 43758.5453);
-                vec2 r = b + o * 0.85 - fp;
-                float dd = dot(r, r);
-                if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
-              }
-              float borda = sqrt(d2) - sqrt(d1);
               float fw = fwidth(q.x) + fwidth(q.y);
-              float rach = (1.0 - smoothstep(0.02, 0.07 + fw, borda)) * (1.0 - smoothstep(0.25, 0.7, fw));
+              // (27/12, desempenho) as rachaduras somem em fw = 0,7 (smoothstep): dali pra longe a busca
+              // nas 9 células dava zero. Era a conta mais cara da tela, e o lago ocupa boa parte dela
+              float rach = 0.0;
+              if (fw < 0.7) {
+                float d1 = 8.0, d2 = 8.0;
+                for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+                  vec2 b = vec2(float(i), float(j));
+                  vec2 o = fract(sin(vec2(dot(ip + b, vec2(127.1, 311.7)), dot(ip + b, vec2(269.5, 183.3)))) * 43758.5453);
+                  vec2 r = b + o * 0.85 - fp;
+                  float dd = dot(r, r);
+                  if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+                }
+                float borda = sqrt(d2) - sqrt(d1);
+                rach = (1.0 - smoothstep(0.02, 0.07 + fw, borda)) * (1.0 - smoothstep(0.25, 0.7, fw));
+              }
               // cada placa com um tom (umas mais claras, outras mais escuras)
               float placa = fract(sin(dot(ip + floor(fp + 0.5), vec2(41.3, 289.1))) * 9137.7);
               lc *= (0.9 + 0.18 * placa) * (1.0 - 0.6 * rach);

@@ -105,7 +105,8 @@ import { BOCA, LIXO_CFG, lixoNoChao, passouGabarito } from "./chao"
 import { fundoLago } from "./lago"
 import { materialAreia } from "./areia"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import { CompilaSemTravar, LuzesProximas, compilarSemTravar } from "./luzes"
+import { AquecerDesenhando, CompilaSemTravar, LuzesProximas, compilarSemTravar } from "./luzes"
+import { materiaisFeiraAquecer } from "../disco/feiraMaterial"
 import { Estatico } from "./estatico"
 import { DPR, ResolucaoDinamica } from "./resolucao"
 import { NIVEIS, QUALIDADE, guardarQualidade, ouvirQualidade } from "./qualidade"
@@ -123,6 +124,10 @@ import { RotaPista } from "./RotaPista"
 import { tardio } from "../tardio"
 import { CHUVA_MANIFESTO, horaDoCeu } from "./manifestos/ceu"
 // a rua CHUVA conta como chuva (vidro, holo) a partir daqui (a garoa do começo é 0,3)
+// (27/12) os materiais que a abertura esquenta desenhando (luzes.tsx, AquecerDesenhando): criados uma
+// vez e nunca soltos, senão o programa deles sai da placa e a feira volta a compilar ao chegar perto
+let AQUECER: THREE.Material[] | null = null
+const materiaisAquecer = () => (AQUECER ??= materiaisFeiraAquecer())
 const CHUVA_RUA_MIN = 0.25
 // (revisão 3) o piloto na marca do chão: o que o notch diz e o raio em que ele não religa (m de rota)
 const PILOTO_DESCE = "desce aqui: o lugar é lá embaixo"
@@ -7948,6 +7953,8 @@ function CenaBase({
       {/* as luzes dos lugares, bombas e torres: um punhado que segue a câmera (luzes.tsx) */}
       <LuzesProximas />
       <CompilaSemTravar />
+      {/* (27/12) o que só aparece depois (a feira) é desenhado uma vez na abertura: sem tranco ao chegar perto */}
+      {"disco" in M && <AquecerDesenhando materiais={materiaisAquecer()} />}
       <ResolucaoDinamica fixa={testeDpr} max={NIVEIS[qual].dprMax} />
       {/* (20/10) a primeira partida mede o aparelho e define a qualidade (no
           teste, só com ?medirAparelho: a medição de desempenho não pode mudar sozinha) */}

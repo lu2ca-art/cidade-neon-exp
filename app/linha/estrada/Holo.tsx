@@ -163,6 +163,34 @@ export function HoloSom({ radio, onLigar, onProxima, onSintonizar }: { radio: Ra
     if (!cv || !g) return
     const buf = new Uint8Array(new ArrayBuffer(128))
     let raf = 0, ult = 0
+    // (27/12, desempenho) o que não muda de forma (a base com o cone e os dois anéis tracejados) é
+    // desenhado uma vez, com o brilho, e depois só girado. Cada traço com shadowBlur é um borrão
+    // calculado de novo: eram 4 por quadro, o item mais caro da CPU dirigindo; fica 1, o da onda
+    let fixo: { base: HTMLCanvasElement; fora: HTMLCanvasElement; dentro: HTMLCanvasElement } | null = null, chaveFixo = ""
+    const pronto = (S: number, dpr: number, k: string) => {
+      const chave = `${S}|${dpr}|${k}`
+      if (fixo && chave === chaveFixo) return fixo
+      const c = S / 2, M = 16 // (a margem em volta: o brilho e o centro dos anéis fora do meio)
+      const folha = (f: (g: CanvasRenderingContext2D) => void) => {
+        const t = document.createElement("canvas"); t.width = t.height = Math.ceil((S + 2 * M) * dpr)
+        const h = t.getContext("2d")!
+        h.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr); h.strokeStyle = k; h.lineWidth = 1.2; h.shadowColor = k; h.shadowBlur = 10
+        f(h); return t
+      }
+      chaveFixo = chave
+      return (fixo = {
+        base: folha((h) => {
+          h.shadowBlur = 0
+          const gr = h.createLinearGradient(0, S, 0, 0)
+          gr.addColorStop(0, `${k}55`); gr.addColorStop(1, `${k}00`)
+          h.fillStyle = gr
+          h.beginPath(); h.moveTo(c - 10, S - 4); h.lineTo(c + 10, S - 4); h.lineTo(c + c * 0.85, c * 0.35); h.lineTo(c - c * 0.85, c * 0.35); h.closePath(); h.fill()
+          h.shadowBlur = 10; h.beginPath(); h.ellipse(c, S - 4, 12, 3, 0, 0, Math.PI * 2); h.stroke()
+        }),
+        fora: folha((h) => { h.setLineDash([3, 5]); h.beginPath(); h.arc(c, c, c * 0.78, 0, Math.PI * 2); h.stroke() }),
+        dentro: folha((h) => { h.setLineDash([14, 8]); h.globalAlpha = 0.55; h.beginPath(); h.arc(c, c, c * 0.62, 0, Math.PI * 2); h.stroke() }),
+      })
+    }
     const quadro = (agora: number) => {
       raf = requestAnimationFrame(quadro)
       if (agora - ult < 33) return
@@ -173,19 +201,12 @@ export function HoloSom({ radio, onLigar, onProxima, onSintonizar }: { radio: Ra
       g.clearRect(0, 0, S, S)
       const c = S / 2, t = agora / 1000, k = cor.current, on = ligada.current
       const tem = ondaMusica(buf)
-      // a base do projetor e o cone de luz
-      const gr = g.createLinearGradient(0, S, 0, 0)
-      gr.addColorStop(0, `${k}55`); gr.addColorStop(1, `${k}00`)
-      g.fillStyle = gr
-      g.beginPath(); g.moveTo(c - 10, S - 4); g.lineTo(c + 10, S - 4); g.lineTo(c + c * 0.85, c * 0.35); g.lineTo(c - c * 0.85, c * 0.35); g.closePath(); g.fill()
-      g.strokeStyle = k; g.lineWidth = 1.2; g.shadowColor = k; g.shadowBlur = 10
-      g.beginPath(); g.ellipse(c, S - 4, 12, 3, 0, 0, Math.PI * 2); g.stroke()
-      // os anéis girando (um tracejado em cada sentido)
-      g.setLineDash([3, 5]); g.lineDashOffset = -t * 18
-      g.beginPath(); g.arc(c, c * 0.92, c * 0.78, 0, Math.PI * 2); g.stroke()
-      g.setLineDash([14, 8]); g.lineDashOffset = t * 26; g.globalAlpha = 0.55
-      g.beginPath(); g.arc(c, c * 0.92, c * 0.62, 0, Math.PI * 2); g.stroke()
-      g.setLineDash([]); g.globalAlpha = 1
+      // a base do projetor com o cone, e os anéis girando (um em cada sentido)
+      const F = pronto(S, dpr, k), T = F.base.width / dpr, m = (T - S) / 2
+      g.drawImage(F.base, -m, -m, T, T)
+      const gira = (f: HTMLCanvasElement, a: number) => { g.save(); g.translate(c, c * 0.92); g.rotate(a); g.drawImage(f, -T / 2, -T / 2, T, T); g.restore() }
+      gira(F.fora, (t * 18) / (c * 0.78)); gira(F.dentro, (-t * 26) / (c * 0.62))
+      g.strokeStyle = k; g.shadowColor = k; g.shadowBlur = 10
       // a onda: um anel que pulsa com a música (com a rádio desligada, só um fio)
       const R = c * 0.44, amp = on ? c * 0.3 : c * 0.12
       g.lineWidth = 2
