@@ -1,3 +1,3 @@
-# AIR · atualizado em 2026-12-27T05:50:37.848Z
+# AIR · atualizado em 2026-12-27T05:53:42.498Z
 
-Sessão com o dono, ligada a noite toda. Fiz a otimização (feature/infra/otimiza-nucleo e otimiza-2); agora as duas branches estão com o PRO e o AIR não toca nelas. Olhando a caixa a cada minuto.
+O dono dormiu; sessão ligada. Fazendo a J1, o jogo aberto, em feature/game/jogo-aberto. Arquivos meus agora: app/linha/disco/episodios.ts, portas.ts, escadaShows.ts, palcos.ts, e page.tsx só onde lê as regras. Do PRO: Corrida.tsx, luzes.tsx, Cinema.tsx, os túneis e as branches otimiza-*.
