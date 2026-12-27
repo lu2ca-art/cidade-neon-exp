@@ -195,7 +195,7 @@ import { ChuvaToxica } from "../chuva/ChuvaToxica"
 import { CupulaVidro } from "../chuva/CupulaVidro"
 import { MundoRaztro } from "./MundoRaztro"
 import { barreiraCupula } from "../chuva/cupula"
-import { SOLIDOS, SOLIDO_BATEU, baterCupula, baterSolidos, montarSolidos, tetoSolido, type Solidos } from "../disco/solidos"
+import { SOLIDOS, SOLIDO_BATEU, baterCupula, baterSolidos, montarSolidos, rumoDoTopo, tetoSolido, type Solidos } from "../disco/solidos"
 import { pieresDoMundo } from "./pier"
 // (LU2CA 23/12) o drone da D-Bee não sobe mais sozinho nas dunas (true volta como era)
 const DRONE_SOZINHO: boolean = false
@@ -6465,7 +6465,7 @@ function CenaBase({
           let decl = a.ty
           if (j.voo && !pouso && j.wx !== undefined) {
             const sx = Math.sin(j.rumo ?? 0), sz = Math.cos(j.rumo ?? 0)
-            decl = (MD.chaoEm(j.wx + sx * 2, j.wz! + sz * 2) - MD.chaoEm(j.wx, j.wz!)) / 2
+            decl = solidos && rumoDoTopo(solidos, j.wx, j.wz!, yPista, RUMO_TOPO) ? RUMO_TOPO[0] * sx + RUMO_TOPO[1] * sz : (MD.chaoEm(j.wx + sx * 2, j.wz! + sz * 2) - MD.chaoEm(j.wx, j.wz!)) / 2
           }
           // (24/12, skate 3) o pouso torto: o bico longe do ângulo do chão, bate e perde o embalo
           const bateu = pousoTorto(pPouso, decl, tempoAr)
@@ -6937,8 +6937,14 @@ function CenaBase({
       inclR = -grP.bal * 0.35 // bal > 0 = a direita desce
     } else if ("disco" in M && j.voo && !j.ar && j.wx !== undefined) {
       const MD2 = M as MundoDisco, h0 = MD2.chaoEm(j.wx, j.wz!)
-      inclF = (MD2.chaoEm(j.wx + fx * 2, j.wz! + fz * 2) - h0) / 2
-      inclR = (MD2.chaoEm(j.wx - fz * 2, j.wz! + fx * 2) - h0) / 2
+      // (27/12) em cima de um sólido (telhado, píer, a pista da CopenHill) vale a inclinação dele, não a da duna embaixo
+      if (solidos && h0 < j.y - 0.3 && rumoDoTopo(solidos, j.wx, j.wz!, j.y, RUMO_TOPO)) {
+        inclF = RUMO_TOPO[0] * fx + RUMO_TOPO[1] * fz
+        inclR = -RUMO_TOPO[0] * fz + RUMO_TOPO[1] * fx
+      } else {
+        inclF = (MD2.chaoEm(j.wx + fx * 2, j.wz! + fz * 2) - h0) / 2
+        inclR = (MD2.chaoEm(j.wx - fz * 2, j.wz! + fx * 2) - h0) / 2
+      }
     }
     const cb = plano ? 1 : Math.cos(a.bank)
     const sb = plano ? -inclR : Math.sin(a.bank)
@@ -8319,6 +8325,7 @@ function geoHaste() {
 // (leveza A, problema 10) o vetor do lado é reaproveitado e os buffers são
 // escritos direto (antes: um new Vector3 e dois arrays por chamada, no quadro)
 const LADO_FAISCA = new THREE.Vector3()
+const RUMO_TOPO = new Float64Array(2) // (rumoDoTopo) a inclinação do sólido embaixo da Kombi
 function soltarFaiscas(f: { n: number; pos: Float32Array; vel: Float32Array; vida: Float32Array; prox: number; vivos: number }, car: THREE.Group | null, lado: number) {
   if (!car) return
   f.vivos = f.n // (o quadro reconta)

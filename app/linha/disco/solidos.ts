@@ -50,12 +50,13 @@ export const SOLIDOS = {
 // cada sólido: tipo (0 caixa, 1 cilindro), x, z, tx, tz, meia largura (raio no cilindro), meio fundo, y0, y1
 export const SOL_PASSO = 9
 const CEL = 32
-export type Solidos = { d: Float64Array; n: number; grade: Map<number, number[]>; portais: Float64Array; nomes: string[] }
+// rampa (27/12), por sólido: quanto o topo sobe por metro no x da caixa (0 = plano; o y1 é o do meio)
+export type Solidos = { d: Float64Array; n: number; grade: Map<number, number[]>; portais: Float64Array; nomes: string[]; rampa: Float64Array }
 const chave = (a: number, b: number) => (a + 32768) * 65536 + (b + 32768)
 
 /** monta a lista (uma vez por mundo) */
 export function montarSolidos(M: MundoDisco, extras?: { pieres?: { x: number; z: number; dx: number; dz: number; y: number; comp: number; id: string }[]; lugaresPista?: { id: string; x: number; z: number; y: number; rumo: number }[] }): Solidos {
-  const L: number[] = [], nomes: string[] = []
+  const L: number[] = [], nomes: string[] = [], rampas = new Map<number, number>()
   const caixa = (nome: string, x: number, z: number, giro: number, hw: number, hd: number, y0: number, y1: number) => { L.push(0, x, z, Math.sin(giro), Math.cos(giro), hw, hd, y0, y1); nomes.push(nome) }
   const cil = (nome: string, x: number, z: number, r: number, y0: number, y1: number) => { L.push(1, x, z, 0, 1, r, r, y0, y1); nomes.push(nome) }
 
@@ -120,6 +121,7 @@ export function montarSolidos(M: MundoDisco, extras?: { pieres?: { x: number; z:
       const x = o.x + s.x * ca + s.z * sa, z = o.z - s.x * sa + s.z * ca
       if (s.cil) cil(`raztro:${o.id}`, x, z, s.hw, y + s.y0, y + s.y1)
       else caixa(`raztro:${o.id}`, x, z, g + s.giro, s.hw, s.hd, y + s.y0, y + s.y1)
+      if (s.rampa) rampas.set(nomes.length - 1, s.rampa)
     }
   }
 
@@ -129,7 +131,9 @@ export function montarSolidos(M: MundoDisco, extras?: { pieres?: { x: number; z:
     for (let a = Math.floor((d[k + 1] - ext) / CEL); a <= Math.floor((d[k + 1] + ext) / CEL); a++)
       for (let b = Math.floor((d[k + 2] - ext) / CEL); b <= Math.floor((d[k + 2] + ext) / CEL); b++) { const c = chave(a, b); let l = grade.get(c); if (!l) grade.set(c, (l = [])); l.push(k) }
   }
-  return { d, n, grade, portais: portaisDaCupula(M), nomes }
+  const rampa = new Float64Array(n)
+  rampas.forEach((v, i) => { rampa[i] = v })
+  return { d, n, grade, portais: portaisDaCupula(M), nomes, rampa }
 }
 
 // onde uma via atravessa a casca da cúpula (x, y, z por portal): ali a casca fica aberta
@@ -143,6 +147,14 @@ function portaisDaCupula(M: MundoDisco): Float64Array {
     }
   }
   return new Float64Array(out)
+}
+
+// a altura do topo no ponto (o x da caixa, preso nas bordas dela)
+function topoEm(S: Solidos, k: number, x: number, z: number) {
+  const d = S.d, r = S.rampa[k / SOL_PASSO]
+  if (r === 0) return d[k + 8]
+  const lx = (x - d[k + 1]) * d[k + 4] - (z - d[k + 2]) * d[k + 3], hw = d[k + 5]
+  return d[k + 8] + r * (lx < -hw ? -hw : lx > hw ? hw : lx)
 }
 
 /** qual sólido bateu por último (o índice na lista; -1 = a cúpula) */
@@ -162,7 +174,7 @@ export function baterSolidos(S: Solidos, x: number, z: number, y: number, raio: 
     const lk = S.grade.get(chave(cx + a, cz + b))
     if (lk) for (const k of lk) {
       // só uma vez por sólido: ele mora em várias células; conta na célula do canto mais baixo dele que esteja no 3×3
-      if (y >= d[k + 8] - SOLIDOS.degrau || y + SOLIDOS.altKombi <= d[k + 7]) continue
+      if (y >= topoEm(S, k, x, z) - SOLIDOS.degrau || y + SOLIDOS.altKombi <= d[k + 7]) continue
       const ext = Math.hypot(d[k + 5], d[k + 6]) + 2
       const a0 = Math.max(cx - 1, Math.floor((d[k + 1] - ext) / CEL)), b0 = Math.max(cz - 1, Math.floor((d[k + 2] - ext) / CEL))
       if (cx + a !== a0 || cz + b !== b0) continue
@@ -198,15 +210,26 @@ export function tetoSolido(S: Solidos, x: number, z: number, y: number): number 
   if (!lk) return null
   const d = S.d
   let melhor: number | null = null
+  PISO.k = -1
   for (const k of lk) {
-    const t = d[k + 8]
+    const t = topoEm(S, k, x, z)
     if (y < t - SOLIDOS.degrau || (melhor !== null && t <= melhor)) continue
     const dx = x - d[k + 1], dz = z - d[k + 2]
     if (d[k] === 1) { if (dx * dx + dz * dz > d[k + 5] * d[k + 5]) continue }
-    else { const tx = d[k + 3], tz = d[k + 4]; if (Math.abs(dx * tz - dz * tx) > d[k + 5] || Math.abs(dx * tx + dz * tz) > d[k + 6]) continue }
-    melhor = t
+    else { const tx = d[k + 3], tz = d[k + 4]; if (Math.abs(dx * tz - dz * tx) > d[k + 5] + 0.01 || Math.abs(dx * tx + dz * tz) > d[k + 6] + 0.01) continue /* (1 cm: a emenda de duas caixas não tem furo) */ }
+    melhor = t; PISO.k = k
   }
   return melhor
+}
+const PISO = { k: -1 } // o sólido do último tetoSolido
+
+/** em cima de um sólido (até `perto` m do topo): quanto ele sobe por metro em x e em z (out[0], out[1]); fora, false */
+export function rumoDoTopo(S: Solidos, x: number, z: number, y: number, out: Float64Array, perto = 0.3): boolean {
+  const t = tetoSolido(S, x, z, y)
+  if (t === null || Math.abs(y - t) > perto) return false
+  const r = S.rampa[PISO.k / SOL_PASSO]
+  out[0] = r * S.d[PISO.k + 4]; out[1] = -r * S.d[PISO.k + 3]
+  return true
 }
 
 /**

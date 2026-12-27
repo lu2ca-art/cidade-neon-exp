@@ -9,7 +9,8 @@ import { montarMundoDisco, NA_MARGEM } from "../app/linha/estrada/mundoDisco"
 import { CHAO_LUGARES, CRATERA, LAGO, RAIO_CHAO, beiraLago, giroPraCratera, GIRO_BAR, GIRO_PALCO_DESERTO, type LugarChao } from "../app/linha/disco/historia"
 import { CUPULA, esferaDaCupula, yDaCupula } from "../app/linha/chuva/cupula"
 import { chaoEm } from "../app/linha/estrada/chao"
-import { SOLIDOS, baterCupula, baterSolidos, montarSolidos, tetoSolido } from "../app/linha/disco/solidos"
+import { SOLIDOS, baterCupula, baterSolidos, montarSolidos, rumoDoTopo, tetoSolido } from "../app/linha/disco/solidos"
+import { OBRAS_RAZTRO } from "../app/linha/disco/mundoRaztro"
 import { pieresDoMundo } from "../app/linha/estrada/pier"
 import { bocasDoLago, yDaBoca } from "../app/linha/estrada/lago"
 import { poseLugar } from "../app/linha/estrada/Lugares"
@@ -154,6 +155,29 @@ function atravessa(cx: number, cz: number, y: number, rumo: number, v = 40, long
   const p = pieres[0], u = p.comp / 2
   const t = tetoSolido(S, p.x + p.dx * u, p.z + p.dz * u, p.y + 0.5)
   ok(t !== null && Math.abs(t - p.y) < 0.01, `dá pra pousar no deck do píer ${p.id} (topo ${t?.toFixed(1)} = ${p.y.toFixed(1)})`)
+}
+
+// 6b) (27/12) A PISTA DA COPENHILL: a colisão é a mesma superfície do desenho (sem degrau), descer
+// rodando não bate em nada, a inclinação confere e a lateral continua sólida
+{
+  const o = OBRAS_RAZTRO.find((x) => x.id === "copenhill")!, g = giroPraCratera(o.x, o.z), ca = Math.cos(g), sa = Math.sin(g), y0 = chaoEm(o.x, o.z)
+  const em = (x: number, z: number) => [o.x + x * ca + z * sa, o.z - x * sa + z * ca], h = (u: number) => 14 + 66 * Math.pow(u, 1.25)
+  const desenho = (x: number) => { const q = ((x + 95) / 190) * 20, i = Math.min(19, Math.floor(q)); return h(i / 20) + (h((i + 1) / 20) - h(i / 20)) * (q - i) }
+  let pior = 0, degrau = 0, bateu = 0, furos = 0, rumoRuim = 0, ant = NaN
+  const r = new Float64Array(2)
+  for (let x = 94; x > -94; x -= 0.25) {
+    const [wx, wz] = em(x, 8), alvo = y0 + desenho(x), t = tetoSolido(S, wx, wz, alvo + 0.05)
+    if (t === null) { furos++; continue }
+    pior = Math.max(pior, Math.abs(t - alvo)); if (ant === ant) degrau = Math.max(degrau, Math.abs(t - ant)); ant = t
+    if (baterSolidos(S, wx, wz, t + 0.02, 1.6, out)) bateu++
+    const passo = desenho(x + 0.01) - desenho(x - 0.01)
+    if (!rumoDoTopo(S, wx, wz, t, r) || (Math.abs(((x + 95) / 9.5) % 1 - 0.5) < 0.45 && Math.abs(r[0] * ca - r[1] * sa - passo / 0.02) > 1e-3)) rumoRuim++
+  }
+  ok(!furos && pior < 0.01 && degrau < 0.13, `CopenHill: a pista é a do desenho (diferença máx ${pior.toFixed(3)} m, ${furos} furos), maior passo ${degrau.toFixed(2)} m em 0,25 m`)
+  ok(!bateu && !rumoRuim, `CopenHill: descer rodando não bate (${bateu}) e a inclinação confere (${rumoRuim} erros)`)
+  let entrou = 0
+  for (const x of [-60, 0, 60]) for (const l of [-1, 1]) { const [wx, wz] = em(x, l * 20); if (!baterSolidos(S, wx, wz, y0 + 3, 1.6, out)) entrou++ }
+  ok(entrou === 0, `CopenHill: por baixo da pista segue sólida (${entrou} entraram)`)
 }
 
 // 7) o custo: 200 mil consultas no meio da cidade

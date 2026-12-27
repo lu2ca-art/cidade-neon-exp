@@ -62,11 +62,12 @@ export const ARVORES_RAZTRO: [number, number, number][] = [[0, 0, 74], [34, 18, 
 // ── A COLISÃO ("nada se atravessa", o dono, 23/12): caixas e cilindros por obra, em volta de (0, 0),
 // com y a partir do chão dela. Os vãos ficam abertos de propósito: a moldura, o arco e o anel se
 // atravessam voando, e no ninho dá pra entrar por cima.
-export type SolidoObra = { cil: boolean; x: number; z: number; giro: number; hw: number; hd: number; y0: number; y1: number }
+// rampa: quanto o topo sobe por metro no x da caixa (y1 = o topo no meio dela); sem = plano
+export type SolidoObra = { cil: boolean; x: number; z: number; giro: number; hw: number; hd: number; y0: number; y1: number; rampa?: number }
 const FUNDO = -14
 export function solidosDaObra(id: ObraId): SolidoObra[] {
   const L: SolidoObra[] = [], TAU = Math.PI * 2
-  const cx = (x: number, z: number, hw: number, hd: number, y0: number, y1: number, giro = 0) => { L.push({ cil: false, x, z, giro, hw, hd, y0, y1 }) }
+  const cx = (x: number, z: number, hw: number, hd: number, y0: number, y1: number, giro = 0, rampa = 0) => { L.push({ cil: false, x, z, giro, hw, hd, y0, y1, rampa }) }
   const ci = (x: number, z: number, r: number, y0: number, y1: number) => { L.push({ cil: true, x, z, giro: 0, hw: r, hd: r, y0, y1 }) }
   // o espelho d'água: a elipse em 9 faixas
   const agua = (r: number, ez: number) => { for (let i = 0; i < 9; i++) { const x = ((i + 0.5) / 9) * 2 - 1; cx(x * r, 0, r / 9, Math.sqrt(1 - x * x) * r * ez, FUNDO, 1.6) } }
@@ -79,9 +80,10 @@ export function solidosDaObra(id: ObraId): SolidoObra[] {
       break
     case "jewel": ci(0, 0, 75, FUNDO, 18); ci(0, 0, 64, 18, 34); ci(0, 0, 46, 34, 45); break
     case "copenhill": {
-      // a pista do telhado: degraus baixos (menos que SOLIDOS.degrau), dá pra descer rodando
-      const N = 100, P = 95
-      for (let i = 0; i < N; i++) { const u = (i + 0.5) / N; cx(-P + u * 2 * P, 0, P / N, 26 + 12 * u, FUNDO, 14 + 66 * Math.pow(u, 1.25)) }
+      // a pista do telhado: as mesmas 20 rampas do desenho (mundoRaztroGeo.ts), sem degrau
+      // (27/12: eram 100 degraus, e a Kombi descia quicando)
+      const N = 20, P = 95, h = (u: number) => 14 + 66 * Math.pow(u, 1.25)
+      for (let i = 0; i < N; i++) { const u = (i + 0.5) / N, a = h(i / N), b = h((i + 1) / N); cx(-P + u * 2 * P, 0, P / N, 26 + 12 * u, FUNDO, (a + b) / 2, 0, (b - a) / ((2 * P) / N)) }
       ci(74, -20, 6, 60, 100); break
     }
     case "superkilen": break // é chão
