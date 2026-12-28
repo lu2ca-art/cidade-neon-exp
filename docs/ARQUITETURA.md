@@ -2,20 +2,19 @@
 
 Gerado por `node scripts/gerar-mapa.mjs` (`bun run mapa`). Não editar à mão. Cobre `app/`, `components/`, `lib/` e `hooks/`, só imports estáticos e dinâmicos com string.
 
-480 arquivos, 99625 linhas, 6 ciclos de importação, 2 arquivos que ninguém importa.
+478 arquivos, 98484 linhas, 6 ciclos de importação, 2 arquivos que ninguém importa.
 
 ## Áreas
 `usa` = outras áreas que esta importa. Sala que usa outra sala é acoplamento: mexer numa quebra a outra.
 
 | área | arquivos | linhas | usa |
 |---|---|---|---|
-| app/linha | 339 | 73673 | app/batida, app/casa-de-shows, app/fliperama, app/galeria, app/ginasio, app/neon-tiles, app/parque, app/teste, components, lib |
+| app/linha | 339 | 73676 | app/batida, app/casa-de-shows, app/fliperama, app/galeria, app/ginasio, app/neon-tiles, app/parque, app/teste, components, lib |
 | app/batida | 26 | 4698 | app/linha, app/providers |
 | app/neon-tiles | 10 | 3899 | app/linha, app/providers, lib |
 | app/teste | 16 | 1680 | app/linha |
 | app/nectar | 7 | 1301 | app/linha, app/providers, lib |
 | app/fliperama | 10 | 1199 | app/linha, app/neon-tiles, lib |
-| app/JRJblGyz9mEDxMLP | 2 | 1144 | — |
 | app/providers | 3 | 1133 | lib |
 | components | 5 | 996 | lib |
 | app/parque | 6 | 988 | app/linha, app/neon-tiles, lib |
@@ -69,7 +68,6 @@ Gerado por `node scripts/gerar-mapa.mjs` (`bun run mapa`). Não editar à mão. 
 | app/linha/page.tsx | 3273 |
 | app/linha/som.ts | 1534 |
 | app/neon-tiles/cena.ts | 1151 |
-| app/JRJblGyz9mEDxMLP/content.ts | 1128 |
 | app/linha/estrada/Holo.tsx | 1122 |
 | app/teste/mesa.ts | 1071 |
 | app/linha/estrada/mundoDisco.ts | 1040 |
@@ -80,6 +78,7 @@ Gerado por `node scripts/gerar-mapa.mjs` (`bun run mapa`). Não editar à mão. 
 | app/kombi-editor/page.tsx | 698 |
 | app/linha/disco/LugaresChao.tsx | 692 |
 | app/linha/interior/salas/Elevador.tsx | 662 |
+| app/linha/estrada/Drone.tsx | 639 |
 
 ## Ciclos de importação
 - app/linha/cenas.ts ⇄ app/linha/disco/abertos.ts ⇄ app/linha/disco/episodios.ts ⇄ app/linha/disco/historia.ts ⇄ app/linha/disco/instrumentos.ts ⇄ app/linha/disco/metro.ts ⇄ app/linha/disco/musicaContinua.ts ⇄ app/linha/disco/pecas/sons.ts ⇄ app/linha/disco/perseguicao.ts ⇄ app/linha/disco/portas.ts ⇄ app/linha/disco/radioAntiga.ts ⇄ app/linha/disco/sons.ts ⇄ app/linha/disco/sugestoesDbee.ts ⇄ app/linha/disco/tamborSom.ts ⇄ app/linha/disco/trilha.ts ⇄ app/linha/disco/tutorialConf.ts ⇄ app/linha/discos.ts ⇄ app/linha/economia-rascunho.ts ⇄ app/linha/economia.ts ⇄ app/linha/estado.ts ⇄ app/linha/estrada/atos.ts ⇄ app/linha/estrada/pistas.ts ⇄ app/linha/ligacoes.ts ⇄ app/linha/metro/Metro.tsx ⇄ app/linha/metro/som.ts ⇄ app/linha/missoes.ts ⇄ app/linha/os.tsx ⇄ app/linha/provas.tsx ⇄ app/linha/recursos.tsx ⇄ app/linha/roteiros.ts ⇄ app/linha/som.ts ⇄ app/linha/tons.ts
